@@ -7,7 +7,7 @@ require Python. This helper only handles disposable acceptance evidence.
 from __future__ import annotations
 
 import argparse
-import hashlib
+import http.client
 import json
 import os
 from pathlib import Path
@@ -24,6 +24,10 @@ EVIDENCE = ROOT / ".artifacts/installation-evidence"
 COMPOSE = ["docker", "compose", "--env-file", str(ENV_FILE),
            "-f", str(ROOT / "deploy/docker/docker-compose.yml")]
 SECRET_KEY = re.compile(r"PASSWORD|SECRET|SIGNING_KEY|ACCESS_KEY")
+
+
+class InstallationFailure(RuntimeError):
+    """Messages are fixed, nonsecret installation diagnostics."""
 
 
 def env_values() -> dict[str, str]:
@@ -50,17 +54,17 @@ def command(args: list[str], *, check: bool = True) -> subprocess.CompletedProce
 def prepare() -> None:
     project = os.environ.get("COMPOSE_PROJECT_NAME", "")
     if not re.fullmatch(r"fleet-acceptance-[a-z0-9-]+", project):
-        raise RuntimeError("A unique disposable acceptance Compose project is required")
+        raise InstallationFailure("A unique disposable acceptance Compose project is required")
     values = env_values()
     required = ["JWT_SIGNING_KEY", "SEED_ADMIN_PASSWORD", "POSTGRES_PASSWORD",
                 "REDIS_PASSWORD", "RUSTFS_ACCESS_KEY", "RUSTFS_SECRET_KEY",
                 "HANGFIRE_PASSWORD"]
     if any(not values.get(key) for key in required):
-        raise RuntimeError("The installer did not generate all required credentials")
+        raise InstallationFailure("The installer did not generate all required credentials")
     if len(set(values[key] for key in required)) != len(required):
-        raise RuntimeError("Generated credentials are not distinct")
+        raise InstallationFailure("Generated credentials are not distinct")
     if values.get("FSH_BIND_HOST") != "127.0.0.1":
-        raise RuntimeError("Acceptance services must bind to loopback")
+        raise InstallationFailure("Acceptance services must bind to loopback")
     if os.environ.get("GITHUB_ACTIONS") == "true":
         for key, value in values.items():
             if value and SECRET_KEY.search(key):
@@ -78,15 +82,15 @@ def prepare() -> None:
     for name in ("api", "migrator"):
         environment = config["services"][name]["environment"]
         if environment.get("DOTNET_ENVIRONMENT") != "Production":
-            raise RuntimeError("Acceptance must use the Production configuration")
+            raise InstallationFailure("Acceptance must use the Production configuration")
         if str(environment.get("Seed__Demo", "")).lower() != "false":
-            raise RuntimeError("Demo seed must be explicitly disabled")
+            raise InstallationFailure("Demo seed must be explicitly disabled")
     for name in ("api", "admin", "dashboard", "rustfs", "mailpit"):
         for port in config["services"][name].get("ports", []):
             if port.get("host_ip") != "127.0.0.1":
-                raise RuntimeError("A published acceptance port is not loopback-only")
+                raise InstallationFailure("A published acceptance port is not loopback-only")
     if config["services"]["postgres"].get("ports") or config["services"]["redis"].get("ports"):
-        raise RuntimeError("Database or cache unexpectedly published")
+        raise InstallationFailure("Database or cache unexpectedly published")
     github_env = os.environ.get("GITHUB_ENV")
     if github_env:
         with Path(github_env).open("a") as stream:
@@ -108,7 +112,7 @@ def fetch(url: str) -> tuple[int, bytes]:
             return response.status, response.read()
     except urllib.error.HTTPError as error:
         return error.code, error.read()
-    except (urllib.error.URLError, TimeoutError):
+    except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException):
         return 0, b""
 
 
@@ -135,13 +139,13 @@ def ready() -> None:
         evidence["checks"].append({"name": name, "status": status, "passed": status == 200})
         save("startup.json", evidence)
         if status != 200:
-            raise RuntimeError(name + " did not become healthy")
+            raise InstallationFailure(name + " did not become healthy")
         print(name + " reached HTTP 200")
     for surface in ("FSH_ADMIN_URL", "FSH_DASHBOARD_URL"):
         status, body = fetch(values[surface] + "/config.json")
         cfg = json.loads(body)
         if status != 200 or cfg.get("apiBase") != values["FSH_API_URL"] or cfg.get("demoMode", False):
-            raise RuntimeError("Invalid frontend runtime configuration")
+            raise InstallationFailure("Invalid frontend runtime configuration")
     evidence["checks"].append({"name": "Runtime frontend URLs and demo disabled", "passed": True})
     evidence["completed"] = True
     save("startup.json", evidence)
@@ -176,12 +180,47 @@ def diagnostics() -> None:
     print(json.dumps(evidence, indent=2))
 
 
+def complete() -> None:
+    """Fail closed unless every independent installed-system gate completed."""
+    inputs = {
+        "archive": EVIDENCE / "archive.json",
+        "configuration": EVIDENCE / "configuration.json",
+        "startup": EVIDENCE / "startup.json",
+        "api": EVIDENCE / "api.json",
+        "browser": ROOT / ".artifacts/installed-browser/evidence.json",
+        "recovery": EVIDENCE / "recovery.json",
+    }
+    result = {"commit": os.environ.get("GITHUB_SHA"), "passed": False, "gates": {}}
+    for name, path in inputs.items():
+        item = json.loads(path.read_text())
+        passed = item.get("cleanSourceOnly") if name == "archive" else (
+            item.get("completed") if name in {"configuration", "startup"} else item.get("passed"))
+        result["gates"][name] = {"passed": passed is True, "checks": len(item.get("checks", []))}
+        if passed is not True:
+            save("summary.json", result)
+            raise InstallationFailure("An installed-system acceptance gate did not pass")
+    result["scope"] = "Fresh private source ZIP, Production Compose, real UI onboarding and operations, local SMTP, S3 access, isolated data restoration and repeat migration."
+    result["limits"] = ["Local HTTP on a disposable Linux host; no public deployment.",
+                        "Mailpit receives SMTP locally; no external delivery claim.",
+                        "Current-version migration replay; no previous Fleet release upgrade claim."]
+    image_output = command(COMPOSE + ["images", "--format", "json"]).stdout.strip()
+    images = json.loads(image_output) if image_output.startswith("[") else [
+        json.loads(line) for line in image_output.splitlines() if line]
+    save("images.json", images)
+    result["passed"] = True
+    save("summary.json", result)
+    print(json.dumps(result, indent=2))
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("phase", choices=["prepare", "ready", "diagnostics"])
+    parser.add_argument("phase", choices=["prepare", "ready", "diagnostics", "complete"])
     args = parser.parse_args()
     try:
-        {"prepare": prepare, "ready": ready, "diagnostics": diagnostics}[args.phase]()
+        {"prepare": prepare, "ready": ready, "diagnostics": diagnostics, "complete": complete}[args.phase]()
+    except InstallationFailure as error:
+        print(f"Installation {args.phase} failed: {error}")
+        raise SystemExit(1) from None
     except (Exception, KeyboardInterrupt) as error:
         # An unexpected subprocess/HTTP exception may contain secret configuration.
         print(f"Installation {args.phase} failed ({type(error).__name__}); inspect sanitized diagnostics.")

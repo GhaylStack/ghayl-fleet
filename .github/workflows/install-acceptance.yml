@@ -9,6 +9,7 @@ on:
       - 'scripts/acceptance-install*'
       - 'scripts/acceptance-browser.mjs'
       - 'scripts/acceptance-recovery*'
+      - 'scripts/acceptance-setup-windows.ps1'
       - 'src/**'
       - 'clients/admin/**'
       - 'clients/dashboard/**'
@@ -24,7 +25,7 @@ concurrency:
 
 jobs:
   install:
-    name: Download, build and boot Production Compose
+    name: Download, onboard, operate and restore
     runs-on: ubuntu-latest
     timeout-minutes: 80
     env:
@@ -100,6 +101,50 @@ jobs:
         working-directory: ${{ env.FLEET_SOURCE }}
         run: python3 scripts/acceptance-install.py ready
 
+      - name: Check real operations, S3 access and local SMTP
+        working-directory: ${{ env.FLEET_SOURCE }}
+        run: |
+          python3 scripts/acceptance-installed-api.py --phase install \
+            --base-url "$FLEET_ACCEPTANCE_API_URL" \
+            --frontend-origin "$FLEET_ACCEPTANCE_DASHBOARD_URL" \
+            --mailpit-url http://127.0.0.1:8025 \
+            --state-file .artifacts/installation-private/api-state.json \
+            --evidence .artifacts/installation-evidence/api.json
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.14.0'
+
+      - name: Install the browser acceptance driver
+        working-directory: ${{ env.FLEET_SOURCE }}/clients/dashboard
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Allow the installed Chromium sandbox on this disposable runner
+        working-directory: ${{ env.FLEET_SOURCE }}
+        run: bash .github/scripts/pdf-browser.sh
+
+      - name: Create the first workspace and operate Fleet through the actual interfaces
+        working-directory: ${{ env.FLEET_SOURCE }}
+        env:
+          FLEET_ACCEPTANCE_DEPLOYMENT_LABEL: Fresh source ZIP, Production Docker Compose, official Chromium
+        run: node scripts/acceptance-browser.mjs
+
+      - name: Restore coordinated data into isolated fresh volumes and repeat migrations
+        working-directory: ${{ env.FLEET_SOURCE }}
+        run: |
+          bash scripts/acceptance-recovery.sh \
+            --source-project "$COMPOSE_PROJECT_NAME" \
+            --source-env "$FLEET_ACCEPTANCE_ENV_FILE" \
+            --compose-file deploy/docker/docker-compose.yml \
+            --state-file .artifacts/installation-private/api-state.json \
+            --evidence .artifacts/installation-evidence/recovery.json
+
+      - name: Require every installed-system acceptance gate to pass
+        working-directory: ${{ env.FLEET_SOURCE }}
+        run: python3 scripts/acceptance-install.py complete
+
       - name: Collect sanitized service diagnostics
         if: always() && env.FLEET_SOURCE != ''
         working-directory: ${{ env.FLEET_SOURCE }}
@@ -110,7 +155,11 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: downloaded-installation-evidence
-          path: ${{ env.FLEET_SOURCE }}/.artifacts/installation-evidence/*.json
+          path: |
+            ${{ env.FLEET_SOURCE }}/.artifacts/installation-evidence/*.json
+            ${{ env.FLEET_SOURCE }}/.artifacts/installed-browser/evidence.json
+            ${{ env.FLEET_SOURCE }}/.artifacts/installed-browser/README.md
+            ${{ env.FLEET_SOURCE }}/.artifacts/installed-browser/*.png
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 7
@@ -123,3 +172,22 @@ jobs:
           if test -f .env; then
             docker compose down --volumes --remove-orphans
           fi
+
+  windows-installer:
+    name: Windows installer configuration contract
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Verify PowerShell generation, privacy and existing-data guards
+        shell: powershell
+        run: '& ./scripts/acceptance-setup-windows.ps1 -EvidencePath .artifacts/installation-evidence/windows-setup.json'
+      - name: Save Windows installer contract evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-installer-contract-evidence
+          path: .artifacts/installation-evidence/windows-setup.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7

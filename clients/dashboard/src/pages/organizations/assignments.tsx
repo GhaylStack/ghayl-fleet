@@ -18,6 +18,11 @@ const scopeChoices = [
   ["Permissions.Workflows.Approve", "scopeApprove"],
   ["Permissions.Tickets.View", "scopeTicketView"],
   ["Permissions.Tickets.Respond", "scopeTicketRespond"],
+  ["Permissions.Fleet.View", "scopeFleetView"],
+  ["Permissions.Fleet.Manage", "scopeFleetManage"],
+  ["Permissions.Fleet.Dispatch", "scopeFleetDispatch"],
+  ["Permissions.Fleet.Maintain", "scopeFleetMaintain"],
+  ["Permissions.Fleet.Approve", "scopeFleetApprove"],
   ["Permissions.Workflows.Delegate", "scopeDelegate"],
 ] as const;
 

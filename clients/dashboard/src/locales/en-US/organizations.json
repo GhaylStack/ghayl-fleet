@@ -71,5 +71,10 @@
   "unit": "Unit",
   "modified": "Change",
   "scopeTicketView": "View scoped tickets",
-  "scopeTicketRespond": "Respond to scoped tickets"
+  "scopeTicketRespond": "Respond to scoped tickets",
+  "scopeFleetView": "View fleet records",
+  "scopeFleetManage": "Manage vehicles, drivers and assignments",
+  "scopeFleetDispatch": "Dispatch trips and record fuel",
+  "scopeFleetMaintain": "Manage maintenance and inventory",
+  "scopeFleetApprove": "Approve fleet trips"
 }

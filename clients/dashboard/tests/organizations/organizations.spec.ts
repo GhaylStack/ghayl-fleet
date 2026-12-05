@@ -40,6 +40,27 @@ test("an authorized editor submits the unit type and bilingual names", async ({ 
 });
 
 for (const arabic of [false, true]) {
+  test(`Fleet scope grants expose only the editor's permissions in ${arabic ? "Arabic" : "English"}`, async ({ page }) => {
+    await mockJsonResponse(page, "**/api/v1/identity/permissions", [
+      "Permissions.Organizations.View", "Permissions.Organizations.ManageGrants",
+      "Permissions.Fleet.View", "Permissions.Fleet.Maintain",
+    ]);
+    await mockJsonResponse(page, `**/api/v1/organizations/units/${id}`, unit);
+    await mockJsonResponse(page, `**/api/v1/organizations/units/${id}/grants`, []);
+    await mockJsonResponse(page, "**/api/v1/organizations/types", [{ id: "team", name: "Team" }]);
+    await mockJsonResponse(page, "**/api/v1/organizations/capabilities**", { manageGrants: true });
+    await page.goto(`/organizations/units/${id}/grants?culture=${arabic ? "ar-OM" : "en-US"}`);
+    await page.getByRole("button", { name: arabic ? "منح نطاق وصول" : "Grant scope", exact: true }).click();
+    await page.getByRole("button", { name: arabic ? "عرض الوحدات" : "View units", exact: true }).click();
+    await expect(page.getByRole("menuitemradio", { name: arabic ? "عرض سجلات الأسطول" : "View fleet records", exact: true })).toBeVisible();
+    await expect(page.getByRole("menuitemradio", { name: arabic ? "إدارة الصيانة والمخزون" : "Manage maintenance and inventory", exact: true })).toBeVisible();
+    for (const name of arabic
+      ? ["إدارة المركبات والسائقين والتخصيصات", "تشغيل الرحلات وتسجيل الوقود", "الموافقة على رحلات الأسطول"]
+      : ["Manage vehicles, drivers and assignments", "Dispatch trips and record fuel", "Approve fleet trips"]) {
+      await expect(page.getByRole("menuitemradio", { name, exact: true })).toHaveCount(0);
+    }
+  });
+
   test(`tenant palette and scoped navigation in ${arabic ? "Arabic RTL" : "English LTR"}`, async ({ page }) => {
     await mockJsonResponse(page, "**/api/v1/identity/permissions", ["Permissions.Organizations.View", "Permissions.Tenants.ViewTheme"]);
     await mockJsonResponse(page, "**/api/v1/tenants/theme", { ...THEME, isDefault: false,

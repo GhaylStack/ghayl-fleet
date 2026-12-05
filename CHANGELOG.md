@@ -7,5 +7,7 @@
 - Add personal, team and organization profiles, configurable operating policies, currency, time zone and display units.
 - Separate ownership, temporary assignment, technical condition and scheduling; enforce permissions and tenant boundaries on the server.
 - Prepare a bilingual product site, competitor research, operator guidance and deployment acceptance evidence.
+- Add local Docker setup for POSIX shells and Windows PowerShell, generated independent credentials, loopback network defaults, and repeat-safe configuration handling.
+- Add acceptance from a clean GitHub source ZIP against Production Compose, with evidence retained separately from private runtime data.
 
 Passing checks and outstanding work are recorded in docs/DELIVERY-STATUS.md. This is a private development milestone, not a public production release. Upstream releases and test counts belong to GhaylStack rather than Fleet's acceptance record.

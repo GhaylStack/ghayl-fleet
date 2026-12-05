@@ -71,5 +71,10 @@
   "unit": "الوحدة",
   "modified": "التغيير",
   "scopeTicketView": "عرض التذاكر ضمن النطاق",
-  "scopeTicketRespond": "الاستجابة للتذاكر ضمن النطاق"
+  "scopeTicketRespond": "الاستجابة للتذاكر ضمن النطاق",
+  "scopeFleetView": "عرض سجلات الأسطول",
+  "scopeFleetManage": "إدارة المركبات والسائقين والتخصيصات",
+  "scopeFleetDispatch": "تشغيل الرحلات وتسجيل الوقود",
+  "scopeFleetMaintain": "إدارة الصيانة والمخزون",
+  "scopeFleetApprove": "الموافقة على رحلات الأسطول"
 }

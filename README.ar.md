@@ -35,6 +35,26 @@
 
 ## التشغيل الأول
 
+ثبّت وشغّل Docker Desktop بوضع حاويات Linux، أو Docker Engine مع إضافة Compose. نزّل ZIP كاملًا من المستودع الخاص، وفك الضغط، ثم نفّذ من المجلد الرئيسي:
+
+```sh
+bash deploy/docker/setup.sh --non-interactive
+cd deploy/docker
+docker compose up -d --build
+```
+
+في Windows استبدل الأمر الأول بـ:
+
+```powershell
+powershell -NoProfile -File deploy/docker/setup.ps1 -NonInteractive
+```
+
+يبني Docker التطبيق والخدمات، فلا تحتاج لتثبيت .NET أو Node.js على جهازك لهذا المسار. يحتاج البناء الأول إلى اتصال بالإنترنت لتنزيل الاعتماديات وقد يستغرق عدة دقائق.
+
+افتح [الإدارة](http://localhost:8081)، واستخدم معرّف `root` والبريد `admin@root.com` وكلمة المرور المولّدة في قيمة `SEED_ADMIN_PASSWORD` داخل ملفك الخاص `deploy/docker/.env`. أنشئ مساحة عمل، ثم افتح [لوحة التشغيل](http://localhost:8082) بمعرّف المساحة وحساب مسؤولها. يحافظ المُثبّت على ملف الإعدادات الموجود ولا يحذف بياناتك. يشرح [دليل البداية بالعربية والإنجليزية](docs/FIRST-RUN.md) الخطوات ومعالجة مشاكل التشغيل.
+
+## بيئة التطوير
+
 ثبّت SDK المحدد في `global.json` ونسخة Node.js المناسبة لملفات الواجهات. ينسق Aspire الخدمات المحلية عند توفر Docker.
 
 ```sh

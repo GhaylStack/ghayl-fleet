@@ -33,7 +33,21 @@ The server enforces tenant boundaries, operation permissions, organizational sco
 - Keep everyday operations available without an AI service.
 - Show clear errors, traceable records and real results.
 
-## Getting started
+## Run the downloaded application
+
+Install and start Docker Desktop (Linux containers), or Docker Engine with the Compose plugin. Download the complete ZIP from this private repository, extract it, and run these commands from its top-level folder:
+
+```sh
+bash deploy/docker/setup.sh --non-interactive
+cd deploy/docker
+docker compose up -d --build
+```
+
+On Windows, run `powershell -NoProfile -File deploy/docker/setup.ps1 -NonInteractive` for the first command. The application builds inside Docker; a host .NET SDK or Node.js installation is not needed for this path. The first build downloads its dependencies and can take several minutes.
+
+Open [Admin](http://localhost:8081), sign in to tenant `root` as `admin@root.com` using the generated `SEED_ADMIN_PASSWORD` in your private `deploy/docker/.env`, and create your first workspace. Then open [Dashboard](http://localhost:8082) with that workspace's identifier and administrator. Setup preserves an existing `.env` and never deletes data. Read the [Arabic/English first-run guide](docs/FIRST-RUN.md) for the complete sequence and troubleshooting.
+
+## Develop the application
 
 The solution requires the SDK pinned in `global.json`, Node.js matching the client manifests, and PostgreSQL. The included Aspire environment orchestrates local services when Docker is available.
 

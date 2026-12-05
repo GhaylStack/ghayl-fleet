@@ -1,4 +1,9 @@
 {
   "scopeTicketView": "Ver chamados no escopo",
-  "scopeTicketRespond": "Responder a chamados no escopo"
+  "scopeTicketRespond": "Responder a chamados no escopo",
+  "scopeFleetView": "Ver registros da frota",
+  "scopeFleetManage": "Gerenciar veículos, motoristas e alocações",
+  "scopeFleetDispatch": "Despachar viagens e registrar combustível",
+  "scopeFleetMaintain": "Gerenciar manutenção e estoque",
+  "scopeFleetApprove": "Aprovar viagens da frota"
 }

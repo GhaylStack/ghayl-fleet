@@ -7,6 +7,7 @@ Ghayl Fleet serves individuals, teams and organizations. Choose an operating pro
 | Need | Guide |
 | --- | --- |
 | Product overview | [English](README.md) · [العربية](README.ar.md) |
+| Download, start and create your first workspace / التشغيل الأول | [First run — Arabic and English](docs/FIRST-RUN.md) |
 | Developer setup | [Development](DEVELOPMENT.md) |
 | Installation, backup and upgrades | [Operations](docs/OPERATIONS.md) |
 | Everyday work | [Operator guide](docs/OPERATOR-GUIDE.md) |
