@@ -14,7 +14,7 @@ on:
       - 'clients/admin/**'
       - 'clients/dashboard/**'
       - '.dockerignore'
-  # Run the exact source-archive install and isolated recovery before merging.
+  # Verify source-download installation and recovery against proposed fixes before merge.
   pull_request:
     branches: [main]
     paths:
