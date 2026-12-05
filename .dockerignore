@@ -32,3 +32,6 @@ clients/admin/public/config.json
 
 release-artifacts/
 upgrade-report/
+.artifacts/
+.fleet-runtime/
+.fleet-artifacts/

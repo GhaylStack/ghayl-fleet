@@ -1,0 +1,125 @@
+name: Fleet downloaded installation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/install-acceptance.yml'
+      - 'deploy/docker/**'
+      - 'scripts/acceptance-install*'
+      - 'scripts/acceptance-browser.mjs'
+      - 'scripts/acceptance-recovery*'
+      - 'src/**'
+      - 'clients/admin/**'
+      - 'clients/dashboard/**'
+      - '.dockerignore'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fleet-install-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  install:
+    name: Download, build and boot Production Compose
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    env:
+      COMPOSE_PROJECT_NAME: fleet-acceptance-${{ github.run_id }}-${{ github.run_attempt }}
+      COMPOSE_PARALLEL_LIMIT: '2'
+      COMPOSE_BAKE: 'false'
+      AWS_EC2_METADATA_DISABLED: 'true'
+    steps:
+      - name: Download the exact private source ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/fleet-install"
+          gh api "repos/$GITHUB_REPOSITORY/zipball/$GITHUB_SHA" > "$RUNNER_TEMP/fleet-install/source.zip"
+          python3 - <<'PY'
+          import hashlib, json, os, stat, zipfile
+          from pathlib import Path, PurePosixPath
+          base = Path(os.environ['RUNNER_TEMP']) / 'fleet-install'
+          destination = base / 'source'
+          destination.mkdir()
+          with zipfile.ZipFile(base / 'source.zip') as archive:
+              entries = archive.infolist()
+              roots = set()
+              files = 0
+              for entry in entries:
+                  path = PurePosixPath(entry.filename)
+                  if path.is_absolute() or '..' in path.parts or not path.parts:
+                      raise SystemExit('Unsafe archive path')
+                  if stat.S_ISLNK(entry.external_attr >> 16):
+                      raise SystemExit('Source archive must not contain symbolic links')
+                  roots.add(path.parts[0])
+                  relative = path.parts[1:]
+                  forbidden = {'.git', 'node_modules', 'bin', 'obj', '.env', '.artifacts'}
+                  if any(part in forbidden for part in relative):
+                      raise SystemExit('Generated data found in source ZIP')
+                  if not entry.is_dir():
+                      files += 1
+              if len(roots) != 1:
+                  raise SystemExit('Expected one source directory')
+              archive.extractall(destination)
+          source = destination / roots.pop()
+          evidence = source / '.artifacts/installation-evidence'
+          evidence.mkdir(parents=True)
+          (evidence / 'archive.json').write_text(json.dumps({
+              'commit': os.environ['GITHUB_SHA'], 'files': files,
+              'sourceZipSha256': hashlib.sha256((base / 'source.zip').read_bytes()).hexdigest(),
+              'cleanSourceOnly': True, 'gitCheckout': False
+          }, indent=2) + '\n')
+          with open(os.environ['GITHUB_ENV'], 'a') as stream:
+              stream.write(f'FLEET_SOURCE={source}\n')
+          print(f'Downloaded clean source archive: {files} files, no existing build or runtime data.')
+          PY
+
+      - name: Generate a fresh local configuration with the shipped installer
+        run: |
+          cd "$FLEET_SOURCE"
+          bash deploy/docker/setup.sh --non-interactive
+          python3 scripts/acceptance-install.py prepare
+          before=$(sha256sum deploy/docker/.env)
+          bash deploy/docker/setup.sh --non-interactive
+          after=$(sha256sum deploy/docker/.env)
+          test "$before" = "$after"
+
+      - name: Build every image locally from the downloaded source
+        working-directory: ${{ env.FLEET_SOURCE }}/deploy/docker
+        run: docker compose build
+
+      - name: Apply migrations, seed the root account and start all surfaces
+        working-directory: ${{ env.FLEET_SOURCE }}/deploy/docker
+        run: docker compose up --no-build -d
+
+      - name: Validate Production dependencies and browser-facing configuration
+        working-directory: ${{ env.FLEET_SOURCE }}
+        run: python3 scripts/acceptance-install.py ready
+
+      - name: Collect sanitized service diagnostics
+        if: always() && env.FLEET_SOURCE != ''
+        working-directory: ${{ env.FLEET_SOURCE }}
+        run: python3 scripts/acceptance-install.py diagnostics
+
+      - name: Save installation evidence only
+        if: always() && env.FLEET_SOURCE != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: downloaded-installation-evidence
+          path: ${{ env.FLEET_SOURCE }}/.artifacts/installation-evidence/*.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Remove only this runner's disposable installation
+        if: always() && env.FLEET_SOURCE != ''
+        working-directory: ${{ env.FLEET_SOURCE }}/deploy/docker
+        run: |
+          case "$COMPOSE_PROJECT_NAME" in fleet-acceptance-*) ;; *) exit 1 ;; esac
+          if test -f .env; then
+            docker compose down --volumes --remove-orphans
+          fi

@@ -1,12 +1,11 @@
 # ghaylfleet — production docker-compose.
 # Run from this directory:
-#   cp .env.example .env && $EDITOR .env
+#   bash setup.sh --non-interactive
 #   docker compose up -d --build
 #
-# Operator owns the edge (TLS / subdomain routing). This file publishes
-# the GhaylFleet services and the RustFS S3 API on host ports (browsers upload
-# straight to presigned S3 URLs); postgres/redis stay compose-internal
-# unless you uncomment their ports blocks.
+# Local setup binds the web surfaces and S3 to loopback. An operator owns
+# production TLS / subdomain routing, and may explicitly set FSH_BIND_HOST
+# when the proxy is not on this host. Postgres/Redis stay compose-internal.
 # The Mailpit inbox UI is published too, bound to the host loopback only.
 
 name: ghaylfleet-local
@@ -80,19 +79,18 @@ services:
       timeout: 3s
       retries: 12
     # The S3 API is published because browsers reach it directly through the
-    # presigned URLs the API hands out (FSH_S3_PUBLIC_URL). This binds all
-    # interfaces: firewall the port, or when your proxy runs on this host bind
-    # it to loopback instead ("127.0.0.1:${FSH_S3_PORT:-9000}:9000") so only
-    # the proxy can reach it. Uncomment the console (admin UI) line to expose it too:
+    # presigned URLs the API hands out (FSH_S3_PUBLIC_URL). Loopback is the
+    # default; a remote proxy needs an explicit FSH_BIND_HOST and firewall.
+    # Uncomment the console (admin UI) line to expose it too:
     ports:
-      - "${FSH_S3_PORT:-9000}:9000"   # S3 API
+      - "${FSH_BIND_HOST:-127.0.0.1}:${FSH_S3_PORT:-9000}:9000"   # S3 API
     #   - "9001:9001"   # Web console
 
   # One-shot: create the bucket the Files module writes to and open public/*
   # to anonymous reads. The app never auto-creates the bucket (S3StorageService
   # just PutObjects into Storage:S3:Bucket), so without this the first upload
   # fails with NoSuchBucket. Visibility lives in the object key: public files
-  # go under public/ and are served straight from ${FSH_S3_PUBLIC_URL}/fsh/...;
+  # go under public/ and are served from ${FSH_S3_PUBLIC_URL}/ghaylfleet-uploads/...;
   # everything else (private/, and keys from before public/ existed) needs a
   # presigned URL. Re-applied on every `up`, so it also narrows older policies.
   rustfs-init:
@@ -146,6 +144,7 @@ services:
       CachingOptions__KeyPrefix: ${FSH_REDIS_KEY_PREFIX:-}
       JwtOptions__SigningKey: ${JWT_SIGNING_KEY:?JWT_SIGNING_KEY is required}
       Seed__DefaultAdminPassword: ${SEED_ADMIN_PASSWORD:?SEED_ADMIN_PASSWORD is required}
+      Seed__Demo: "false"
     command: ["apply", "--seed"]
 
   api:
@@ -171,6 +170,7 @@ services:
       CachingOptions__KeyPrefix: ${FSH_REDIS_KEY_PREFIX:-}
       JwtOptions__SigningKey: ${JWT_SIGNING_KEY}
       Seed__DefaultAdminPassword: ${SEED_ADMIN_PASSWORD}
+      Seed__Demo: "false"
       Storage__Provider: s3
       Storage__S3__ServiceUrl: http://rustfs:9000
       # Presigned upload/download URLs go to browsers, which cannot resolve rustfs:9000.
@@ -201,7 +201,7 @@ services:
       FrontendOptions__DefaultOrigin: ${FSH_DASHBOARD_URL}
       OpenTelemetryOptions__Exporter__Otlp__Endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
     ports:
-      - "${FSH_API_PORT:-8080}:8080"
+      - "${FSH_BIND_HOST:-127.0.0.1}:${FSH_API_PORT:-8080}:8080"
 
   admin:
     build:
@@ -218,7 +218,7 @@ services:
       FSH_INACTIVITY_WARNING_MS: ${FSH_INACTIVITY_WARNING_MS:-}
       FSH_DEFAULT_LANGUAGE: ${FSH_DEFAULT_LANGUAGE:-}
     ports:
-      - "${FSH_ADMIN_PORT:-8081}:80"
+      - "${FSH_BIND_HOST:-127.0.0.1}:${FSH_ADMIN_PORT:-8081}:80"
 
   dashboard:
     build:
@@ -234,7 +234,7 @@ services:
       FSH_INACTIVITY_WARNING_MS: ${FSH_INACTIVITY_WARNING_MS:-}
       FSH_DEFAULT_LANGUAGE: ${FSH_DEFAULT_LANGUAGE:-}
     ports:
-      - "${FSH_DASHBOARD_PORT:-8082}:80"
+      - "${FSH_BIND_HOST:-127.0.0.1}:${FSH_DASHBOARD_PORT:-8082}:80"
 
 volumes:
   pg18_alpine_data:
