@@ -137,6 +137,8 @@ jobs:
           fetch-depth: 2
       - name: Check static site JavaScript
         run: node --check site/app.js
+      - name: Parse recovery acceptance without Docker
+        run: bash scripts/acceptance-recovery.sh --help > /dev/null
       - name: Check whitespace and conflict markers
         run: |
           git diff --check HEAD^
