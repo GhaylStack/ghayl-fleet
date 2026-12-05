@@ -21,14 +21,21 @@ cd deploy/docker
 sh setup.sh --non-interactive
 ```
 
-### Windows PowerShell
+### Windows — one command · أمر واحد
+
+من المجلد الرئيسي للمشروع بعد فك الضغط، شغّل `run-local.cmd`، أو `powershell -NoProfile -File run-local.ps1`. يجمع الأمران إعداد `.env` والتشغيل عبر Docker Compose؛ لا حاجة لتكرار أوامر القسم الثاني عند نجاحهما، لكن **تحقّق من جاهزية الخدمات** قبل تسجيل الدخول. عند إعادة التشغيل، استخدم `run-local.cmd -NoBuild` لتجنب إعادة بناء الصور.
+
+From the extracted project root, run `run-local.cmd` or `powershell -NoProfile -File run-local.ps1`. These combine private setup and Compose startup. If the command succeeds, skip the duplicate startup command in section 2, but **check service health** before signing in. Use `run-local.cmd -NoBuild` to reuse built images.
+
+للتجهيز فقط دون تشغيل الحاويات / For configuration only, without starting containers:
 
 ```powershell
-Set-Location deploy/docker
-powershell -NoProfile -File .\setup.ps1 -NonInteractive
+powershell -NoProfile -File deploy/docker/setup.ps1 -NonInteractive
 ```
 
-إذا منعت سياسة الجهاز تشغيل السكربت، اتبع سياسة الثقة المعتمدة أو إرشادات مسؤول الجهاز. / If device policy blocks the script, follow your organization's script-trust policy or local administrator's guidance.
+يفحص المشغّل Windows مواضع Docker Desktop المعروفة إن كان `docker.exe` غير ظاهر في PATH، لكنه لا يتجاوز فحص عمل الخدمة ولا يتحوّل تلقائيًا إلى حاويات Windows. الأمر المختصر يقبل العناوين المحلية فقط؛ لنشر الخدمات على الشبكة راجع دليل العمليات.
+
+If device policy blocks the script, follow your organization's script-trust policy or administrator's guidance. The convenience launcher accepts loopback HTTP origins only; use the operations guide for remote or production deployment.
 
 ينشئ السكربت ملف `.env` محليًا بكلمات مرور مختلفة لكل خدمة وعناوين جهازك. لا يعرض كلمات المرور ولا يغيّر ملفًا موجودًا. إذا وجد بيانات تثبيت سابق دون ملف الإعدادات، يطلب استعادة الملف الأصلي. / Setup creates a private `.env` with independent credentials and local URLs. It never prints passwords or replaces an existing file. If an earlier installation has data but its configuration is missing, restore the original file before continuing.
 
