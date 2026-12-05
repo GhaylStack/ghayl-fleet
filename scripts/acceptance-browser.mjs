@@ -89,14 +89,24 @@ const step = async label => {
 const go = async (page, href) => { await pace(); await page.goto(href); };
 const pathOf = value => new URL(value).pathname.replace(/\/$/, '');
 const apiPath = value => '/api/v1/' + value.replace(/^\//, '').replace(/\/$/, '');
+// Capture the response body as soon as Playwright observes the matching response.
+// Waiting for the UI click/navigation to finish first can destroy Chromium's
+// network resource before result() reads it (Network.getResponseBody error).
 const responseFor = (page, method, path, predicate = () => true) => page.waitForResponse(response =>
   new URL(response.url()).origin === apiOrigin && pathOf(response.url()) === apiPath(path) &&
-  response.request().method() === method && predicate(response), { timeout: 45_000 });
+  response.request().method() === method && predicate(response), { timeout: 45_000 })
+  .then(async response => {
+    // Consume the matched response immediately; if a navigation invalidates its
+    // Chromium resource, report a controlled failure at the assertion site.
+    // In particular, never leave a rejecting body-read promise unobserved.
+    try { return { response, text: await response.text(), bodyError: null }; }
+    catch (error) { return { response, text: null, bodyError: error?.message || String(error) }; }
+  });
 const allowError = (surface, method, path, status) =>
   allowedErrors.add([surface, method, apiPath(path), status].join('|'));
 async function result(pending, label, expected = 200) {
-  const response = await pending;
-  const text = await response.text();
+  const { response, text, bodyError } = await pending;
+  assert(!bodyError, `${label}: unable to read the matched API response body for ${response.request().method()} ${pathOf(response.url())}: ${bodyError}`);
   let data = null;
   if (text) {
     try { data = JSON.parse(text); } catch { data = text; }
@@ -183,6 +193,11 @@ async function act(page, resource, record, action, label, button, configure) {
 async function readRoute(page, route, path, label) {
   activePage = page;
   await pace();
+  // An earlier mutation can invalidate React queries and start a GET on the
+  // *old* document. That response can match our path just as navigation tears
+  // down its network resource, even with immediate body capture. First finish
+  // leaving the old document, then watch only requests from the fresh route.
+  await page.goto('about:blank');
   const pending = responseFor(page, 'GET', path);
   await page.goto(dashboard + route);
   return result(pending, label);
