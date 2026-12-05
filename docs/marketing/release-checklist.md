@@ -1,8 +1,8 @@
 # Release readiness / جاهزية الإطلاق
 
-**Checkpoint: 2026-12-05. State: private release candidate.** Checked items describe evidence for the stated candidate and environment. The competitive extension has passing local server and focused static-site evidence. Combined current-interface and full source-download/Production restore acceptance remain in progress; the earlier hosted baseline is recorded separately. There is no public release.
+**Checkpoint: 2026-12-05. State: private release candidate.** A first full source-ZIP Linux Production Compose installation, current-interface real-browser journey and isolated **single-database** recovery have now passed for a reviewed PR candidate. Final integrated main, multi-database recovery and target-environment production gates remain open. There is no public release.
 
-**الحالة الحالية:** نسخة مرشحة خاصة. اجتاز الخادم الموسع 75 اختبارًا على PostgreSQL و27 تحققًا عبر HTTP، واجتاز الموقع المحدّث 8 حالات عرض محلية. يجري استكمال قبول الواجهات مجتمعة والتثبيت الكامل من الأرشيف والاستعادة. نتائج GitHub السابقة مذكورة كأساس تاريخي، ويبقى النشر الإنتاجي بحاجة إلى تحقق في بيئته.
+**الحالة الحالية:** نسخة مرشحة خاصة. اجتاز الإصدار المرشح اختبار التشغيل الكامل من ZIP على Linux، و150 تحققًا عبر الواجهة الفعلية و10 تحققات للاستعادة المعزولة لقاعدة واحدة. ما زالت استعادة قواعد متعددة والاختبار على Windows الفعلي وبيئة النشر الإنتاجية بوابات مستقلة. لا يوجد إصدار عام.
 
 ## Product and claim review
 
@@ -26,8 +26,9 @@
 - [x] Cover organization scopes, driver conflicts, revisions, safety completion, temporary assignments, service thresholds, fuel history, report date boundaries and EV rejection in the Fleet suite.
 - [x] Verify recurring-rule concurrency/retries, local-day bounds, completion readings, pause/cancel behavior, retired vehicles and active/unexpired tenant processing in the PostgreSQL suite.
 - [x] Verify expense persistence/validation/revisions, owner versus temporary scope, warranty bounds and four computed states, exact cost components, nullable distance ratios and composite tenant references in the PostgreSQL suite.
-- [ ] Complete the current combined Dashboard build/browser acceptance for finance, recurrence, guided setup and mapped CSV. Local tenant/user mapping/checkpoint persistence must be distinguished from server-saved settings and cross-device synchronization.
-- [ ] Complete the current clean source-archive Production Compose installation, real Admin-to-Dashboard journey, installed API checks and coordinated restore proof. Record any failure and the passing rerun against the actual candidate.
+- [x] Complete the combined actual Admin/Dashboard/Production API browser journey on PR #1: **150 passing checks** including recurrence, finance, guided setup, mapped CSV and Arabic RTL. Saved column mapping remains browser-local; server-saved workspace settings are distinct, and no cross-device mapping synchronization is claimed. [Installed-run evidence](../acceptance/installed-zip-20261205.json).
+- [x] Complete the private PR #1 source-archive Production Compose installation, real Admin-to-Dashboard journey, **76 installed API checks and 10 default-database/Valkey/RustFS recovery checks**, with no failures. [Passing run 47525768732](https://github.com/GhaylStack/ghayl-fleet/actions/runs/47525768732).
+- [ ] Prove the **multi-database** recovery extension (PR #8) and rerun full acceptance on the final integrated `main` release candidate, as distinct from PR #1's single-database evidence.
 
 [Current backend evidence](../acceptance/competitive-backend.json) records source hashes, build results, all 75 tests and the 27-check HTTP regression. These results establish their stated server scope; they do not replace the two unchecked end-to-end gates.
 
@@ -35,7 +36,8 @@
 
 - [x] Validate the expanded Fleet source with **2,540 backend tests across 19 assemblies**, including the 75 Fleet tests, **418 Dashboard** browser tests and **264 Admin** browser tests. All relevant code jobs passed on commit `4d818b4eb904165778705aeeb3e0c13baeca31b0` in [Fleet acceptance 47526409651](https://github.com/GhaylStack/ghayl-fleet/actions/runs/47526409651). The 75 tests are included in the backend total.
 - [x] Exercise the Windows one-command launcher configuration contract with a simulated Docker CLI; verify preserved secrets, loopback-only binding and non-destructive behavior. This does **not** prove a complete Windows install with a real Docker daemon.
-- [ ] Obtain a **passing clean source ZIP / Production Docker Compose** combined browser result and isolated restore (including secondary PostgreSQL database and object/Valkey materials when applicable) on the *final code candidate*. The source-only suite cannot satisfy this gate.
+- [x] Obtain a passing **single-database** downloaded ZIP / Production Compose / real-browser / isolated restore run for PR #1; see [durable manifest](../acceptance/installed-zip-20261205.json).
+- [ ] Obtain a passing **multi-database** and final integrated `main` install/restore run (including secondary PostgreSQL DB and object/Valkey materials). The source-only suite cannot satisfy this gate.
 - [ ] Repeat the real installation on the actual supported Windows Docker Desktop host before claiming Windows end-to-end compatibility.
 
 The newer passing source run and the older baseline below are separate checkpoints, not a combined total. GitHub [delivery evidence](../DELIVERY-STATUS.md) records the details and repository privacy.
