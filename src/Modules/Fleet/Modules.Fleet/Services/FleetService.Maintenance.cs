@@ -1,6 +1,7 @@
 using System.Text.Json;
 using GhaylFleet.Modules.Fleet.Contracts;
 using GhaylFleet.Modules.Fleet.Domain;
+using GhaylFleet.Modules.Fleet.Localization;
 using Microsoft.EntityFrameworkCore;
 
 namespace GhaylFleet.Modules.Fleet.Services;
@@ -9,11 +10,14 @@ public sealed partial class FleetService
 {
     public async Task<FleetPage<FleetWorkOrderDto>> ListWorkOrdersAsync(FleetListQuery query, CancellationToken ct)
     {
-        var rows = await access.VehicleRecordsAsync(db.WorkOrders, FleetPermissions.View, ct).ConfigureAwait(false);
+        ArgumentNullException.ThrowIfNull(query);
+        await access.RequireAsync(FleetPermissions.View, ct).ConfigureAwait(false);
+        var rows = await access.VehicleRecordsAsync(db.WorkOrders, LookupPermission(query), ct).ConfigureAwait(false);
         string search = Search(query);
-        if (search.Length > 0) rows = rows.Where(x => x.Title.ToLower().Contains(search) || x.Reference.ToLower().Contains(search));
+        if (search.Length > 0) rows = rows.Where(x => EF.Functions.ILike(x.Title, search, "\\") || EF.Functions.ILike(x.Reference, search, "\\"));
         if (query.VehicleId is { } vehicleId) rows = rows.Where(x => x.VehicleId == vehicleId);
-        if (!string.IsNullOrWhiteSpace(query.Status)) rows = rows.Where(x => x.Status == query.Status);
+        if (query.Status == "active") rows = rows.Where(x => x.Status == "open" || x.Status == "in-progress");
+        else if (!string.IsNullOrWhiteSpace(query.Status)) rows = rows.Where(x => x.Status == query.Status);
         return await PageAsync(rows, query, FleetProjection.WorkOrder, ct).ConfigureAwait(false);
     }
 
@@ -31,7 +35,7 @@ public sealed partial class FleetService
             if (vehicle.TechnicalStatus == "retired") throw FleetRules.Conflict("A retired vehicle cannot receive a new work order.");
             var order = await NewWorkOrderAsync(vehicle, title, priority, request.BlocksOperation, ct).ConfigureAwait(false);
             order.DueDate = request.DueDate; order.VendorName = vendor; order.EstimatedCost = request.EstimatedCost; order.Notes = notes;
-            writer.Record(order, "work-order", "created", $"Work order {order.Reference} opened");
+            writer.Record(order, "work-order", "created", order.Reference);
             return FleetProjection.WorkOrder(order);
         }, ct);
     }
@@ -65,7 +69,7 @@ public sealed partial class FleetService
                 throw FleetRules.Conflict("Finish the in-progress trip before starting workshop service.");
             order.Status = "in-progress";
             writer.Changed(order);
-            writer.Record(order, "work-order", "started", $"Work order {order.Reference} started");
+            writer.Record(order, "work-order", "started", order.Reference);
             return FleetProjection.WorkOrder(order);
         }, ct);
     }
@@ -91,7 +95,7 @@ public sealed partial class FleetService
             if (order.BlocksOperation && request.SafetyCheckPassed && vehicle.TechnicalStatus != "retired" &&
                 !await HasSafetyBlockAsync(vehicle.Id, order.Id, ct).ConfigureAwait(false)) vehicle.TechnicalStatus = "ready";
             writer.Changed(vehicle); writer.Changed(order);
-            writer.Record(order, "work-order", "completed", $"Work order {order.Reference} completed after safety review");
+            writer.Record(order, "work-order", "completed", order.Reference);
             return FleetProjection.WorkOrder(order);
         }, ct);
     }
@@ -111,7 +115,7 @@ public sealed partial class FleetService
                 throw FleetRules.Conflict("A work order with issued parts must be completed to preserve its cost history.");
             order.Status = "cancelled"; order.Notes = reason;
             writer.Changed(order);
-            writer.Record(order, "work-order", "cancelled", $"Work order {order.Reference} cancelled");
+            writer.Record(order, "work-order", "cancelled", order.Reference);
             return FleetProjection.WorkOrder(order);
         }, ct);
     }
@@ -127,6 +131,7 @@ public sealed partial class FleetService
 
     public async Task<FleetPage<FleetInspectionDto>> ListInspectionsAsync(FleetListQuery query, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(query);
         var rows = await access.VehicleRecordsAsync(db.Inspections, FleetPermissions.View, ct).ConfigureAwait(false);
         if (query.VehicleId is { } vehicleId) rows = rows.Where(x => x.VehicleId == vehicleId);
         if (!string.IsNullOrWhiteSpace(query.Status)) rows = rows.Where(x => x.Result == query.Status);
@@ -139,7 +144,8 @@ public sealed partial class FleetService
         bool failed = FleetRules.InspectionFailed(request.Items);
         bool blocks = failed && request.BlocksOperation;
         if (blocks && !request.CreateWorkOrder) throw FleetRules.Invalid("A blocking inspection defect requires a work order so its repair can be verified.");
-        var items = request.Items.Select(x => new FleetInspectionItem(x.Label.Trim(), x.Result.Trim().ToLowerInvariant(), FleetRules.Optional(x.Notes))).ToArray();
+        var items = request.Items.Select(x => new FleetInspectionItem(x.Label.Trim(),
+            FleetRules.Choice(x.Result, "inspection result", "pass", "fail", "not-applicable"), FleetRules.Optional(x.Notes))).ToArray();
         string? notes = FleetRules.Optional(request.Notes);
         return writer.WriteAsync(async () =>
         {
@@ -154,25 +160,26 @@ public sealed partial class FleetService
             });
             if (failed && request.CreateWorkOrder)
             {
-                var order = await NewWorkOrderAsync(vehicle, $"Inspection defects · {vehicle.Code}", blocks ? "critical" : "normal", blocks, ct).ConfigureAwait(false);
+                var order = await NewWorkOrderAsync(vehicle, FleetMessages.Format("Fleet.InspectionWorkOrderTitle", vehicle.Code), blocks ? "critical" : "normal", blocks, ct).ConfigureAwait(false);
                 order.Notes = string.Join("\n", items.Where(x => x.Result == "fail").Select(x => $"{x.Label}: {x.Notes}"));
                 inspection.WorkOrderId = order.Id;
-                writer.Record(order, "work-order", "created", $"Work order {order.Reference} created from inspection");
+                writer.Record(order, "work-order", "created", order.Reference);
             }
             if (blocks) vehicle.TechnicalStatus = "out-of-service";
             vehicle.OdometerKm = request.OdometerKm;
             writer.Changed(vehicle);
             db.Inspections.Add(inspection);
-            writer.Record(inspection, "inspection", "recorded", $"Inspection for {vehicle.Code}: {inspection.Result}");
+            writer.Record(inspection, "inspection", "recorded", vehicle.Code);
             return FleetProjection.Inspection(inspection);
         }, ct);
     }
 
     public async Task<FleetPage<FleetServicePlanDto>> ListServicePlansAsync(FleetListQuery query, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(query);
         var rows = await access.VehicleRecordsAsync(db.ServicePlans, FleetPermissions.View, ct).ConfigureAwait(false);
         string search = Search(query);
-        if (search.Length > 0) rows = rows.Where(x => x.Name.ToLower().Contains(search));
+        if (search.Length > 0) rows = rows.Where(x => EF.Functions.ILike(x.Name, search, "\\"));
         if (query.VehicleId is { } vehicleId) rows = rows.Where(x => x.VehicleId == vehicleId);
         if (query.Status == "completed") rows = rows.Where(x => x.Completed);
         if (query.Status == "open") rows = rows.Where(x => !x.Completed);
@@ -197,7 +204,7 @@ public sealed partial class FleetService
                 DueOdometerKm = request.DueOdometerKm, DueEngineHours = request.DueEngineHours
             });
             db.ServicePlans.Add(plan);
-            writer.Record(plan, "service-plan", "created", $"Service reminder for {vehicle.Code} created");
+            writer.Record(plan, "service-plan", "created", plan.Name);
             return FleetProjection.ServicePlan(plan);
         }, ct);
     }
@@ -213,7 +220,7 @@ public sealed partial class FleetService
             if (plan.Completed) throw FleetRules.Conflict("This service reminder was already completed.");
             plan.Completed = true;
             writer.Changed(plan);
-            writer.Record(plan, "service-plan", "completed", "Service reminder completed");
+            writer.Record(plan, "service-plan", "completed", plan.Name);
             return FleetProjection.ServicePlan(plan);
         }, ct);
     }

@@ -4,13 +4,16 @@ using System.Resources;
 namespace GhaylFleet.Modules.Fleet.Localization;
 
 // A marker for the module resource catalog consumed by the shared exception handler.
-internal sealed class FleetResources { private FleetResources() { } }
+internal sealed class FleetResources { public FleetResources() { } }
 
 internal static class FleetMessages
 {
     private static readonly ResourceManager Resources = new(typeof(FleetResources));
+    internal static string Format(string key, params object[] arguments) =>
+        string.Format(CultureInfo.InvariantCulture, Resources.GetString(key, CultureInfo.CurrentUICulture) ?? key, arguments);
     internal static string Key(string message) => message switch
     {
+        "Invalid organization lookup permission." => "Fleet.LookupPermissionInvalid",
         "Fleet record is unavailable." => "Fleet.RecordMissing",
         "The end must be after the start and the period cannot exceed 366 days." => "Fleet.PeriodInvalid",
         "This record changed. Refresh it before trying again." => "Fleet.StaleRevision",

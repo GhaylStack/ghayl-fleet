@@ -1,3 +1,4 @@
+import { installFleetMocks } from "../helpers/fleet-mocks";
 import { expect, test } from "@playwright/test";
 import { mockJsonResponse } from "../helpers/api-mocks";
 import { installShellMocks, paged } from "../helpers/shell-mocks";
@@ -203,10 +204,11 @@ test.describe("expiry banner", () => {
   });
 
   test("is absent when healthy", async ({ page }) => {
+    await installFleetMocks(page);
     await mockJsonResponse(page, "**/api/v1/tenants/me/status**", HEALTHY_STATUS);
     await page.goto("/");
     // Wait for the page to settle, then assert the bar never showed.
-    await expect(page.getByRole("heading", { name: /good (morning|afternoon|evening)/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Your fleet, at a glance" })).toBeVisible();
     await expect(page.getByText(/your subscription expire/i)).toHaveCount(0);
   });
 

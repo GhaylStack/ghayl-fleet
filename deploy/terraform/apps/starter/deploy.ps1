@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  One-command deploy of the GhaylFleet Starter Kit to AWS.
+  One-command deploy of the Ghayl Fleet reference to AWS.
 
 .EXAMPLE
   ./deploy.ps1 -Environment dev -Region us-east-1
@@ -24,7 +24,7 @@ param(
   [Parameter(Mandatory, HelpMessage = 'AWS region, e.g. us-east-1 or ap-south-1')][string]$Region,
   [switch]$BuildApi,
   [string]$ImageTag,
-  [string]$Registry = 'ghcr.io/ghaylfleet',
+  [string]$Registry = '',
   [switch]$SkipMigrate,
   [switch]$SeedDemo,
   [switch]$SkipFrontend,
@@ -81,6 +81,7 @@ Write-Host "==> Deploying '$Environment' in $Region"
 # ---- 1. optional API image build/push --------------------------------------
 $tfImageArgs = @()
 if ($BuildApi) {
+  if ([string]::IsNullOrWhiteSpace($Registry)) { Die "-Registry is required for image publication; use your own private registry" }
   if (-not $ImageTag) { $ImageTag = (git -C $RepoRoot rev-parse --short=12 HEAD).Trim() }
   if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) { Die 'dotnet SDK required for -BuildApi' }
   # The SDK pushes to a REMOTE registry only when ContainerRegistry is set; the
@@ -91,7 +92,7 @@ if ($BuildApi) {
   $apiRepo = if ($registryPath) { "$registryPath/$ApiImageName" } else { $ApiImageName }
   $migratorRepo = if ($registryPath) { "$registryPath/$MigratorImageName" } else { $MigratorImageName }
   Write-Host "==> Building & pushing API image $registryHost/$apiRepo`:$ImageTag"
-  dotnet publish "$RepoRoot/src/Host/FSH.Starter.Api/FSH.Starter.Api.csproj" `
+  dotnet publish "$RepoRoot/src/Host/GhaylFleet.Api/GhaylFleet.Api.csproj" `
     -c Release -r linux-x64 `
     /t:PublishContainer `
     -p:ContainerRegistry="$registryHost" `
@@ -100,15 +101,15 @@ if ($BuildApi) {
   # Native exes don't trip $ErrorActionPreference — check $LASTEXITCODE, else a
   # denied/failed push (e.g. a fork with no write access to $Registry) falls
   # through and only surfaces later as an ECS CannotPullContainerError.
-  if ($LASTEXITCODE -ne 0) { Die "API image build/push failed (exit $LASTEXITCODE) — check you're logged in to '$registryHost' and have push access to '$apiRepo' (a fork can't push to ghcr.io/ghaylfleet; pass -Registry <your-registry> or -ImageTag <a-published-tag>)." }
+  if ($LASTEXITCODE -ne 0) { Die "API image build/push failed (exit $LASTEXITCODE) — check you're logged in to '$registryHost' and have push access to '$apiRepo' (pass your own private -Registry or an accessible -ImageTag)." }
   Write-Host "==> Building & pushing migrator image $registryHost/$migratorRepo`:$ImageTag"
-  dotnet publish "$RepoRoot/src/Host/FSH.Starter.DbMigrator/FSH.Starter.DbMigrator.csproj" `
+  dotnet publish "$RepoRoot/src/Host/GhaylFleet.DbMigrator/GhaylFleet.DbMigrator.csproj" `
     -c Release -r linux-x64 `
     /t:PublishContainer `
     -p:ContainerRegistry="$registryHost" `
     -p:ContainerRepository="$migratorRepo" `
     -p:ContainerImageTags="$ImageTag"
-  if ($LASTEXITCODE -ne 0) { Die "migrator image build/push failed (exit $LASTEXITCODE) — check you're logged in to '$registryHost' and have push access to '$migratorRepo' (a fork can't push to ghcr.io/ghaylfleet; pass -Registry <your-registry> or -ImageTag <a-published-tag>)." }
+  if ($LASTEXITCODE -ne 0) { Die "migrator image build/push failed (exit $LASTEXITCODE) — check you're logged in to '$registryHost' and have push access to '$migratorRepo' (pass your own private -Registry or an accessible -ImageTag)." }
   $tfImageArgs = @('-var', "container_registry=$Registry", '-var', "api_image_name=$ApiImageName", '-var', "migrator_image_name=$MigratorImageName", '-var', "container_image_tag=$ImageTag")
 }
 elseif ($ImageTag) {

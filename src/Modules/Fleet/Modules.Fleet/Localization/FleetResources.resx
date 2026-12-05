@@ -1,5 +1,8 @@
 <?xml version='1.0' encoding='utf-8'?>
 <root>
+  <data name="Fleet.DefaultWorkspaceName" xml:space="preserve"><value>My fleet</value></data>
+  <data name="Fleet.InspectionWorkOrderTitle" xml:space="preserve"><value>Inspection defects · {0}</value></data>
+  <data name="Fleet.LookupPermissionInvalid" xml:space="preserve"><value>Invalid organization lookup permission.</value></data>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
   </resheader>

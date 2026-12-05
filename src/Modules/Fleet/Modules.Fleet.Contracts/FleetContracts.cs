@@ -1,8 +1,9 @@
 namespace GhaylFleet.Modules.Fleet.Contracts;
 
 public sealed record FleetPage<T>(IReadOnlyList<T> Items, int TotalCount, int Page, int PageSize);
+public sealed record FleetUnitDto(Guid Id, string Name, string? ArabicName);
 public sealed record FleetListQuery(int Page = 1, int PageSize = 50, string? Search = null,
-    Guid? VehicleId = null, string? Status = null, string? TechnicalStatus = null);
+    Guid? VehicleId = null, string? Status = null, string? TechnicalStatus = null, string? Permission = null);
 public sealed record FleetVehicleDto(Guid Id, string Code, string Registration, string Make, string Model,
     int Year, string Kind, string FuelType, decimal OdometerKm, decimal EngineHours, string TechnicalStatus,
     Guid? UnitId, string Ownership, DateOnly? RegistrationExpiry, DateOnly? InsuranceExpiry, int Seats,

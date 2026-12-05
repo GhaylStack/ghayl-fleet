@@ -2,6 +2,7 @@ using GhaylFleet.Framework.Core.Context;
 using GhaylFleet.Framework.Core.Exceptions;
 using GhaylFleet.Modules.Fleet.Data;
 using GhaylFleet.Modules.Fleet.Domain;
+using GhaylFleet.Modules.Fleet.Contracts;
 using GhaylFleet.Modules.Identity.Contracts.Services;
 using GhaylFleet.Modules.Organizations.Contracts;
 using GhaylFleet.Modules.Organizations.Contracts.Authorization;
@@ -29,6 +30,15 @@ public sealed class FleetAccess(FleetDbContext db, ICurrentUser caller, IUserPer
         if (unit is { } id && (!await organizations.IsActiveUnitAsync(id, ct).ConfigureAwait(false) ||
             !await organizations.HasScopeAsync(Actor, id, permission, ct).ConfigureAwait(false)))
             throw FleetRules.Missing();
+    }
+
+    internal async Task<IReadOnlyList<FleetUnitDto>> UnitsAsync(string permission, CancellationToken ct)
+    {
+        if (permission is not (FleetPermissions.View or FleetPermissions.Manage or FleetPermissions.Dispatch or FleetPermissions.Maintain or FleetPermissions.Approve))
+            throw FleetRules.Invalid("Invalid organization lookup permission.");
+        await RequireAsync(permission, ct).ConfigureAwait(false);
+        return (await organizations.ListActiveUnitsAsync(permission, ct).ConfigureAwait(false))
+            .Select(x => new FleetUnitDto(x.Id, x.Name, x.ArabicName)).ToArray();
     }
 
     internal async Task<IQueryable<T>> ScopeAsync<T>(IQueryable<T> query, string permission, CancellationToken ct) where T : FleetRecord

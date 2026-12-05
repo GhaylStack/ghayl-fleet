@@ -1,5 +1,6 @@
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ExternalLink, KeyRound } from "lucide-react";
+import { KeyRound, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SettingsSection } from "@/pages/settings/settings-layout";
 
@@ -30,18 +31,14 @@ export function ApiKeysSettings() {
             {t("apiKeys.emptyBody")}
           </p>
           <Button
+            asChild
             variant="outline"
-            onClick={() => {
-              window.open(
-                "https://github.com/ghaylfleet/dotnet-starter-kit",
-                "_blank",
-                "noopener,noreferrer",
-              );
-            }}
             className="h-9 rounded-lg px-4 text-[13px]"
           >
-            <ExternalLink className="me-1.5 size-4" />
-            {t("apiKeys.viewRoadmap")}
+            <Link to="/settings/security">
+              <ShieldCheck className="me-1.5 size-4" />
+              {t("apiKeys.reviewSecurity")}
+            </Link>
           </Button>
         </div>
       </SettingsSection>

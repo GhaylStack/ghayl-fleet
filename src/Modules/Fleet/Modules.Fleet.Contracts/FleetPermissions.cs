@@ -13,9 +13,9 @@ public static class FleetPermissions
     public static IReadOnlyList<FshPermission> All { get; } =
     [
         new("View fleet operations", "View", "Fleet"),
-        new("Manage fleet records and inventory", "Manage", "Fleet"),
+        new("Manage vehicles, drivers and assignments", "Manage", "Fleet"),
         new("Plan and dispatch trips", "Dispatch", "Fleet"),
-        new("Inspect and maintain vehicles", "Maintain", "Fleet"),
+        new("Inspect and maintain vehicles and inventory", "Maintain", "Fleet"),
         new("Approve transport requests", "Approve", "Fleet"),
         new("Configure fleet workspace", "Settings", "Fleet"),
     ];

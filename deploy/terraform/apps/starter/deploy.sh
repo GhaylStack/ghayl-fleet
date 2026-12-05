@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# One-command deploy of the GhaylFleet Starter Kit to AWS.
+# One-command deploy of the Ghayl Fleet reference to AWS.
 #
 #   ./deploy.sh <dev|staging|prod> <region>
 #
@@ -16,7 +16,7 @@
 # Flags:
 #   --build-api          Build & push the API + migrator images at the current git SHA and deploy that tag.
 #   --image-tag TAG      Deploy a specific, already-published image tag.
-#   --registry REG       Container registry (default: ghcr.io/ghaylfleet). Used only with --build-api.
+#   --registry REG       Private container registry (required with --build-api).
 #   --skip-migrate       Skip running the DbMigrator task after apply.
 #   --seed-demo          After migrating, also run the migrator's `seed-demo` verb (acme/globex demo tenants).
 #   --skip-frontend      Skip building/publishing the SPAs.
@@ -27,7 +27,7 @@
 set -euo pipefail
 
 MIN_TF_VERSION="1.15.4"
-DEFAULT_REGISTRY="ghcr.io/ghaylfleet"
+DEFAULT_REGISTRY=""
 API_IMAGE_NAME="ghaylfleet-api"
 MIGRATOR_IMAGE_NAME="ghaylfleet-db-migrator"
 
@@ -108,6 +108,7 @@ echo "==> Deploying '$ENVIRONMENT' in $REGION"
 # ---- 1. optional API image build/push --------------------------------------
 TF_IMAGE_ARGS=()
 if [[ "$BUILD_API" == true ]]; then
+  [[ -n "$REGISTRY" ]] || die "--registry is required for image publication; use your own private registry"
   [[ -n "$IMAGE_TAG" ]] || IMAGE_TAG="$(git -C "$REPO_ROOT" rev-parse --short=12 HEAD)"
   command -v dotnet >/dev/null || die "dotnet SDK required for --build-api"
   # The SDK pushes to a REMOTE registry only when ContainerRegistry is set; the
@@ -118,14 +119,14 @@ if [[ "$BUILD_API" == true ]]; then
   API_REPO="${REGISTRY_PATH:+$REGISTRY_PATH/}$API_IMAGE_NAME"
   MIGRATOR_REPO="${REGISTRY_PATH:+$REGISTRY_PATH/}$MIGRATOR_IMAGE_NAME"
   echo "==> Building & pushing API image $REGISTRY_HOST/$API_REPO:$IMAGE_TAG"
-  dotnet publish "$REPO_ROOT/src/Host/FSH.Starter.Api/FSH.Starter.Api.csproj" \
+  dotnet publish "$REPO_ROOT/src/Host/GhaylFleet.Api/GhaylFleet.Api.csproj" \
     -c Release -r linux-x64 \
     /t:PublishContainer \
     -p:ContainerRegistry="$REGISTRY_HOST" \
     -p:ContainerRepository="$API_REPO" \
     -p:ContainerImageTags="$IMAGE_TAG"
   echo "==> Building & pushing migrator image $REGISTRY_HOST/$MIGRATOR_REPO:$IMAGE_TAG"
-  dotnet publish "$REPO_ROOT/src/Host/FSH.Starter.DbMigrator/FSH.Starter.DbMigrator.csproj" \
+  dotnet publish "$REPO_ROOT/src/Host/GhaylFleet.DbMigrator/GhaylFleet.DbMigrator.csproj" \
     -c Release -r linux-x64 \
     /t:PublishContainer \
     -p:ContainerRegistry="$REGISTRY_HOST" \

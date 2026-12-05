@@ -1,17 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { mockJsonResponse } from "../helpers/api-mocks";
 import { installShellMocks, paged } from "../helpers/shell-mocks";
+import { setupFleet, EMPTY_SUMMARY, SETTINGS } from "../helpers/fleet-mocks";
 import { seedAuthedSession, TEST_USER } from "../helpers/auth-seed";
-
-const SUBSCRIPTION = {
-  id: "sub-1",
-  tenantId: "acme",
-  planId: "plan-scale",
-  planKey: "Scale",
-  startUtc: new Date(Date.UTC(2026, 0, 1)).toISOString(),
-  endUtc: null,
-  status: "Active",
-};
 
 const INVOICE = {
   id: "inv-1",
@@ -31,173 +22,173 @@ const INVOICE = {
   lineItems: [],
 };
 
-test.describe("overview (/)", () => {
+test.describe("Fleet overview (/)", () => {
   test.beforeEach(async ({ page }) => {
-    await seedAuthedSession(page, TEST_USER);
-    await installShellMocks(page);
-    await mockJsonResponse(page, "**/api/v1/billing/usage**", []);
-    await mockJsonResponse(page, "**/api/v1/billing/subscriptions/me**", SUBSCRIPTION);
-    await mockJsonResponse(page, "**/api/v1/audits**", paged([]));
+    await setupFleet(page);
   });
-
-  test("renders the greeting header and the four stat cards", async ({ page }) => {
-    await page.goto("/");
-    await expect(page.getByRole("heading", { name: /good (morning|afternoon|evening), alice/i })).toBeVisible();
-    await expect(page.getByText("Plan", { exact: true })).toBeVisible();
-    await expect(page.getByText("Resources", { exact: true })).toBeVisible();
-    await expect(page.getByText("Live events", { exact: true })).toBeVisible();
-  });
-
-  test("renders the recent-audits + usage + system-status sections", async ({ page }) => {
-    await page.goto("/");
-    await expect(page.getByText("Recent audits", { exact: true })).toBeVisible();
-    await expect(page.getByText("Usage by resource", { exact: true })).toBeVisible();
-    await expect(page.getByText("System status", { exact: true })).toBeVisible();
-    // Empty usage → calm empty state, not a crash.
-    await expect(page.getByText(/no usage captured yet/i)).toBeVisible();
-  });
-
-  // GET /audits requires AuditTrails.View; installShellMocks does not grant it.
-  test("recent audits: without Audit trail access, no /audits call and a no-access state", async ({ page }) => {
-    let auditCalls = 0;
-    page.on("request", (req) => {
-      if (new URL(req.url()).pathname.startsWith("/api/v1/audits")) auditCalls++;
+  test("renders the workspace header and operational counts returned by the API", async ({
+    page,
+  }) => {
+    await mockJsonResponse(page, "**/api/v1/fleet/summary", {
+      ...EMPTY_SUMMARY,
+      totalVehicles: 12,
+      availableVehicles: 8,
+      activeTrips: 3,
+      openWorkOrders: 2,
     });
-    const errors: string[] = [];
-    page.on("pageerror", (err) => errors.push(err.message));
-
     await page.goto("/");
-    const card = page.locator("section", { has: page.getByRole("heading", { name: "Recent audits" }) });
-    await expect(card.getByText("No access to audits")).toBeVisible();
-    await expect(card.getByRole("link", { name: /see all/i })).toHaveCount(0);
-    await expect(page.getByText(/failure|couldn't load/i)).toHaveCount(0);
-
-    expect(auditCalls).toBe(0);
+    await expect(
+      page.getByRole("heading", { name: "Your fleet, at a glance" }),
+    ).toBeVisible();
+    for (const title of [
+      "All vehicles",
+      "Available now",
+      "Active trips",
+      "Open work orders",
+    ])
+      await expect(page.getByText(title, { exact: true })).toBeVisible();
+    await expect(
+      page
+        .getByRole("link")
+        .filter({ has: page.getByText("All vehicles", { exact: true }) }),
+    ).toContainText("12");
+  });
+  test("renders action center and recent activity with honest empty states", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(
+      page.getByRole("heading", { name: "Needs attention" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Recent activity" }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Nothing needs your attention right now."),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Your first action will appear here."),
+    ).toBeVisible();
+  });
+  test("without Fleet access no fleet or audit background calls are made", async ({
+    page,
+  }) => {
+    await mockJsonResponse(page, "**/api/v1/identity/permissions", []);
+    const calls: string[] = [];
+    const errors: string[] = [];
+    page.on("request", (request) => {
+      if (/\/api\/v1\/(fleet|audits)/.test(new URL(request.url()).pathname))
+        calls.push(request.url());
+    });
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.goto("/");
+    await expect(
+      page.getByRole("heading", { name: "Access is restricted" }),
+    ).toBeVisible();
+    expect(calls).toEqual([]);
     expect(errors).toEqual([]);
   });
-
-  test("recent audits: with Audit trail access, rows load from /audits", async ({ page }) => {
-    await mockJsonResponse(page, "**/api/v1/identity/permissions", ["Permissions.AuditTrails.View"]);
-    await mockJsonResponse(
-      page,
-      "**/api/v1/audits**",
-      paged([
+  test("Fleet activity comes from the scoped summary and links to the activity log", async ({
+    page,
+  }) => {
+    await mockJsonResponse(page, "**/api/v1/fleet/summary", {
+      ...EMPTY_SUMMARY,
+      recentActivity: [
         {
-          id: "a-1",
-          occurredAtUtc: new Date(Date.now() - 5 * 60 * 1000).toISOString(),
-          eventType: "Security",
-          severity: "Information",
-          tenantId: "acme",
-          userId: "u-test-1",
-          userName: "Alice Nguyen",
-          source: "api.identity.IssueJwtToken",
-          tags: 0,
+          id: "activity-1",
+          entityType: "trip",
+          entityId: "trip-1",
+          action: "started",
+          summary: "TR-0042",
+          createdOnUtc: "2026-12-05T08:00:00Z",
         },
-      ]),
-    );
-
+      ],
+    });
     await page.goto("/");
-    const card = page.locator("section", { has: page.getByRole("heading", { name: "Recent audits" }) });
-    await expect(card.getByText("api.identity.IssueJwtToken")).toBeVisible();
-    await expect(card.getByRole("link", { name: /see all/i })).toBeVisible();
+    const section = page.locator("section", {
+      has: page.getByRole("heading", { name: "Recent activity" }),
+    });
+    await expect(section.getByText("TR-0042")).toBeVisible();
+    await expect(section.getByText("Started", { exact: true })).toBeVisible();
+    await expect(
+      section.getByRole("link", { name: "Activity log" }),
+    ).toHaveAttribute("href", "/fleet/activity");
   });
-
-  test("quick-action tiles are wide enough for their title and description", async ({ page }) => {
-    // At desktop widths the card sits in a narrow column beside the 360px
-    // rail, so tiles sized off the viewport squeeze titles past their box.
-    // A wide card must not spread the four tiles 3+1 or 4-up either.
+  test("quick-add actions remain inside their container at desktop widths", async ({
+    page,
+  }) => {
     for (const width of [1280, 2200]) {
-      await page.setViewportSize({ width, height: 800 });
+      await page.setViewportSize({ width, height: 900 });
       await page.goto("/");
-      const card = page.locator("section", { has: page.getByRole("heading", { name: "Quick actions" }) });
-      await expect(card.getByRole("link")).toHaveCount(4);
+      const section = page.locator("section", {
+        has: page.getByRole("heading", { name: "Quick add" }),
+      });
+      await expect(section.getByRole("link")).toHaveCount(6);
       await page.evaluate(() => document.fonts.ready);
-
-      const columns = await card
+      const overflow = await section
         .getByRole("link")
-        .first()
-        .evaluate((link) => getComputedStyle(link.parentElement!).gridTemplateColumns.split(" ").length);
-      expect(columns, `columns at ${width}px`).toBeLessThanOrEqual(2);
-
-      const tiles = await card.getByRole("link").evaluateAll((links) =>
-        links.map((link) => {
-          const lineCount = (el: Element) => {
-            const range = document.createRange();
-            range.selectNodeContents(el);
-            const tops = new Set<number>();
-            for (const rect of Array.from(range.getClientRects())) {
-              if (rect.width > 0) tops.add(Math.round(rect.top));
-            }
-            return tops.size;
-          };
-          const description = link.querySelector("p")!;
-          const title = description.previousElementSibling!;
-          return {
-            title: title.textContent,
-            titleOverflow: title.scrollWidth - title.clientWidth,
-            titleLines: lineCount(title),
-            descriptionOverflow: description.scrollWidth - description.clientWidth,
-            descriptionLines: lineCount(description),
-          };
-        }),
-      );
-
-      for (const tile of tiles) {
-        expect(tile, `${tile.title} at ${width}px`).toMatchObject({
-          titleOverflow: 0,
-          titleLines: 1,
-          descriptionOverflow: 0,
-        });
-        expect(tile.descriptionLines, `${tile.title} description at ${width}px`).toBeLessThanOrEqual(2);
-      }
+        .evaluateAll((links) =>
+          links.some((link) => link.scrollWidth > link.clientWidth + 1),
+        );
+      expect(overflow, `quick add at ${width}px`).toBe(false);
     }
   });
-
-  test("first-run panel welcomes the tenant by its name, not its identifier", async ({ page }) => {
-    // No subscription → first-run panel. The shell mock's status says tenant
-    // "acme" is named "Acme Corp"; the JWT only carries the identifier.
-    await mockJsonResponse(page, "**/api/v1/billing/subscriptions/me**", null);
+  test("first-run view displays the configured workspace name, not the tenant identifier", async ({
+    page,
+  }) => {
+    await mockJsonResponse(page, "**/api/v1/fleet/settings", {
+      ...SETTINGS,
+      workspaceName: "Acme Fleet",
+    });
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Welcome to Acme Corp" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Welcome to acme", exact: true })).toHaveCount(0);
+    await expect(page.getByText("Acme Fleet", { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Start with your first vehicle" }),
+    ).toBeVisible();
   });
-
-  test("Valid-for card reflects an in-grace tenant", async ({ page }) => {
+  test("the subscription grace banner remains visible above Fleet operations", async ({
+    page,
+  }) => {
     await mockJsonResponse(page, "**/api/v1/tenants/me/status**", {
       id: "acme",
       name: "Acme Corp",
       isActive: true,
-      validUpto: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
+      validUpto: new Date(Date.now() - 86400000).toISOString(),
       hasConnectionString: false,
       adminEmail: "admin@acme.com",
       issuer: null,
       plan: "Scale",
       expiryState: "InGrace",
-      graceEndsUtc: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString(),
+      graceEndsUtc: new Date(Date.now() + 5 * 86400000).toISOString(),
     });
     await page.goto("/");
-    await expect(page.getByText("Valid for", { exact: true })).toBeVisible();
-    // Grace surfaces the grace-end caption on the stat card.
-    await expect(page.getByText(/grace ends/i)).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Your fleet, at a glance" }),
+    ).toBeVisible();
+    await expect(page.getByText(/your subscription expired/i)).toBeVisible();
   });
-
-  test("Valid-for card reflects an expired tenant", async ({ page }) => {
+  test("an expired subscription retains its persistent notice", async ({
+    page,
+  }) => {
     await mockJsonResponse(page, "**/api/v1/tenants/me/status**", {
       id: "acme",
       name: "Acme Corp",
       isActive: false,
-      validUpto: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
+      validUpto: new Date(Date.now() - 30 * 86400000).toISOString(),
       hasConnectionString: false,
       adminEmail: "admin@acme.com",
       issuer: null,
       plan: "Scale",
       expiryState: "Expired",
-      graceEndsUtc: new Date(Date.now() - 16 * 24 * 60 * 60 * 1000).toISOString(),
+      graceEndsUtc: new Date(Date.now() - 16 * 86400000).toISOString(),
     });
     await page.goto("/");
-    await expect(page.getByText("Valid for", { exact: true })).toBeVisible();
-    // The stat card reads "Expired" rather than a healthy day count.
-    await expect(page.getByText("Expired", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText(/your subscription has expired/i),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /dismiss subscription notice/i }),
+    ).toHaveCount(0);
   });
 });
 
@@ -208,9 +199,15 @@ test.describe("invoices (/invoices)", () => {
   });
 
   test("renders an invoice row from the API", async ({ page }) => {
-    await mockJsonResponse(page, "**/api/v1/billing/invoices/me**", paged([INVOICE]));
+    await mockJsonResponse(
+      page,
+      "**/api/v1/billing/invoices/me**",
+      paged([INVOICE]),
+    );
     await page.goto("/invoices");
-    await expect(page.getByRole("heading", { name: /invoices/i })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /invoices/i }),
+    ).toBeVisible();
     // Invoice number + status render in both a (hidden) mobile card and the
     // desktop table row; the desktop one is last in the DOM on a wide viewport.
     await expect(page.getByText("INV-2026-05").last()).toBeVisible();
@@ -224,16 +221,29 @@ test.describe("invoices (/invoices)", () => {
   });
 
   test("filters by search term", async ({ page }) => {
-    await mockJsonResponse(page, "**/api/v1/billing/invoices/me**", paged([INVOICE]));
+    await mockJsonResponse(
+      page,
+      "**/api/v1/billing/invoices/me**",
+      paged([INVOICE]),
+    );
     await page.goto("/invoices");
     await expect(page.getByText("INV-2026-05").last()).toBeVisible();
-    await page.getByPlaceholder(/search by invoice number/i).fill("nomatch-xyz");
+    await page
+      .getByPlaceholder(/search by invoice number/i)
+      .fill("nomatch-xyz");
     await expect(page.getByText(/no invoices found/i)).toBeVisible();
   });
 
-  test("paginates across pages using the PagedResult envelope", async ({ page }) => {
+  test("paginates across pages using the PagedResult envelope", async ({
+    page,
+  }) => {
     const PAGE_1 = { ...INVOICE, id: "inv-1", invoiceNumber: "INV-2026-05" };
-    const PAGE_2 = { ...INVOICE, id: "inv-2", invoiceNumber: "INV-2026-04", periodMonth: 4 };
+    const PAGE_2 = {
+      ...INVOICE,
+      id: "inv-2",
+      invoiceNumber: "INV-2026-04",
+      periodMonth: 4,
+    };
 
     // Serve page 1 or page 2 based on the requested pageNumber so the next
     // control drives a real envelope transition. totalCount=2, totalPages=2.
@@ -245,7 +255,12 @@ test.describe("invoices (/invoices)", () => {
         status: 200,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
-          paged([item], { pageNumber, pageSize: 20, totalCount: 2, totalPages: 2 }),
+          paged([item], {
+            pageNumber,
+            pageSize: 20,
+            totalCount: 2,
+            totalPages: 2,
+          }),
         ),
       });
     });

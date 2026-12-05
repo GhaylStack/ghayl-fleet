@@ -10,10 +10,15 @@ public sealed partial class FleetService
 {
     public async Task<FleetPage<FleetVehicleDto>> ListVehiclesAsync(FleetListQuery query, CancellationToken ct)
     {
-        var rows = await access.VehiclesAsync(FleetPermissions.View, ct).ConfigureAwait(false);
+        ArgumentNullException.ThrowIfNull(query);
+        await access.RequireAsync(FleetPermissions.View, ct).ConfigureAwait(false);
+        string permission = LookupPermission(query);
+        var rows = permission == FleetPermissions.Manage
+            ? await access.ScopeAsync(db.Vehicles, permission, ct).ConfigureAwait(false)
+            : await access.VehiclesAsync(permission, ct).ConfigureAwait(false);
         string search = Search(query);
-        if (search.Length > 0) rows = rows.Where(x => x.Code.ToLower().Contains(search) || x.Registration.ToLower().Contains(search) ||
-            x.Make.ToLower().Contains(search) || x.Model.ToLower().Contains(search));
+        if (search.Length > 0) rows = rows.Where(x => EF.Functions.ILike(x.Code, search, "\\") || EF.Functions.ILike(x.Registration, search, "\\") ||
+            EF.Functions.ILike(x.Make, search, "\\") || EF.Functions.ILike(x.Model, search, "\\"));
         if (!string.IsNullOrWhiteSpace(query.TechnicalStatus)) rows = rows.Where(x => x.TechnicalStatus == query.TechnicalStatus);
         return await PageAsync(rows, query, FleetProjection.Vehicle, ct).ConfigureAwait(false);
     }
@@ -31,7 +36,7 @@ public sealed partial class FleetService
             var vehicle = writer.New(new FleetVehicle());
             ApplyVehicle(vehicle, request);
             db.Vehicles.Add(vehicle);
-            writer.Record(vehicle, "vehicle", "created", $"Vehicle {vehicle.Code} added");
+            writer.Record(vehicle, "vehicle", "created", vehicle.Code);
             return FleetProjection.Vehicle(vehicle);
         }, ct);
     }
@@ -49,7 +54,7 @@ public sealed partial class FleetService
             FleetRules.Odometer(vehicle.OdometerKm, request.OdometerKm);
             if (request.EngineHours < vehicle.EngineHours) throw FleetRules.Conflict("Engine hours cannot decrease.");
             await UniqueVehicleAsync(request, id, ct).ConfigureAwait(false);
-            string nextStatus = request.TechnicalStatus.ToLowerInvariant();
+            string nextStatus = FleetRules.Choice(request.TechnicalStatus, "technical status", "ready", "out-of-service", "maintenance", "retired");
             if (nextStatus == "ready" && await HasSafetyBlockAsync(id, null, ct).ConfigureAwait(false))
                 throw FleetRules.Conflict("Resolve blocking maintenance and failed safety inspections before marking the vehicle ready.");
             if (vehicle.UnitId != request.UnitId && (await db.Assignments.AnyAsync(x => x.VehicleId == id && x.ReturnedOnUtc == null && x.EndUtc > Now, ct).ConfigureAwait(false) ||
@@ -59,7 +64,7 @@ public sealed partial class FleetService
                 throw FleetRules.Conflict("An in-progress trip must be completed before retiring its vehicle.");
             ApplyVehicle(vehicle, request);
             writer.Changed(vehicle);
-            writer.Record(vehicle, "vehicle", "updated", $"Vehicle {vehicle.Code} updated");
+            writer.Record(vehicle, "vehicle", "updated", vehicle.Code);
             return FleetProjection.Vehicle(vehicle);
         }, ct);
     }
@@ -77,19 +82,24 @@ public sealed partial class FleetService
         vehicle.Code = request.Code.Trim().ToUpperInvariant();
         vehicle.Registration = request.Registration.Trim().ToUpperInvariant();
         vehicle.Make = request.Make.Trim(); vehicle.Model = request.Model.Trim(); vehicle.Year = request.Year;
-        vehicle.Kind = request.Kind.Trim().ToLowerInvariant(); vehicle.FuelType = request.FuelType.Trim().ToLowerInvariant();
-        vehicle.TechnicalStatus = request.TechnicalStatus.Trim().ToLowerInvariant();
+        vehicle.Kind = FleetRules.Choice(request.Kind, "vehicle kind", "car", "van", "truck", "bus", "motorcycle", "equipment", "other");
+        vehicle.FuelType = FleetRules.Choice(request.FuelType, "fuel type", "petrol", "diesel", "electric", "hybrid", "other");
+        vehicle.TechnicalStatus = FleetRules.Choice(request.TechnicalStatus, "technical status", "ready", "out-of-service", "maintenance", "retired");
         vehicle.OdometerKm = request.OdometerKm; vehicle.EngineHours = request.EngineHours;
-        vehicle.UnitId = request.UnitId; vehicle.Ownership = request.Ownership.Trim().ToLowerInvariant();
+        vehicle.UnitId = request.UnitId; vehicle.Ownership = FleetRules.Choice(request.Ownership, "ownership", "owned", "leased", "rented");
         vehicle.RegistrationExpiry = request.RegistrationExpiry; vehicle.InsuranceExpiry = request.InsuranceExpiry;
         vehicle.Seats = request.Seats; vehicle.Notes = FleetRules.Optional(request.Notes);
     }
 
     public async Task<FleetPage<FleetDriverDto>> ListDriversAsync(FleetListQuery query, CancellationToken ct)
     {
-        var rows = await access.ScopeAsync(db.Drivers, FleetPermissions.View, ct).ConfigureAwait(false);
+        ArgumentNullException.ThrowIfNull(query);
+        await access.RequireAsync(FleetPermissions.View, ct).ConfigureAwait(false);
+        var rows = await access.ScopeAsync(db.Drivers, LookupPermission(query), ct).ConfigureAwait(false);
         string search = Search(query);
-        if (search.Length > 0) rows = rows.Where(x => x.Name.ToLower().Contains(search) || x.LicenseNumber.ToLower().Contains(search));
+        if (search.Length > 0) rows = rows.Where(x => EF.Functions.ILike(x.Name, search, "\\") || EF.Functions.ILike(x.LicenseNumber, search, "\\"));
+        if (query.Status == "active") rows = rows.Where(x => x.Active);
+        if (query.Status == "inactive") rows = rows.Where(x => !x.Active);
         return await PageAsync(rows, query, FleetProjection.Driver, ct).ConfigureAwait(false);
     }
 
@@ -124,13 +134,14 @@ public sealed partial class FleetService
             driver.Name = name; driver.Email = email; driver.Phone = phone; driver.LicenseNumber = license;
             driver.LicenseCategories = categories; driver.LicenseExpiry = request.LicenseExpiry;
             driver.Active = request.Active; driver.UnitId = request.UnitId;
-            writer.Record(driver, "driver", id.HasValue ? "updated" : "created", $"Driver {driver.Name} saved");
+            writer.Record(driver, "driver", id.HasValue ? "updated" : "created", driver.Name);
             return FleetProjection.Driver(driver);
         }, ct);
     }
 
     public async Task<FleetPage<FleetAssignmentDto>> ListAssignmentsAsync(FleetListQuery query, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(query);
         var rows = await access.VehicleRecordsAsync(db.Assignments, FleetPermissions.View, ct).ConfigureAwait(false);
         if (query.VehicleId is { } vehicleId) rows = rows.Where(x => x.VehicleId == vehicleId);
         return await PageAsync(rows, query, FleetProjection.Assignment, ct).ConfigureAwait(false);
@@ -140,6 +151,8 @@ public sealed partial class FleetService
     {
         ArgumentNullException.ThrowIfNull(request);
         FleetRules.Period(request.StartUtc, request.EndUtc);
+        DateTimeOffset startUtc = request.StartUtc.ToUniversalTime();
+        DateTimeOffset endUtc = request.EndUtc.ToUniversalTime();
         string? purpose = FleetRules.Optional(request.Purpose);
         return writer.WriteAsync(async () =>
         {
@@ -147,21 +160,21 @@ public sealed partial class FleetService
             var vehicle = await owned.SingleOrDefaultAsync(x => x.Id == request.VehicleId, ct).ConfigureAwait(false) ?? throw FleetRules.Missing();
             await access.UnitAsync(request.BeneficiaryUnitId, FleetPermissions.Manage, ct).ConfigureAwait(false);
             if (vehicle.UnitId == request.BeneficiaryUnitId) throw FleetRules.Invalid("A temporary assignment must have a different beneficiary from the owner.");
-            if (request.EndUtc <= Now) throw FleetRules.Invalid("A new assignment must end in the future.");
+            if (endUtc <= Now) throw FleetRules.Invalid("A new assignment must end in the future.");
             if (vehicle.TechnicalStatus == "retired") throw FleetRules.Conflict("A retired vehicle cannot be assigned.");
             if (await db.Assignments.AnyAsync(x => x.VehicleId == vehicle.Id && x.ReturnedOnUtc == null &&
-                x.StartUtc < request.EndUtc && request.StartUtc < x.EndUtc, ct).ConfigureAwait(false))
+                x.StartUtc < endUtc && startUtc < x.EndUtc, ct).ConfigureAwait(false))
                 throw FleetRules.Conflict("This vehicle already has an overlapping temporary assignment.");
             if (await db.Trips.AnyAsync(x => x.VehicleId == vehicle.Id && (x.Status == "scheduled" || x.Status == "in-progress") &&
-                x.StartUtc < request.EndUtc && request.StartUtc < x.EndUtc && x.UnitId != request.BeneficiaryUnitId, ct).ConfigureAwait(false))
+                x.StartUtc < endUtc && startUtc < x.EndUtc && x.UnitId != request.BeneficiaryUnitId, ct).ConfigureAwait(false))
                 throw FleetRules.Conflict("Existing trips conflict with the temporary assignment.");
             var assignment = writer.New(new FleetAssignment
             {
                 VehicleId = vehicle.Id, UnitId = vehicle.UnitId, BeneficiaryUnitId = request.BeneficiaryUnitId,
-                StartUtc = request.StartUtc.ToUniversalTime(), EndUtc = request.EndUtc.ToUniversalTime(), Purpose = purpose
+                StartUtc = startUtc, EndUtc = endUtc, Purpose = purpose
             });
             db.Assignments.Add(assignment);
-            writer.Record(assignment, "assignment", "created", $"Temporary assignment for {vehicle.Code} created");
+            writer.Record(assignment, "assignment", "created", vehicle.Code);
             return FleetProjection.Assignment(assignment);
         }, ct);
     }
@@ -180,7 +193,7 @@ public sealed partial class FleetService
                 throw FleetRules.Conflict("Finish or cancel the beneficiary's active trips before returning this assignment.");
             assignment.ReturnedOnUtc = Now;
             writer.Changed(assignment);
-            writer.Record(assignment, "assignment", "returned", "Temporary assignment returned");
+            writer.Record(assignment, "assignment", "returned", assignment.Purpose ?? string.Empty);
             return FleetProjection.Assignment(assignment);
         }, ct);
     }
@@ -216,7 +229,7 @@ public sealed partial class FleetService
                 var vehicle = writer.New(new FleetVehicle());
                 ApplyVehicle(vehicle, row);
                 db.Vehicles.Add(vehicle);
-                writer.Record(vehicle, "vehicle", "imported", $"Vehicle {vehicle.Code} imported");
+                writer.Record(vehicle, "vehicle", "imported", vehicle.Code);
             }
             return new FleetImportResult(true, true, request.Vehicles.Count, []);
         }, ct);

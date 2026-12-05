@@ -33,6 +33,7 @@
 | Native mobile application | Inherited experimental foundation | Do not claim published iOS/Android applications or store availability. Responsive web and native mobile are different deliverables. |
 | Offline inspection synchronization | Future idea | Do not claim offline support until actual persistence/conflict/retry tests pass. |
 | Automated recurring work orders | Future extension unless separately verified | Due thresholds and marking a plan complete do not prove automatic recurrence. |
+| EV charging sessions and kWh costs | Not implemented | Electric vehicles can use records, tasks and maintenance. Fuel entries are liquid-fuel records and are rejected for electric vehicles. Do not relabel litres as kWh or advertise charging-cost reports. |
 | Full TCO/accounting | Outside initial scope | Recorded fuel and work-order costs are not complete ownership costs, depreciation or accounting. |
 | Routing/traffic/maps/fuel cards | Separate integrations | Do not imply provider agreements, coverage, subscriptions or live data. |
 

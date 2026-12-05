@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { mockJsonResponse, mockProblemDetails } from "../helpers/api-mocks";
 
 // The dashboard login page (rebuilt to the dentalOS card layout): GhaylFleet logo
-// lockup + ".NET 11 Starter Kit" caption, tenant/email/password card, and a
+// lockup + "Fleet operations" caption, tenant/email/password card, and a
 // demoMode-gated "Step into any role" picker that signs in instantly.
 
 const TOKEN_RESPONSE = {
@@ -28,10 +28,10 @@ test.describe("login — page chrome", () => {
     await setConfig(page, true);
   });
 
-  test("renders the GhaylFleet logo lockup with the .NET 11 caption", async ({ page }) => {
+  test("renders the GhaylFleet logo lockup with the product caption", async ({ page }) => {
     await page.goto("/login");
     await expect(page.getByRole("img", { name: /ghaylfleet/i })).toBeVisible();
-    await expect(page.getByText(/\.NET 11 Starter Kit/i)).toBeVisible();
+    await expect(page.getByText(/Vehicles · Maintenance · Operations/i)).toBeVisible();
     await expect(page.getByRole("heading", { name: /welcome back/i })).toBeVisible();
     await expect(page.getByText(/sign in to your account/i)).toBeVisible();
   });

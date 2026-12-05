@@ -2,61 +2,533 @@ import { useDeferredValue, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Download, Eye, FileUp, History, Pencil, Plus, RefreshCw } from "lucide-react";
+import {
+  Download,
+  Eye,
+  FileUp,
+  History,
+  Pencil,
+  Plus,
+  RefreshCw,
+} from "lucide-react";
 import { toast } from "sonner";
-import { fleetExport, fleetList, fleetMovements, type FleetRecord, type InspectionItem, type Resource } from "@/api/fleet";
+import {
+  fleetExport,
+  fleetList,
+  fleetMovements,
+  type FleetRecord,
+  type InspectionItem,
+  type Resource,
+} from "@/api/fleet";
 import { Button } from "@/components/ui/button";
 import { EntityPageHeader, EntitySearch } from "@/components/list/entity-shell";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { resourceSpecs, fleetKey, type ColumnSpec } from "./model";
-import { FieldValue, FleetEmpty, FleetError, FleetLoading, FleetPager, FleetTable, StatusBadge, useFleet, useFleetError, useFleetFormat, ValueLabel } from "./ui";
-import { ActionDialog, recordActions, ResourceEditor, type FleetAction } from "./editor";
+import {
+  FieldValue,
+  FleetEmpty,
+  FleetError,
+  FleetLoading,
+  FleetPager,
+  FleetTable,
+  StatusBadge,
+  ValueLabel,
+} from "./ui";
+import { useFleetError, useFleetFormat } from "./hooks";
+import { useFleet } from "./context";
+import { ActionDialog, ResourceEditor } from "./editor";
+import { recordActions, type FleetAction } from "./actions";
 import { ImportDialog } from "./import-dialog";
 import { downloadFile } from "./csv";
 
-export function ResourcePage({ resource, vehicleId: scopedVehicleId, embedded = false }: { resource: Resource; vehicleId?: string; embedded?: boolean }) {
-  const { t } = useTranslation("fleet"); const { tenant, can, settings } = useFleet(); const navigate = useNavigate(); const describe = useFleetError();
-  const [params, setParams] = useSearchParams(); const vehicleId = scopedVehicleId ?? params.get("vehicleId") ?? undefined;
-  const spec = resourceSpecs[resource]; const [search, setSearch] = useState(""); const [status, setStatus] = useState(params.get("status") ?? ""); const [page, setPage] = useState(1); const deferred = useDeferredValue(search);
-  const [editor, setEditor] = useState<FleetRecord | "new" | null>(null); const [detail, setDetail] = useState<FleetRecord | null>(null); const [command, setCommand] = useState<{ record: FleetRecord; action: FleetAction } | null>(null);
-  const [importing, setImporting] = useState(false); const [exporting, setExporting] = useState(false); const [movements, setMovements] = useState<FleetRecord | null>(null);
-  const query = useQuery({ queryKey: ["fleet", tenant, resource, { page, search: deferred, status, vehicleId }], queryFn: () => fleetList(resource, { page, pageSize: 20, search: deferred, vehicleId, ...(resource === "vehicles" ? { technicalStatus: status } : { status }) }) });
+export function ResourcePage({
+  resource,
+  vehicleId: scopedVehicleId,
+  embedded = false,
+}: {
+  resource: Resource;
+  vehicleId?: string;
+  embedded?: boolean;
+}) {
+  const { t } = useTranslation("fleet");
+  const { tenant, can, settings } = useFleet();
+  const navigate = useNavigate();
+  const describe = useFleetError();
+  const [params, setParams] = useSearchParams();
+  const vehicleId = scopedVehicleId ?? params.get("vehicleId") ?? undefined;
+  const spec = resourceSpecs[resource];
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState(params.get("status") ?? "");
+  const [page, setPage] = useState(1);
+  const deferred = useDeferredValue(search);
+  const [editor, setEditor] = useState<FleetRecord | "new" | null>(null);
+  const [detail, setDetail] = useState<FleetRecord | null>(null);
+  const [command, setCommand] = useState<{
+    record: FleetRecord;
+    action: FleetAction;
+  } | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [movements, setMovements] = useState<FleetRecord | null>(null);
+  const query = useQuery({
+    queryKey: [
+      "fleet",
+      tenant,
+      resource,
+      { page, search: deferred, status, vehicleId },
+    ],
+    queryFn: () =>
+      fleetList(resource, {
+        page,
+        pageSize: 20,
+        search: deferred,
+        vehicleId,
+        ...(resource === "vehicles" ? { technicalStatus: status } : { status }),
+      }),
+  });
   const rows = (query.data?.items ?? []) as unknown as FleetRecord[];
   const canCreate = spec.fields.length > 0 && can(spec.permission);
   const recordToEdit = typeof editor === "object" ? editor : null;
   const openNew = editor === "new" || (params.get("add") === "1" && canCreate);
-  const closeEditor = () => { setEditor(null); if (params.has("add")) { const next = new URLSearchParams(params); next.delete("add"); setParams(next, { replace: true }); } };
-  const exportVehicles = async () => { setExporting(true); try { downloadFile(await fleetExport(), "fleet-vehicles.csv"); } catch (error) { toast.error(describe(error)); } finally { setExporting(false); } };
-  const actions = (row: FleetRecord) => <>
-    {resource === "vehicles" ? <Button asChild variant="ghost" size="icon-sm" aria-label={t("common.view")}><Link to={`/fleet/vehicles/${row.id}`}><Eye className="size-4" /></Link></Button> : <Button variant="ghost" size="icon-sm" aria-label={t("common.view")} onClick={() => setDetail(row)}><Eye className="size-4" /></Button>}
-    {spec.editable && can(spec.permission) && <Button variant="ghost" size="icon-sm" aria-label={t("common.edit")} onClick={() => setEditor(row)}><Pencil className="size-3.5" /></Button>}
-    {recordActions(resource, row).filter(action => can(action.permission)).map(action => <Button key={action.action} variant="outline" size="xs" onClick={() => setCommand({ record: row, action })}>{t(action.key)}</Button>)}
-    {resource === "parts" && <Button variant="ghost" size="icon-sm" aria-label={t("action.movements")} onClick={() => setMovements(row)}><History className="size-4" /></Button>}
-  </>;
-  return <div className="space-y-5">
-    <EntityPageHeader icon={spec.icon} title={t(fleetKey(`${resource}.title`))} total={query.data?.totalCount} description={!embedded ? t(fleetKey(`${resource}.description`)) : undefined}>
-      {resource === "vehicles" && <><Button variant="outline" size="sm" disabled={exporting} onClick={() => void exportVehicles()}><Download className="size-4" /><span className="hidden sm:inline">{t("export.vehicles")}</span></Button>{can("Manage") && <Button variant="outline" size="sm" onClick={() => setImporting(true)}><FileUp className="size-4" /><span className="hidden sm:inline">{t("import.title")}</span></Button>}</>}
-      {canCreate && <Button size="sm" onClick={() => setEditor("new")}><Plus className="size-4" />{t(fleetKey(`${resource}.add`))}</Button>}
-    </EntityPageHeader>
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center"><div className="min-w-0 flex-1"><EntitySearch value={search} onChange={value => { setSearch(value); setPage(1); }} placeholder={t("common.search")} /></div>{spec.statuses && <select aria-label={t("common.status")} className="fleet-input sm:w-48" value={status} onChange={event => { setStatus(event.target.value); setPage(1); }}><option value="">{t("common.all")}</option>{spec.statuses.map(value => <option key={value} value={value}>{t(fleetKey(`value.${value}`))}</option>)}</select>}<Button variant="outline" size="icon" aria-label={t("common.refresh")} disabled={query.isFetching} onClick={() => void query.refetch()}><RefreshCw className={query.isFetching ? "size-4 animate-spin" : "size-4"} /></Button></div>
-    {["trips", "assignments"].includes(resource) && <p className="text-xs text-[var(--color-muted-foreground)]">{t("common.inWorkspaceTime", { timeZone: settings.timeZone })}</p>}
-    {query.isPending ? <FleetLoading /> : query.isError ? <FleetError error={query.error} retry={() => void query.refetch()} /> : rows.length ? <><FleetTable rows={rows} columns={spec.columns.filter(column => !scopedVehicleId || column.name !== "vehicleId")} caption={t(fleetKey(`${resource}.title`))} actions={actions} onOpen={row => resource === "vehicles" ? navigate(`/fleet/vehicles/${row.id}`) : setDetail(row)} /><FleetPager page={page} total={query.data.totalCount} pageSize={20} onPage={setPage} /></> : <FleetEmpty filtered={Boolean(search || status)}>{canCreate && <Button variant="outline" onClick={() => setEditor("new")}><Plus className="size-4" />{t(fleetKey(`${resource}.add`))}</Button>}</FleetEmpty>}
-    {(openNew || recordToEdit) && <ResourceEditor key={recordToEdit?.id ?? "new"} resource={resource} record={recordToEdit ?? undefined} vehicleId={vehicleId} onClose={closeEditor} />}
-    {detail && <RecordDialog resource={resource} record={detail} onClose={() => setDetail(null)} actions={actions(detail)} />}
-    {command && <ActionDialog resource={resource} record={command.record} action={command.action} onClose={() => { setCommand(null); setDetail(null); }} />}
-    {importing && <ImportDialog onClose={() => setImporting(false)} />}
-    {movements && <MovementDialog record={movements} onClose={() => setMovements(null)} />}
-  </div>;
+  const closeEditor = () => {
+    setEditor(null);
+    if (params.has("add")) {
+      const next = new URLSearchParams(params);
+      next.delete("add");
+      setParams(next, { replace: true });
+    }
+  };
+  const exportVehicles = async () => {
+    setExporting(true);
+    try {
+      downloadFile(await fleetExport(), "fleet-vehicles.csv");
+    } catch (error) {
+      toast.error(describe(error));
+    } finally {
+      setExporting(false);
+    }
+  };
+  const actions = (row: FleetRecord) => (
+    <>
+      {resource === "vehicles" ? (
+        <Button
+          asChild
+          variant="ghost"
+          size="icon-sm"
+          aria-label={t("common.view")}
+        >
+          <Link to={`/fleet/vehicles/${row.id}`}>
+            <Eye className="size-4" />
+          </Link>
+        </Button>
+      ) : (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={t("common.view")}
+          onClick={() => setDetail(row)}
+        >
+          <Eye className="size-4" />
+        </Button>
+      )}
+      {spec.editable && can(spec.permission) && (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={t("common.edit")}
+          onClick={() => setEditor(row)}
+        >
+          <Pencil className="size-3.5" />
+        </Button>
+      )}
+      {recordActions(resource, row)
+        .filter((action) => can(action.permission))
+        .map((action) => (
+          <Button
+            key={action.action}
+            variant="outline"
+            size="xs"
+            onClick={() => setCommand({ record: row, action })}
+          >
+            {t(action.key)}
+          </Button>
+        ))}
+      {resource === "parts" && (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={t("action.movements")}
+          onClick={() => setMovements(row)}
+        >
+          <History className="size-4" />
+        </Button>
+      )}
+    </>
+  );
+  return (
+    <div className="space-y-5">
+      <EntityPageHeader
+        icon={spec.icon}
+        title={t(fleetKey(`${resource}.title`))}
+        total={query.data?.totalCount}
+        description={
+          !embedded ? t(fleetKey(`${resource}.description`)) : undefined
+        }
+      >
+        {resource === "vehicles" && (
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={exporting}
+              onClick={() => void exportVehicles()}
+            >
+              <Download className="size-4" />
+              <span className="hidden sm:inline">{t("export.vehicles")}</span>
+            </Button>
+            {can("Manage") && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setImporting(true)}
+              >
+                <FileUp className="size-4" />
+                <span className="hidden sm:inline">{t("import.title")}</span>
+              </Button>
+            )}
+          </>
+        )}
+        {canCreate && (
+          <Button size="sm" onClick={() => setEditor("new")}>
+            <Plus className="size-4" />
+            {t(fleetKey(`${resource}.add`))}
+          </Button>
+        )}
+      </EntityPageHeader>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="min-w-0 flex-1">
+          <EntitySearch
+            value={search}
+            onChange={(value) => {
+              setSearch(value);
+              setPage(1);
+            }}
+            placeholder={t("common.search")}
+          />
+        </div>
+        {spec.statuses && (
+          <select
+            aria-label={t("common.status")}
+            className="fleet-input sm:w-48"
+            value={status}
+            onChange={(event) => {
+              setStatus(event.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="">{t("common.all")}</option>
+            {spec.statuses.map((value) => (
+              <option key={value} value={value}>
+                {t(fleetKey(`value.${value}`))}
+              </option>
+            ))}
+          </select>
+        )}
+        <Button
+          variant="outline"
+          size="icon"
+          aria-label={t("common.refresh")}
+          disabled={query.isFetching}
+          onClick={() => void query.refetch()}
+        >
+          <RefreshCw
+            className={query.isFetching ? "size-4 animate-spin" : "size-4"}
+          />
+        </Button>
+      </div>
+      {["trips", "assignments"].includes(resource) && (
+        <p className="text-xs text-[var(--color-muted-foreground)]">
+          {t("common.inWorkspaceTime", { timeZone: settings.timeZone })}
+        </p>
+      )}
+      {query.isPending ? (
+        <FleetLoading />
+      ) : query.isError ? (
+        <FleetError error={query.error} retry={() => void query.refetch()} />
+      ) : rows.length ? (
+        <>
+          <FleetTable
+            rows={rows}
+            columns={spec.columns.filter(
+              (column) => !scopedVehicleId || column.name !== "vehicleId",
+            )}
+            caption={t(fleetKey(`${resource}.title`))}
+            actions={actions}
+            onOpen={(row) =>
+              resource === "vehicles"
+                ? navigate(`/fleet/vehicles/${row.id}`)
+                : setDetail(row)
+            }
+          />
+          <FleetPager
+            page={page}
+            total={query.data.totalCount}
+            pageSize={20}
+            onPage={setPage}
+          />
+        </>
+      ) : (
+        <FleetEmpty filtered={Boolean(search || status)}>
+          {canCreate && (
+            <Button variant="outline" onClick={() => setEditor("new")}>
+              <Plus className="size-4" />
+              {t(fleetKey(`${resource}.add`))}
+            </Button>
+          )}
+        </FleetEmpty>
+      )}
+      {(openNew || recordToEdit) && (
+        <ResourceEditor
+          key={recordToEdit?.id ?? "new"}
+          resource={resource}
+          record={recordToEdit ?? undefined}
+          vehicleId={vehicleId}
+          onClose={closeEditor}
+        />
+      )}
+      {detail && (
+        <RecordDialog
+          resource={resource}
+          record={detail}
+          onClose={() => setDetail(null)}
+          actions={actions(detail)}
+        />
+      )}
+      {command && (
+        <ActionDialog
+          resource={resource}
+          record={command.record}
+          action={command.action}
+          onClose={() => {
+            setCommand(null);
+            setDetail(null);
+          }}
+        />
+      )}
+      {importing && <ImportDialog onClose={() => setImporting(false)} />}
+      {movements && (
+        <MovementDialog record={movements} onClose={() => setMovements(null)} />
+      )}
+    </div>
+  );
 }
-function RecordDialog({ resource, record, onClose, actions }: { resource: Resource; record: FleetRecord; onClose: () => void; actions: React.ReactNode }) {
+function RecordDialog({
+  resource,
+  record,
+  onClose,
+  actions,
+}: {
+  resource: Resource;
+  record: FleetRecord;
+  onClose: () => void;
+  actions: React.ReactNode;
+}) {
   const { t } = useTranslation("fleet");
-  const fields = Object.entries(record).filter(([key, value]) => !["id", "revision", "items", "unitId", "beneficiaryUnitId", "driverId", "workOrderId"].includes(key) && value !== null && value !== "");
+  const { settings } = useFleet();
+  const fields = Object.entries(record).filter(
+    ([key, value]) =>
+      ![
+        "id",
+        "entityId",
+        "revision",
+        "items",
+        "unitId",
+        "beneficiaryUnitId",
+        "driverId",
+        "workOrderId",
+      ].includes(key) &&
+      value !== null &&
+      value !== "",
+  );
   const columns = resourceSpecs[resource].columns;
-  const detect = (name: string): ColumnSpec => columns.find(col => col.name === name) ?? { name, type: name.endsWith("OnUtc") || name.endsWith("Utc") ? "datetime" : name.endsWith("Expiry") || name === "dueDate" ? "date" : name.endsWith("Cost") ? "money" : name.endsWith("Km") ? "distance" : name === "vehicleId" ? "vehicle" : name === "status" || name === "technicalStatus" ? "status" : name === "fuelType" || name === "kind" || name === "ownership" ? "enum" : typeof record[name] === "boolean" ? "boolean" : "text" };
-  return <Dialog open onOpenChange={open => { if (!open) onClose(); }}><DialogContent className="sm:max-w-2xl"><DialogHeader><DialogTitle>{String(record.title ?? record.name ?? record.reference ?? t("common.record"))}</DialogTitle><DialogDescription>{t(fleetKey(`${resource}.title`))}</DialogDescription></DialogHeader><div className="fleet-form-body space-y-5"><dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">{fields.map(([key, value]) => <div key={key} className={key === "notes" || key === "summary" ? "sm:col-span-2" : undefined}><dt className="mb-1 text-xs text-[var(--color-muted-foreground)]">{t(fleetKey(`field.${key}`), { unit: "" })}</dt><dd className="whitespace-pre-wrap break-words text-sm"><FieldValue column={detect(key)} value={value} /></dd></div>)}</dl>{resource === "inspections" && <div className="space-y-2">{(record.items as InspectionItem[]).map((item, index) => <div key={index} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--color-border)] p-3"><div><p className="text-sm font-medium">{item.label}</p>{item.notes && <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">{item.notes}</p>}</div><StatusBadge value={item.result} /></div>)}{record.workOrderId ? <Button asChild variant="outline"><Link to="/fleet/work-orders">{t("work-orders.title")}</Link></Button> : null}</div>}<div className="flex flex-wrap gap-2 border-t border-[var(--color-border)] pt-4">{actions}</div></div></DialogContent></Dialog>;
+  const detect = (name: string): ColumnSpec =>
+    columns.find((col) => col.name === name) ?? {
+      name,
+      type:
+        name.endsWith("OnUtc") || name.endsWith("Utc")
+          ? "datetime"
+          : name.endsWith("Expiry") || name === "dueDate"
+            ? "date"
+            : name.endsWith("Cost")
+              ? "money"
+              : name.endsWith("Km")
+                ? "distance"
+                : name === "vehicleId"
+                  ? "vehicle"
+                  : name === "status" || name === "technicalStatus"
+                    ? "status"
+                    : name === "fuelType" ||
+                        name === "kind" ||
+                        name === "ownership"
+                      ? "enum"
+                      : typeof record[name] === "boolean"
+                        ? "boolean"
+                        : "text",
+    };
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>
+            {String(
+              record.title ??
+                record.name ??
+                record.reference ??
+                t("common.record"),
+            )}
+          </DialogTitle>
+          <DialogDescription>
+            {t(fleetKey(`${resource}.title`))}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="fleet-form-body space-y-5">
+          <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {fields.map(([key, value]) => (
+              <div
+                key={key}
+                className={
+                  key === "notes" || key === "summary"
+                    ? "sm:col-span-2"
+                    : undefined
+                }
+              >
+                <dt className="mb-1 text-xs text-[var(--color-muted-foreground)]">
+                  {t(fleetKey(`field.${key}`), {
+                    unit: t(
+                      fleetKey(
+                        `unit.${key === "litres" ? settings.volumeUnit : settings.distanceUnit}`,
+                      ),
+                    ),
+                  })}
+                </dt>
+                <dd className="whitespace-pre-wrap break-words text-sm">
+                  <FieldValue column={detect(key)} value={value} />
+                </dd>
+              </div>
+            ))}
+          </dl>
+          {resource === "inspections" && (
+            <div className="space-y-2">
+              {(record.items as InspectionItem[]).map((item, index) => (
+                <div
+                  key={index}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--color-border)] p-3"
+                >
+                  <div>
+                    <p className="text-sm font-medium">{item.label}</p>
+                    {item.notes && (
+                      <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
+                        {item.notes}
+                      </p>
+                    )}
+                  </div>
+                  <StatusBadge value={item.result} />
+                </div>
+              ))}
+              {record.workOrderId ? (
+                <Button asChild variant="outline">
+                  <Link to="/fleet/work-orders">{t("work-orders.title")}</Link>
+                </Button>
+              ) : null}
+            </div>
+          )}
+          <div className="flex flex-wrap gap-2 border-t border-[var(--color-border)] pt-4">
+            {actions}
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
 }
-function MovementDialog({ record, onClose }: { record: FleetRecord; onClose: () => void }) {
-  const { t } = useTranslation("fleet"); const { tenant } = useFleet(); const format = useFleetFormat(); const [page, setPage] = useState(1);
-  const query = useQuery({ queryKey: ["fleet", tenant, "movements", record.id, page], queryFn: () => fleetMovements(record.id, page) });
-  return <Dialog open onOpenChange={open => { if (!open) onClose(); }}><DialogContent className="sm:max-w-2xl"><DialogHeader><DialogTitle>{t("action.movements")}</DialogTitle><DialogDescription>{String(record.name)}</DialogDescription></DialogHeader><div className="fleet-form-body space-y-4">{query.isPending ? <FleetLoading /> : query.isError ? <FleetError error={query.error} retry={() => void query.refetch()} /> : query.data.items.length ? <>{query.data.items.map(item => <div key={item.id} className="flex items-center justify-between gap-4 border-b border-[var(--color-border)] pb-3"><div><p className="text-sm font-medium"><ValueLabel value={item.type} /> · {format.number(item.quantity)}</p><p className="mt-1 text-xs text-[var(--color-muted-foreground)]">{item.reason}</p></div><p className="text-xs text-[var(--color-muted-foreground)]">{format.date(item.createdOnUtc, true)}</p></div>)}<FleetPager page={page} total={query.data.totalCount} pageSize={20} onPage={setPage} /></> : <FleetEmpty />}</div></DialogContent></Dialog>;
+function MovementDialog({
+  record,
+  onClose,
+}: {
+  record: FleetRecord;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation("fleet");
+  const { tenant } = useFleet();
+  const format = useFleetFormat();
+  const [page, setPage] = useState(1);
+  const query = useQuery({
+    queryKey: ["fleet", tenant, "movements", record.id, page],
+    queryFn: () => fleetMovements(record.id, page),
+  });
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>{t("action.movements")}</DialogTitle>
+          <DialogDescription>{String(record.name)}</DialogDescription>
+        </DialogHeader>
+        <div className="fleet-form-body space-y-4">
+          {query.isPending ? (
+            <FleetLoading />
+          ) : query.isError ? (
+            <FleetError
+              error={query.error}
+              retry={() => void query.refetch()}
+            />
+          ) : query.data.items.length ? (
+            <>
+              {query.data.items.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex items-center justify-between gap-4 border-b border-[var(--color-border)] pb-3"
+                >
+                  <div>
+                    <p className="text-sm font-medium">
+                      <ValueLabel value={item.type} /> ·{" "}
+                      {format.number(item.quantity)}
+                    </p>
+                    <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
+                      {item.reason}
+                    </p>
+                  </div>
+                  <p className="text-xs text-[var(--color-muted-foreground)]">
+                    {format.date(item.createdOnUtc, true)}
+                  </p>
+                </div>
+              ))}
+              <FleetPager
+                page={page}
+                total={query.data.totalCount}
+                pageSize={20}
+                onPage={setPage}
+              />
+            </>
+          ) : (
+            <FleetEmpty />
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
 }

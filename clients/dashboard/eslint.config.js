@@ -22,7 +22,7 @@ const jsxA11yRecommended = Object.fromEntries(
 );
 
 export default defineConfig(
-  { ignores: ['dist', 'node_modules', '*.config.js'] },
+  { ignores: ['dist', 'node_modules', 'test-results', 'playwright-report', '*.config.js'] },
   {
     extends: [...tseslint.configs.recommended],
     files: ['**/*.{ts,tsx}'],

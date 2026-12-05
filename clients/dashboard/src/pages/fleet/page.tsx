@@ -9,6 +9,19 @@ import { isResource } from "./model";
 import { NotFoundPage } from "@/pages/not-found";
 export function FleetPage() {
   const { section, id } = useParams();
-  const content = id && section === "vehicles" ? <VehiclePage /> : !section ? <FleetOverview /> : section === "reports" ? <FleetReports /> : section === "settings" ? <FleetSettingsPage /> : isResource(section) ? <ResourcePage key={section} resource={section} /> : <NotFoundPage />;
+  const content =
+    id && section === "vehicles" ? (
+      <VehiclePage />
+    ) : !section ? (
+      <FleetOverview />
+    ) : section === "reports" ? (
+      <FleetReports />
+    ) : section === "settings" ? (
+      <FleetSettingsPage />
+    ) : isResource(section) ? (
+      <ResourcePage key={section} resource={section} />
+    ) : (
+      <NotFoundPage />
+    );
   return <FleetProvider>{content}</FleetProvider>;
 }

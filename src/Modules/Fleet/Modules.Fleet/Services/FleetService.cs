@@ -1,6 +1,7 @@
 using GhaylFleet.Modules.Fleet.Contracts;
 using GhaylFleet.Modules.Fleet.Data;
 using GhaylFleet.Modules.Fleet.Domain;
+using GhaylFleet.Modules.Fleet.Localization;
 using Microsoft.EntityFrameworkCore;
 
 namespace GhaylFleet.Modules.Fleet.Services;
@@ -8,7 +9,6 @@ namespace GhaylFleet.Modules.Fleet.Services;
 public sealed partial class FleetService(FleetDbContext db, FleetAccess access, FleetWriter writer, TimeProvider clock)
 {
     private DateTimeOffset Now => clock.GetUtcNow();
-    private DateOnly Today => DateOnly.FromDateTime(Now.UtcDateTime);
 
     private static async Task<FleetPage<TDto>> PageAsync<T, TDto>(IQueryable<T> source,
         FleetListQuery query, Func<T, TDto> project, CancellationToken ct) where T : FleetRecord
@@ -22,7 +22,20 @@ public sealed partial class FleetService(FleetDbContext db, FleetAccess access, 
         return new(rows.Select(project).ToArray(), count, query.Page, query.PageSize);
     }
 
-    private static string Search(FleetListQuery query) => FleetRules.Optional(query.Search, 200)?.ToLowerInvariant() ?? string.Empty;
+    private static string Search(FleetListQuery query)
+    {
+        string? search = FleetRules.Optional(query.Search, 200);
+        return search is null ? string.Empty : "%" + search.Replace("\\", "\\\\", StringComparison.Ordinal)
+            .Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal) + "%";
+    }
+
+    private static string LookupPermission(FleetListQuery query)
+    {
+        string permission = query.Permission ?? FleetPermissions.View;
+        if (permission is not (FleetPermissions.View or FleetPermissions.Manage or FleetPermissions.Dispatch or FleetPermissions.Maintain or FleetPermissions.Approve))
+            throw FleetRules.Invalid("Invalid organization lookup permission.");
+        return permission;
+    }
     private async Task<FleetVehicle> VehicleAsync(Guid id, string permission, CancellationToken ct) =>
         await (await access.VehiclesAsync(permission, ct).ConfigureAwait(false)).SingleOrDefaultAsync(x => x.Id == id, ct).ConfigureAwait(false)
         ?? throw FleetRules.Missing();
@@ -37,7 +50,14 @@ public sealed partial class FleetService(FleetDbContext db, FleetAccess access, 
         ?? throw FleetRules.Missing();
 
     private async Task<FleetSettings> SettingsAsync(CancellationToken ct) =>
-        await db.Settings.SingleOrDefaultAsync(ct).ConfigureAwait(false) ?? new FleetSettings();
+        await db.Settings.SingleOrDefaultAsync(ct).ConfigureAwait(false)
+        ?? new FleetSettings { WorkspaceName = FleetMessages.Format("Fleet.DefaultWorkspaceName") };
+
+    public async Task<IReadOnlyList<FleetUnitDto>> ListUnitsAsync(string? permission, CancellationToken ct)
+    {
+        await access.RequireAsync(FleetPermissions.View, ct).ConfigureAwait(false);
+        return await access.UnitsAsync(permission ?? FleetPermissions.View, ct).ConfigureAwait(false);
+    }
 
     public async Task<FleetSettingsDto> GetSettingsAsync(CancellationToken ct)
     {
@@ -74,7 +94,7 @@ public sealed partial class FleetService(FleetDbContext db, FleetAccess access, 
             settings.RequireDriverAssignment = request.RequireDriverAssignment;
             settings.DueSoonDays = request.DueSoonDays;
             settings.WorkspaceName = FleetRules.Required(request.WorkspaceName, "Workspace name", 120);
-            writer.Record(settings, "settings", "updated", "Workspace settings updated");
+            writer.Record(settings, "settings", "updated", settings.WorkspaceName);
             return FleetProjection.Settings(settings);
         }, ct);
     }

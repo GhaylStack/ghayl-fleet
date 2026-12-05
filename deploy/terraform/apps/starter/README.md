@@ -1,10 +1,10 @@
 ## Before deploying
 
-The sample regions are examples. Select your AWS region and publish your own images before applying Terraform. Existing deployments must retain their current registry, image names and region unless deliberately migrating. The example API image name is now `ghaylfleet-api`.
+The sample regions and infrastructure files are reference inputs. Select your own region, state backend and private image registry before applying Terraform. This repository has no image-publishing workflow. No AWS deployment or public publication has been performed for Fleet. Existing installations must retain their resources unless deliberately migrating.
 
-# Starter App Stack
+# Ghayl Fleet AWS reference
 
-Terraform root config for the GhaylFleet Starter Kit on AWS. Composes the
+Inherited Terraform reference for Ghayl Fleet on AWS. This path has not been deployed or accepted for Fleet; review every environment setting before use. Composes the
 shared modules in `../../modules`.
 
 What it provisions:
@@ -40,14 +40,14 @@ The region is **required** — these scripts never assume one. Pass it as the
 # bash
 ./deploy.sh dev us-east-1                       # use the image tag from tfvars; dev auto-seeds (apply --seed)
 ./deploy.sh dev ap-south-1 --seed-demo           # also seed acme/globex demo tenants
-./deploy.sh prod us-east-1 --build-api --auto-approve   # also build+push the API + migrator images at the current git SHA
+./deploy.sh prod us-east-1 --build-api --registry YOUR_PRIVATE_REGISTRY   # also build+push the API + migrator images at the current git SHA
 ```
 
 ```powershell
 # PowerShell
 ./deploy.ps1 -Environment dev -Region us-east-1
 ./deploy.ps1 -Environment dev -Region ap-south-1 -SeedDemo
-./deploy.ps1 -Environment prod -Region us-east-1 -BuildApi -AutoApprove
+./deploy.ps1 -Environment prod -Region us-east-1 -BuildApi -Registry YOUR_PRIVATE_REGISTRY
 ```
 
 The script: `terraform init` + `apply` → (optional) build & push the API +
@@ -59,8 +59,7 @@ is bootstrapped once via `../../bootstrap`.
 
 **Migration flags:** `--skip-migrate` / `-SkipMigrate` skips the migrator run;
 `--seed-demo` / `-SeedDemo` runs the migrator's `seed-demo` verb after migrating.
-The migrator image must be published **and public** in GHCR at the deployed tag
-(see the repo's `backend.yml` publish jobs) before the task can pull it.
+Both images must exist at the configured immutable tag and be accessible to the task execution identity. Keep images private during acceptance. Private-registry authentication is environment-specific and must be configured and tested; this reference does not establish private GHCR pull support. The repository CI validates source and never publishes images.
 
 ## Manual Terraform (if you prefer)
 

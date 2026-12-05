@@ -87,7 +87,7 @@
   "inspections.description": "Record checks before use and turn failed items into actionable work.",
   "inspections.add": "Record inspection",
   "fuel-entries.title": "Fuel log",
-  "fuel-entries.description": "Record fill-ups, meter readings and their actual cost.",
+  "fuel-entries.description": "Liquid fuel fill-ups, meter readings and costs. Charging in kWh is not supported.",
   "fuel-entries.add": "Log fuel",
   "parts.title": "Parts & inventory",
   "parts.description": "Track quantities through stock movements with a clear audit trail.",
@@ -119,7 +119,7 @@
   "settings.controls": "Operating controls",
   "settings.approvalHint": "New trips wait for approval before a vehicle is scheduled.",
   "settings.driverHint": "A driver must be assigned before scheduling a trip.",
-  "settings.integrationTitle": "Connected intelligence",
+  "settings.integrationTitle": "Optional integrations",
   "settings.integrationBody": "AI assistance and live vehicle tracking are not connected in this release. Operational data comes from the records your team enters.",
   "settings.notConnected": "Not connected",
   "vehicle.overview": "Details",
@@ -347,5 +347,7 @@
   "alert.licence": "Licence expiring",
   "alert.service": "Service reminder",
   "alert.stock": "Stock below reorder point",
-  "inspection.explainFailures": "Check at least one item and explain every failed result."
+  "inspection.explainFailures": "Check at least one item and explain every failed result.",
+  "value.recorded": "Recorded",
+  "value.stock-movement": "Stock movement"
 }

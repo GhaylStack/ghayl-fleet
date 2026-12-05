@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Destroy the GhaylFleet Starter Kit AWS stack for one environment.
+  Destroy the Ghayl Fleet reference AWS stack for one environment.
 
 .EXAMPLE
   ./destroy.ps1 -Environment dev -Region us-east-1

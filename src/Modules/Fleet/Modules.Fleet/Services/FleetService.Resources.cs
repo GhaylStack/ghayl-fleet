@@ -8,6 +8,7 @@ public sealed partial class FleetService
 {
     public async Task<FleetPage<FleetFuelEntryDto>> ListFuelEntriesAsync(FleetListQuery query, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(query);
         var rows = await access.VehicleRecordsAsync(db.FuelEntries, FleetPermissions.View, ct).ConfigureAwait(false);
         if (query.VehicleId is { } vehicleId) rows = rows.Where(x => x.VehicleId == vehicleId);
         return await PageAsync(rows, query, FleetProjection.FuelEntry, ct).ConfigureAwait(false);
@@ -22,6 +23,7 @@ public sealed partial class FleetService
         string fuelType = FleetRules.Choice(request.FuelType, "liquid fuel type", "petrol", "diesel", "hybrid", "other");
         string? station = FleetRules.Optional(request.Station, 200);
         string? notes = FleetRules.Optional(request.Notes);
+        DateTimeOffset filledOnUtc = request.FilledOnUtc.ToUniversalTime();
         return writer.WriteAsync(async () =>
         {
             var vehicle = await VehicleAsync(request.VehicleId, FleetPermissions.Dispatch, ct).ConfigureAwait(false);
@@ -32,15 +34,15 @@ public sealed partial class FleetService
             if (vehicle.FuelType is "petrol" or "diesel" && fuelType != vehicle.FuelType)
                 throw FleetRules.Invalid("Fuel type must match the vehicle.");
             if (await db.FuelEntries.AnyAsync(x => x.VehicleId == vehicle.Id &&
-                ((x.FilledOnUtc <= request.FilledOnUtc && x.OdometerKm > request.OdometerKm) ||
-                 (x.FilledOnUtc >= request.FilledOnUtc && x.OdometerKm < request.OdometerKm)), ct).ConfigureAwait(false))
+                ((x.FilledOnUtc <= filledOnUtc && x.OdometerKm > request.OdometerKm) ||
+                 (x.FilledOnUtc >= filledOnUtc && x.OdometerKm < request.OdometerKm)), ct).ConfigureAwait(false))
                 throw FleetRules.Conflict("The odometer conflicts with adjacent fuel readings.");
-            if (await db.FuelEntries.AnyAsync(x => x.VehicleId == vehicle.Id && x.FilledOnUtc == request.FilledOnUtc &&
+            if (await db.FuelEntries.AnyAsync(x => x.VehicleId == vehicle.Id && x.FilledOnUtc == filledOnUtc &&
                 x.OdometerKm == request.OdometerKm && x.Litres == request.Litres && x.TotalCost == request.TotalCost, ct).ConfigureAwait(false))
                 throw FleetRules.Conflict("This fuel entry appears to have been recorded already.");
             var entry = writer.New(new FleetFuelEntry
             {
-                VehicleId = vehicle.Id, UnitId = vehicle.UnitId, FilledOnUtc = request.FilledOnUtc.ToUniversalTime(),
+                VehicleId = vehicle.Id, UnitId = vehicle.UnitId, FilledOnUtc = filledOnUtc,
                 OdometerKm = request.OdometerKm, Litres = request.Litres, TotalCost = request.TotalCost,
                 FuelType = fuelType, Station = station, FullTank = request.FullTank, Notes = notes
             });
@@ -50,16 +52,17 @@ public sealed partial class FleetService
                 vehicle.OdometerKm = request.OdometerKm;
                 writer.Changed(vehicle);
             }
-            writer.Record(entry, "fuel-entry", "recorded", $"Fuel entry for {vehicle.Code} recorded");
+            writer.Record(entry, "fuel-entry", "recorded", vehicle.Code);
             return FleetProjection.FuelEntry(entry);
         }, ct);
     }
 
     public async Task<FleetPage<FleetPartDto>> ListPartsAsync(FleetListQuery query, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(query);
         var rows = await access.ScopeAsync(db.Parts, FleetPermissions.View, ct).ConfigureAwait(false);
         string search = Search(query);
-        if (search.Length > 0) rows = rows.Where(x => x.Sku.ToLower().Contains(search) || x.Name.ToLower().Contains(search));
+        if (search.Length > 0) rows = rows.Where(x => EF.Functions.ILike(x.Sku, search, "\\") || EF.Functions.ILike(x.Name, search, "\\"));
         if (query.Status == "low-stock") rows = rows.Where(x => x.Quantity <= x.ReorderPoint);
         return await PageAsync(rows, query, FleetProjection.Part, ct).ConfigureAwait(false);
     }
@@ -99,7 +102,7 @@ public sealed partial class FleetService
             }
             part.Sku = sku; part.Name = name; part.Unit = unit; part.ReorderPoint = request.ReorderPoint;
             part.UnitCost = request.UnitCost; part.Location = location; part.UnitId = request.UnitId;
-            writer.Record(part, "part", id.HasValue ? "updated" : "created", $"Part {part.Sku} saved");
+            writer.Record(part, "part", id.HasValue ? "updated" : "created", part.Sku);
             return FleetProjection.Part(part);
         }, ct);
     }
@@ -149,7 +152,7 @@ public sealed partial class FleetService
                 part.UnitCost = decimal.Round((part.Quantity * part.UnitCost + request.Quantity * unitCost) / next, 3, MidpointRounding.AwayFromZero);
             part.Quantity = next;
             writer.Changed(part);
-            writer.Record(part, "part", "stock-movement", $"Stock {type} for {part.Sku} recorded");
+            writer.Record(part, "part", "stock-movement", part.Sku);
             return FleetProjection.Part(part);
         }, ct);
     }

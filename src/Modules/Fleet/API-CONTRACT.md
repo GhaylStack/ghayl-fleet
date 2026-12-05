@@ -12,9 +12,14 @@ Exact C# DTOs/inputs: `Modules.Fleet.Contracts/FleetContracts.cs`. This file is 
 
 `GET /summary` → FleetSummaryDto. `GET /settings` → FleetSettingsDto.
 
+`GET /units?permission=Permissions.Fleet.Manage` → array of FleetUnitDto `{id,name,arabicName}` scoped to the requested operation. Accepted permissions are View, Manage, Dispatch, Maintain and Approve with the `Permissions.Fleet.` prefix. This lookup requires Fleet.View and the requested operation permission, without requiring Organizations.View.
+
 The following collections return `{ items, totalCount, page, pageSize }`; query parameters `page` (default 1), `pageSize` (default 50, maximum 200), `search` (optional):
 
 Additional server-side filters: `vehicleId` on trips, work-orders, inspections, fuel-entries, service-plans and assignments; `status` on trips and work-orders; `technicalStatus` on vehicles.
+Driver `status=active|inactive` filters the active flag before pagination. Work-order `status=active` includes both open and in-progress orders for stock/maintenance lookups; other work-order status values are matched exactly.
+
+Vehicle, driver and work-order lists also accept `permission=Permissions.Fleet.Dispatch` (or Manage/Maintain/Approve/View) to populate operation-specific lookups. This requires the requested permission and applies its organizational grants; omission retains the normal View scope. The endpoint still requires Fleet.View.
 
 | Collection | Response item | Supported write |
 |---|---|---|
@@ -57,7 +62,8 @@ Mutations return the resulting DTO. A revision mismatch or a conflicting booking
 - technicalStatus: `ready`, `out-of-service`, `maintenance`, `retired`.
 - kind: `car`, `van`, `truck`, `bus`, `motorcycle`, `equipment`, `other`.
 - ownership: `owned`, `leased`, `rented`.
-- fuelType: `petrol`, `diesel`, `electric`, `hybrid`, `other`.
+- vehicle fuelType: `petrol`, `diesel`, `electric`, `hybrid`, `other`.
+- liquid-fuel-entry fuelType: `petrol`, `diesel`, `hybrid`, `other`. Electric vehicles cannot receive liquid-fuel entries.
 - trip status: `pending-approval`, `approved`, `scheduled`, `in-progress`, `completed`, `cancelled`.
 - work-order status: `open`, `in-progress`, `completed`, `cancelled`; priority `low`, `normal`, `high`, `critical`.
 - inspection item result: `pass`, `fail`, `not-applicable`; aggregate inspection result `pass` or `fail`.
@@ -73,4 +79,4 @@ Write permissions: Manage for vehicles, drivers, assignments and imports; Dispat
 
 Display preferences accept `km`/`mi` and `litre`/`gallon` (US gallon). Inputs remain canonical kilometres/litres and support up to three decimal places. Fuel entries represent liquid fuel; EV charging telemetry is not implemented. A failed inspection that blocks operation must create a work order, whose completion requires a safety check. Currency cannot change after financial records exist. Work-order actual cost is the total supplied on completion, including any parts; inventory movement costs are retained separately and are not added again to reports.
 
-Reports use inclusive dates in the workspace time zone and actual trip/work-order completion timestamps. Readiness combines technical state and document validity; availability separately excludes current reservations and active trips. Alert titles contain record labels; translate `kind` (`registration`, `insurance`, `licence`, `service`, `stock`) in the UI. Activity action/entityType codes are stable; the saved summary is an audit description.
+Reports use inclusive dates in the workspace time zone and actual trip/work-order completion timestamps. Readiness combines technical state and document validity; availability separately excludes current reservations and active trips. Alert titles contain record labels; translate `kind` (`registration`, `insurance`, `licence`, `service`, `stock`) in the UI. Activity action/entityType codes are stable; `summary` contains the record label or reference, so the client composes translated action text without server-generated English sentences.

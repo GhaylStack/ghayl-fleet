@@ -59,17 +59,17 @@ db_manage_master_user_password = true
 # Container Images
 #
 # Final image refs are "<registry>/<image_name>:<tag>", e.g.
-#   ghcr.io/ghaylfleet/ghaylfleet-api:<tag>
-#   ghcr.io/ghaylfleet/ghaylfleet-db-migrator:<tag>
+#   YOUR_PRIVATE_REGISTRY/ghaylfleet-api:<tag>
+#   YOUR_PRIVATE_REGISTRY/ghaylfleet-db-migrator:<tag>
 # The tag is SHARED by both images (built together from the same commit) and must
-# be immutable. CI publishes "dev-<full-sha>"; `deploy.sh --build-api` publishes a
-# bare 12-char short SHA. Set the tag to whichever was actually pushed to GHCR.
+# be immutable. Fleet CI does not publish images. Set the exact tag you have
+# deliberately built and uploaded to your private registry.
 ################################################################################
 
-container_registry  = "ghcr.io/ghaylfleet"
+container_registry  = "" # Required: set your own private registry before deployment.
 api_image_name      = "ghaylfleet-api"
 migrator_image_name = "ghaylfleet-db-migrator"
-container_image_tag = "dev-ba3e9498632df227a04a633e3573b646c9c2aa62"
+container_image_tag = "" # Required: set an existing immutable image tag.
 
 ################################################################################
 # DbMigrator — dev migrates AND seeds (admin + default tenant) on every deploy.

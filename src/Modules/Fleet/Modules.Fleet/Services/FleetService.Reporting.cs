@@ -10,9 +10,10 @@ public sealed partial class FleetService
 {
     public async Task<FleetPage<FleetActivityDto>> ListActivityAsync(FleetListQuery query, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(query);
         var rows = await access.ScopeAsync(db.Activity, FleetPermissions.View, ct).ConfigureAwait(false);
         string search = Search(query);
-        if (search.Length > 0) rows = rows.Where(x => x.Summary.ToLower().Contains(search) || x.EntityType.Contains(search));
+        if (search.Length > 0) rows = rows.Where(x => EF.Functions.ILike(x.Summary, search, "\\") || EF.Functions.ILike(x.EntityType, search, "\\"));
         return await PageAsync(rows, query, FleetProjection.Activity, ct).ConfigureAwait(false);
     }
 
@@ -149,6 +150,9 @@ public sealed partial class FleetService
         var local = day.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
         // Some zones advance their clock at midnight. Begin at the first valid local instant.
         while (zone.IsInvalidTime(local)) local = local.AddMinutes(30);
+        // A repeated midnight starts at its earlier UTC occurrence, so both occurrences belong
+        // to the same local report date (for example, Cuba's autumn transition).
+        if (zone.IsAmbiguousTime(local)) return new DateTimeOffset(local, zone.GetAmbiguousTimeOffsets(local).Max()).ToUniversalTime();
         return new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(local, zone));
     }
 }

@@ -474,8 +474,11 @@ variable "alarm_email_addresses" {
 
 variable "container_registry" {
   type        = string
-  description = "Container registry URL (e.g., ghcr.io/ghaylfleet)."
-  default     = "ghcr.io/ghaylfleet"
+  description = "Operator-owned private container registry. No Fleet images are published automatically."
+  validation {
+    condition     = length(trimspace(var.container_registry)) > 0
+    error_message = "Set your own private container_registry before deployment."
+  }
 }
 
 variable "container_image_tag" {

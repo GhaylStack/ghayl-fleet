@@ -8,10 +8,11 @@ public sealed partial class FleetService
 {
     public async Task<FleetPage<FleetTripDto>> ListTripsAsync(FleetListQuery query, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(query);
         var rows = await access.ScopeAsync(db.Trips, FleetPermissions.View, ct).ConfigureAwait(false);
         string search = Search(query);
-        if (search.Length > 0) rows = rows.Where(x => x.Title.ToLower().Contains(search) || x.Reference.ToLower().Contains(search) ||
-            x.Origin.ToLower().Contains(search) || x.Destination.ToLower().Contains(search));
+        if (search.Length > 0) rows = rows.Where(x => EF.Functions.ILike(x.Title, search, "\\") || EF.Functions.ILike(x.Reference, search, "\\") ||
+            EF.Functions.ILike(x.Origin, search, "\\") || EF.Functions.ILike(x.Destination, search, "\\"));
         if (query.VehicleId is { } vehicleId) rows = rows.Where(x => x.VehicleId == vehicleId);
         if (!string.IsNullOrWhiteSpace(query.Status)) rows = rows.Where(x => x.Status == query.Status);
         return await PageAsync(rows, query, FleetProjection.Trip, ct).ConfigureAwait(false);
@@ -39,7 +40,7 @@ public sealed partial class FleetService
                 Status = settings.RequireTripApproval ? "pending-approval" : "approved"
             });
             db.Trips.Add(trip);
-            writer.Record(trip, "trip", "created", $"Trip {trip.Reference} created");
+            writer.Record(trip, "trip", "created", trip.Reference);
             return FleetProjection.Trip(trip);
         }, ct);
     }
@@ -55,7 +56,7 @@ public sealed partial class FleetService
             if (trip.EndUtc <= Now) throw FleetRules.Conflict("The requested trip period has already ended.");
             trip.Status = "approved";
             writer.Changed(trip);
-            writer.Record(trip, "trip", "approved", $"Trip {trip.Reference} approved");
+            writer.Record(trip, "trip", "approved", trip.Reference);
             return FleetProjection.Trip(trip);
         }, ct);
     }
@@ -78,7 +79,7 @@ public sealed partial class FleetService
                 throw FleetRules.Conflict("The vehicle or driver is already scheduled during this period.");
             trip.VehicleId = vehicle.Id; trip.DriverId = request.DriverId; trip.Status = "scheduled";
             writer.Changed(trip);
-            writer.Record(trip, "trip", "scheduled", $"Trip {trip.Reference} scheduled with {vehicle.Code}");
+            writer.Record(trip, "trip", "scheduled", trip.Reference);
             return FleetProjection.Trip(trip);
         }, ct);
     }
@@ -102,7 +103,7 @@ public sealed partial class FleetService
             vehicle.OdometerKm = request.OdometerKm;
             trip.StartOdometerKm = request.OdometerKm; trip.StartedOnUtc = Now; trip.Status = "in-progress";
             writer.Changed(vehicle); writer.Changed(trip);
-            writer.Record(trip, "trip", "started", $"Trip {trip.Reference} started");
+            writer.Record(trip, "trip", "started", trip.Reference);
             return FleetProjection.Trip(trip);
         }, ct);
     }
@@ -124,7 +125,7 @@ public sealed partial class FleetService
             trip.EndOdometerKm = request.OdometerKm; trip.CompletedOnUtc = Now; trip.Status = "completed";
             if (notes is not null) trip.Notes = notes;
             writer.Changed(vehicle); writer.Changed(trip);
-            writer.Record(trip, "trip", "completed", $"Trip {trip.Reference} completed");
+            writer.Record(trip, "trip", "completed", trip.Reference);
             return FleetProjection.Trip(trip);
         }, ct);
     }
@@ -140,7 +141,7 @@ public sealed partial class FleetService
             FleetRules.State(trip.Status, "pending-approval", "approved", "scheduled");
             trip.Status = "cancelled"; trip.Notes = reason;
             writer.Changed(trip);
-            writer.Record(trip, "trip", "cancelled", $"Trip {trip.Reference} cancelled");
+            writer.Record(trip, "trip", "cancelled", trip.Reference);
             return FleetProjection.Trip(trip);
         }, ct);
     }

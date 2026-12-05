@@ -221,5 +221,6 @@
   "branding.preview.primaryAction": "الإجراء الرئيسي",
   "branding.preview.secondary": "ثانوي",
   "branding.preview.warn": "تحذير",
-  "branding.preview.error": "خطأ"
+  "branding.preview.error": "خطأ",
+  "apiKeys.reviewSecurity": "مراجعة أمان تسجيل الدخول"
 }

@@ -15,6 +15,8 @@ internal static class FleetEndpoints
             .WithName("FleetSummary").RequirePermission(FleetPermissions.View);
         group.MapGet("/settings", (FleetService service, CancellationToken ct) => service.GetSettingsAsync(ct))
             .WithName("FleetSettings").RequirePermission(FleetPermissions.View);
+        group.MapGet("/units", (string? permission, FleetService service, CancellationToken ct) => service.ListUnitsAsync(permission, ct))
+            .WithName("FleetUnits").RequirePermission(FleetPermissions.View);
         group.MapPut("/settings", (SaveFleetSettingsRequest request, FleetService service, CancellationToken ct) => service.SaveSettingsAsync(request, ct))
             .WithName("SaveFleetSettings").RequirePermission(FleetPermissions.Settings);
         group.MapGet("/activity", ([AsParameters] FleetListQuery query, FleetService service, CancellationToken ct) => service.ListActivityAsync(query, ct))

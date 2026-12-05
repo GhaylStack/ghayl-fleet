@@ -213,5 +213,6 @@
   "branding.preview.primaryAction": "Ação principal",
   "branding.preview.secondary": "Secundária",
   "branding.preview.warn": "aviso",
-  "branding.preview.error": "erro"
+  "branding.preview.error": "erro",
+  "apiKeys.reviewSecurity": "Revisar a segurança de acesso"
 }

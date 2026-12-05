@@ -12,7 +12,9 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe("settings/api-keys — placeholder", () => {
-  test("renders the API keys section and the placeholder copy", async ({ page }) => {
+  test("renders the API keys section and the placeholder copy", async ({
+    page,
+  }) => {
     await page.goto("/settings/api-keys");
 
     // "API keys" also appears in the page masthead (<h1>) and the sidebar
@@ -28,20 +30,27 @@ test.describe("settings/api-keys — placeholder", () => {
     ).toBeVisible();
   });
 
-  test("exposes a 'View roadmap' button", async ({ page }) => {
+  test("links to the existing account security page", async ({ page }) => {
     await page.goto("/settings/api-keys");
-
-    await expect(page.getByRole("button", { name: /view roadmap/i })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Review sign-in security" }),
+    ).toHaveAttribute("href", "/settings/security");
   });
-
-  test("'View roadmap' opens the GitHub repo in a new tab", async ({ page, context }) => {
+  test("does not offer key creation or an invented external roadmap", async ({
+    page,
+  }) => {
+    const apiCalls: string[] = [];
+    page.on("request", (request) => {
+      if (request.url().includes("/api/v1/identity/api-keys"))
+        apiCalls.push(request.url());
+    });
     await page.goto("/settings/api-keys");
-
-    // The handler calls window.open(..., "_blank") — capture the popup.
-    const popupPromise = context.waitForEvent("page");
-    await page.getByRole("button", { name: /view roadmap/i }).click();
-    const popup = await popupPromise;
-    expect(popup.url()).toContain("github.com/ghaylfleet/dotnet-starter-kit");
-    await popup.close();
+    await expect(
+      page.getByRole("heading", { name: /api keys aren't available yet/i }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /create|generate|view roadmap/i }),
+    ).toHaveCount(0);
+    expect(apiCalls).toEqual([]);
   });
 });

@@ -87,7 +87,7 @@
   "inspections.description": "سجّل الفحص قبل الاستخدام وحوّل الملاحظات إلى أعمال صيانة.",
   "inspections.add": "تسجيل فحص",
   "fuel-entries.title": "سجل الوقود",
-  "fuel-entries.description": "سجّل التعبئة وقراءات العدّاد وتكلفتها الفعلية.",
+  "fuel-entries.description": "تعبئة الوقود السائل وقراءات العدّاد والتكاليف. تسجيل الشحن بالكيلوواط ساعة غير مدعوم.",
   "fuel-entries.add": "تسجيل وقود",
   "parts.title": "القطع والمخزون",
   "parts.description": "تابع الكميات عبر حركات المخزون بسجل واضح.",
@@ -119,7 +119,7 @@
   "settings.controls": "ضوابط التشغيل",
   "settings.approvalHint": "تنتظر الرحلات الجديدة الاعتماد قبل جدولة مركبة لها.",
   "settings.driverHint": "يجب تعيين سائق قبل جدولة الرحلة.",
-  "settings.integrationTitle": "التكاملات الذكية",
+  "settings.integrationTitle": "تكاملات اختيارية",
   "settings.integrationBody": "المساعدة بالذكاء الاصطناعي والتتبّع المباشر غير متصلين في هذا الإصدار. تأتي البيانات التشغيلية من السجلات التي يدخلها فريقك.",
   "settings.notConnected": "غير متصل",
   "vehicle.overview": "البيانات",
@@ -347,5 +347,7 @@
   "alert.licence": "انتهاء رخصة سائق",
   "alert.service": "تذكير صيانة",
   "alert.stock": "مخزون أقل من حد إعادة الطلب",
-  "inspection.explainFailures": "افحص بنداً واحداً على الأقل ووضّح سبب كل نتيجة غير مجتازة."
+  "inspection.explainFailures": "افحص بنداً واحداً على الأقل ووضّح سبب كل نتيجة غير مجتازة.",
+  "value.recorded": "تسجيل",
+  "value.stock-movement": "حركة مخزون"
 }

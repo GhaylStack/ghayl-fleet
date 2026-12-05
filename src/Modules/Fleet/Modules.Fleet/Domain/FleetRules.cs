@@ -30,9 +30,9 @@ public static class FleetRules
 
     public static string Choice(string? value, string field, params string[] choices)
     {
-        string cleaned = Required(value, field, 50).ToLowerInvariant();
-        if (!choices.Contains(cleaned, StringComparer.Ordinal)) throw Invalid($"Invalid {field}.").Localized<FleetResources>("Fleet.ChoiceInvalid", FleetMessages.Field(field));
-        return cleaned;
+        string cleaned = Required(value, field, 50);
+        return Array.Find(choices, choice => string.Equals(choice, cleaned, StringComparison.OrdinalIgnoreCase))
+            ?? throw Invalid($"Invalid {field}.").Localized<FleetResources>("Fleet.ChoiceInvalid", FleetMessages.Field(field));
     }
 
     public static void NonNegative(decimal value, string field, decimal maximum = 1000000000)
@@ -138,8 +138,9 @@ public static class FleetRules
     public static string CsvCell(string? value)
     {
         string safe = value ?? string.Empty;
-        if (safe.TrimStart().StartsWith('=') || safe.TrimStart().StartsWith('+') || safe.TrimStart().StartsWith('-') ||
-            safe.TrimStart().StartsWith('@') || safe.StartsWith('\t') || safe.StartsWith('\r')) safe = "'" + safe;
+        string trimmed = safe.TrimStart();
+        if ((trimmed.Length > 0 && trimmed[0] is '=' or '+' or '-' or '@') ||
+            (safe.Length > 0 && safe[0] is '\t' or '\r')) safe = "'" + safe;
         return "\"" + safe.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
     }
 }

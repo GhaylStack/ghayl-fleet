@@ -15,4 +15,8 @@
 @media(max-width:360px){.container{width:calc(100% - 28px)}.brand-wordmark{font-size:12px}.brand img{width:25px}.hero h1{font-size:47px}.button-row{align-items:stretch;flex-direction:column}.hero-points{gap:10px}.preview-caption{align-items:flex-start;flex-direction:column;gap:2px}.workspace-heading h2{font-size:21px}.mini-summary{align-items:flex-start}.audience-switch{flex-direction:column}.audience-switch button{width:100%}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}.product-window,:root[dir=rtl] .product-window{transform:none}.button-primary:hover,.feature-card:hover{transform:none}}
 h2[data-i18n],h3[data-i18n]{white-space:pre-line}
+.product-glow{inset:10% 0}.docs-content,.docs-nav{min-width:0}.feature-platform{grid-column:1/-1}.text-link svg{width:15px;height:15px}.note-icon svg{width:14px;height:14px}.attention-row>svg{width:15px;height:15px}.care-symbol svg{width:25px;height:25px}
+:root[data-theme=light] .gradient-text{background-image:linear-gradient(110deg,#087982 0%,#087982 45%,#146b9d 100%)}
+@media(max-width:820px){.docs-layout{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.language-button,.icon-button{height:44px;min-width:44px}.header-actions{gap:6px}}
 @media print{.site-header,.docs-nav,.site-footer,.toast,.code-toolbar button,.button-row{display:none}.container{width:100%}.docs-layout{display:block;padding:0}.doc-section{break-inside:avoid}.code-block pre{white-space:pre-wrap}.status-table-wrap{overflow:visible}.status-table{min-width:0}body{background:white;color:black}.docs-content p,.docs-content li,.status-table td{color:#333}}

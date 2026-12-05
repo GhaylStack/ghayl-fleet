@@ -1,0 +1,115 @@
+name: Fleet acceptance
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fleet-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  backend:
+    name: Backend and PostgreSQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:18.7-alpine
+        env:
+          POSTGRES_DB: fleet_ci
+          POSTGRES_USER: fleet
+          POSTGRES_PASSWORD: fleet_disposable_ci_only
+        ports: [5432:5432]
+        options: >-
+          --health-cmd "pg_isready -U fleet -d fleet_ci"
+          --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      FLEET_TEST_CONNECTION: Host=127.0.0.1;Port=5432;Database=fleet_ci;Username=fleet;Password=fleet_disposable_ci_only
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Restore pinned dependencies
+        run: dotnet restore src/GhaylFleet.slnx
+      - name: Build all projects
+        run: dotnet build src/GhaylFleet.slnx -c Release --no-restore -warnaserror
+      - name: Install matching sandboxed Chromium
+        run: pwsh src/Host/GhaylFleet.Api/bin/Release/net11.0/playwright.ps1 install --with-deps chromium
+      - name: Allow the installed Chromium sandbox on this disposable runner
+        run: bash .github/scripts/pdf-browser.sh
+      - name: Unit, Fleet persistence and platform integration tests
+        run: dotnet test src/GhaylFleet.slnx -c Release --no-build --logger trx --results-directory TestResults
+      - name: Create separate database for live HTTP acceptance
+        run: docker exec ${{ job.services.postgres.id }} createdb -U fleet fleet_api_acceptance
+      - name: Migrate and exercise the real API
+        run: python3 scripts/acceptance-api.py
+        env:
+          FLEET_TEST_CONNECTION: Host=127.0.0.1;Port=5432;Database=fleet_api_acceptance;Username=fleet;Password=fleet_disposable_ci_only
+      - name: Save test evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-test-evidence
+          path: |
+            TestResults/**/*.trx
+            .artifacts/api-acceptance/evidence.json
+          retention-days: 7
+
+  frontend:
+    name: Web ${{ matrix.app }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [admin, dashboard]
+    defaults:
+      run:
+        working-directory: clients/${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.14.0'
+          cache: npm
+          cache-dependency-path: clients/${{ matrix.app }}/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - name: Save browser evidence
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-${{ matrix.app }}
+          path: clients/${{ matrix.app }}/playwright-report
+          retention-days: 7
+
+  source:
+    name: Source and private launch checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+      - name: Check static site JavaScript
+        run: node --check site/app.js
+      - name: Check whitespace and conflict markers
+        run: |
+          git diff --check HEAD^
+          if git grep -n -E '^(<<<<<<< |>>>>>>> )' -- '*.cs' '*.tsx' '*.ts' '*.md'; then
+            exit 1
+          fi
+      - name: Report publication policy
+        run: echo "CI validates source only. No Pages, package, container or release publication is configured."
