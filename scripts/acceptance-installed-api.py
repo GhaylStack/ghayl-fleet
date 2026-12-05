@@ -15,6 +15,7 @@ restored Valkey Data Protection key ring can decrypt existing identity tokens.
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 import hashlib
 import html
@@ -29,6 +30,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from zoneinfo import ZoneInfo
 
 
 TENANT = "installed-api"
@@ -193,9 +195,8 @@ class Acceptance:
             raise AcceptanceFailure("Install state already exists; use --phase verify or a fresh disposable installation")
         tenants = self.api("GET", "/api/v1/tenants?pageNumber=1&pageSize=100", token=self.root_token, tenant="root")
         tenant_ids = {item["id"] for item in tenants["items"]}
-        self.check(tenants["totalCount"] == len(tenant_ids) and "root" in tenant_ids
-                   and not ({"acme", "globex", TENANT} & tenant_ids),
-                   "Initial installation contains no demo or prior API acceptance tenants")
+        self.check(tenants["totalCount"] == 1 and tenant_ids == {"root"},
+                   "Initial installation contains only root and no existing user or demo workspaces")
         for collection in ("vehicles", "drivers", "trips", "work-orders", "inspections", "fuel-entries", "parts"):
             rows = self.api("GET", FLEET + "/" + collection, token=self.root_token, tenant="root")
             self.check(rows["totalCount"] == 0, "Root Fleet starts empty: " + collection)
@@ -223,6 +224,7 @@ class Acceptance:
         rows = self.api("GET", FLEET + "/vehicles")
         self.check(rows["totalCount"] == 0, "Provisioned tenant starts without demo vehicles")
         self.create_operations()
+        self.create_competitive_operations()
         self.create_files()
         self.capture_reset_email()
         self.verify_records()
@@ -302,6 +304,143 @@ class Acceptance:
         self.remember("servicePlanId", plan["id"])
         self.remember("reportFrom", (today - timedelta(days=1)).isoformat())
         self.remember("reportTo", (today + timedelta(days=1)).isoformat())
+
+    def create_competitive_operations(self) -> None:
+        """Exercise persisted competitive workflows, including the real scheduled job."""
+        vehicle_id = self.state["vehicleId"]
+        today = datetime.now(ZoneInfo("Asia/Muscat")).date()
+        expense_body = {
+            "vehicleId": vehicle_id, "category": "insurance", "incurredOn": today.isoformat(),
+            "amount": 120, "currency": "OMR", "vendor": "Acceptance insurance",
+            "reference": "INST-EXPENSE-001", "notes": "Recorded expense acceptance",
+        }
+        expense = self.api("POST", FLEET + "/expenses", expense_body)
+        self.remember("expenseId", expense["id"])
+        stale_body = {**expense_body, "amount": 125, "revision": expense["revision"]}
+        expense = self.api("PUT", FLEET + "/expenses/" + expense["id"], stale_body)
+        self.check(expense["amount"] == 125 and expense["revision"] > stale_body["revision"],
+                   "Expense creation and revision-checked correction persist")
+        self.api("PUT", FLEET + "/expenses/" + expense["id"], stale_body, expected=409)
+        self.api("POST", FLEET + "/expenses", {**expense_body, "currency": "USD"}, expected=400)
+        self.api("POST", FLEET + "/expenses", {**expense_body, "category": "fuel"}, expected=400)
+        self.check(True, "Expenses reject stale edits, foreign currency and duplicate fuel categories")
+        warranty = self.api("POST", FLEET + "/warranties", {
+            "scope": "vehicle", "vehicleId": vehicle_id, "provider": "Acceptance warranty",
+            "title": "Vehicle coverage", "startsOn": today.isoformat(),
+            "expiresOn": (today + timedelta(days=365)).isoformat(),
+            "odometerLimitKm": 2000, "warningKm": 100, "policyReference": "INST-WARRANTY-001",
+        })
+        self.remember("vehicleWarrantyId", warranty["id"])
+        self.check(warranty["status"] == "active" and warranty["remainingKm"] == 975,
+                   "Vehicle warranty derives active coverage from date and actual odometer")
+        part_warranty = self.api("POST", FLEET + "/warranties", {
+            "scope": "part", "partId": self.state["partId"], "vehicleId": vehicle_id,
+            "provider": "Acceptance component supplier", "title": "Component coverage",
+            "startsOn": today.isoformat(), "expiresOn": (today + timedelta(days=10)).isoformat(),
+        })
+        self.remember("partWarrantyId", part_warranty["id"])
+        self.check(part_warranty["status"] == "expiring" and part_warranty["partSku"] == "INST-PART-001"
+                   and "date-expiring" in part_warranty["warnings"],
+                   "Part warranty warns before expiry and preserves the component link")
+        rules = FLEET + "/maintenance-rules"
+        rule = self.api("POST", rules, {
+            "vehicleId": vehicle_id, "name": "Recurring installed preventive service",
+            "intervalDays": 30, "intervalKm": 500, "intervalEngineHours": 25,
+            "nextDueDate": today.isoformat(), "nextDueOdometerKm": 1025, "nextDueEngineHours": 0,
+            "priority": "high", "blocksOperation": False,
+        })
+        self.remember("maintenanceRuleId", rule["id"])
+        self.check(len(rule["dueReasons"]) == 3, "Recurring maintenance evaluates date, distance and engine hours")
+        # The real scheduled job may win the race. Assert durable uniqueness instead
+        # of requiring any particular request to be the creator.
+        with ThreadPoolExecutor(max_workers=3) as executor:
+            futures = [executor.submit(self.api, "POST", rules + "/run-due", {"vehicleId": vehicle_id})
+                       for _ in range(3)]
+            for future in futures:
+                future.result()
+        rule = self.api("GET", rules + "/" + rule["id"])
+        self.check(rule["generatedCount"] == 1 and bool(rule["activeWorkOrderId"]),
+                   "Concurrent preventive-maintenance scans create exactly one active work order")
+        self.remember("recurringWorkOrderId", rule["activeWorkOrderId"])
+        self.complete_generated_order(rule["activeWorkOrderId"], 8, require_hours=True)
+        rule = self.api("GET", rules + "/" + rule["id"])
+        completed_date = datetime.fromisoformat(rule["lastCompletedOnUtc"].replace("Z", "+00:00"))
+        completed_date = completed_date.astimezone(ZoneInfo("Asia/Muscat")).date()
+        self.check(rule["activeWorkOrderId"] is None and rule["nextDueOdometerKm"] == 1525
+                   and rule["nextDueEngineHours"] == 35
+                   and rule["nextDueDate"] == (completed_date + timedelta(days=30)).isoformat(),
+                   "Completed maintenance advances all recurrence thresholds from the actual readings")
+        rule = self.api("POST", rules + "/" + rule["id"] + "/pause", {"revision": rule["revision"]})
+        self.check(not rule["enabled"], "Preventive maintenance can be paused with revision protection")
+        rule = self.api("POST", rules + "/" + rule["id"] + "/resume", {"revision": rule["revision"]})
+        self.check(rule["enabled"], "Preventive maintenance can resume without losing the next cycle")
+        # No run-due call follows this creation: only the registered Hangfire
+        # recurring job is allowed to create the second order.
+        scheduled = self.api("POST", rules, {
+            "vehicleId": vehicle_id, "name": "Scheduled background acceptance",
+            "intervalDays": 2, "nextDueDate": today.isoformat(), "blocksOperation": False,
+        })
+        self.remember("scheduledMaintenanceRuleId", scheduled["id"])
+        print("WAIT Registered maintenance scheduler (five-minute cadence)", flush=True)
+        deadline = time.monotonic() + 420
+        while time.monotonic() < deadline:
+            scheduled = self.api("GET", rules + "/" + scheduled["id"])
+            if scheduled["activeWorkOrderId"]:
+                break
+            time.sleep(5)
+        self.check(scheduled["generatedCount"] == 1 and bool(scheduled["activeWorkOrderId"]),
+                   "Registered background scheduler creates due maintenance without a manual API trigger")
+        self.remember("scheduledWorkOrderId", scheduled["activeWorkOrderId"])
+        self.complete_generated_order(scheduled["activeWorkOrderId"], 0, require_hours=False)
+        self.remember("maintenanceCost", 28)
+        self.remember("totalRecordedCost", 165)
+        self.remember("expectedEngineHours", 10)
+        self.remember("competitiveOperations", True)
+
+    def complete_generated_order(self, order_id: str, cost: int, *, require_hours: bool) -> None:
+        orders = self.api("GET", FLEET + "/work-orders?vehicleId=" + self.state["vehicleId"] + "&pageSize=200")
+        order = next((item for item in orders["items"] if item["id"] == order_id), None)
+        self.check(order is not None, "Generated maintenance is visible as an operational work order")
+        path = FLEET + "/work-orders/" + order_id
+        order = self.api("POST", path + "/start", {"revision": order["revision"]})
+        body = {"revision": order["revision"], "actualCost": cost, "odometerKm": 1025,
+                "safetyCheckPassed": True, "notes": "Completed installed preventive service"}
+        if require_hours:
+            self.api("POST", path + "/complete", body, expected=400)
+            self.check(True, "Hour-based recurrence requires a measured engine-hours reading at completion")
+            body["engineHours"] = 10
+        order = self.api("POST", path + "/complete", body)
+        self.check(order["status"] == "completed", "Generated maintenance completes through the normal work-order workflow")
+
+    def verify_competitive_records(self) -> None:
+        self.check(self.state.get("competitiveOperations") is True, "Competitive workflow acceptance was completed")
+        expense = self.api("GET", FLEET + "/expenses/" + self.state["expenseId"])
+        self.check(expense["amount"] == 125 and expense["currency"] == "OMR"
+                   and expense["category"] == "insurance", "Corrected expense and its currency survive recovery")
+        for key, status in (("vehicleWarrantyId", "active"), ("partWarrantyId", "expiring")):
+            warranty = self.api("GET", FLEET + "/warranties/" + self.state[key])
+            self.check(warranty["status"] == status, "Warranty coverage survives recovery: " + key)
+        rule = self.api("GET", FLEET + "/maintenance-rules/" + self.state["maintenanceRuleId"])
+        self.check(rule["enabled"] and rule["activeWorkOrderId"] is None and rule["generatedCount"] == 1
+                   and rule["nextDueOdometerKm"] == 1525 and rule["nextDueEngineHours"] == 35,
+                   "Recurring cycle progress and thresholds survive recovery without duplicate work")
+        scheduled = self.api("GET", FLEET + "/maintenance-rules/" + self.state["scheduledMaintenanceRuleId"])
+        self.check(scheduled["activeWorkOrderId"] is None and scheduled["generatedCount"] == 1,
+                   "Background-generated maintenance remains completed after recovery and restart")
+        query = urllib.parse.urlencode({"from": self.state["reportFrom"], "to": self.state["reportTo"],
+                                      "vehicleId": self.state["vehicleId"]})
+        costs = self.api("GET", FLEET + "/cost-summary?" + query)
+        self.check(costs["currency"] == "OMR" and costs["fuelCost"] == 12 and costs["maintenanceCost"] == 28
+                   and costs["additionalExpenseCost"] == 125 and costs["totalCost"] == 165
+                   and costs["distanceKm"] == 25 and costs["costPerKm"] == 6.6,
+                   "Recorded cost summary combines fuel, completed maintenance and expenses once")
+        self.check(len(costs["vehicles"]) == 1 and costs["vehicles"][0]["totalCost"] == 165,
+                   "Per-vehicle recorded costs reconcile with the filtered workspace total")
+        for collection, key in (("expenses", "expenseId"), ("warranties", "vehicleWarrantyId"),
+                                ("maintenance-rules", "maintenanceRuleId")):
+            self.api("GET", FLEET + "/" + collection + "/" + self.state[key],
+                     token=self.root_token, tenant="root", expected=404)
+        self.check(True, "Tenant boundary protects expenses, warranties and recurring maintenance")
 
     def object_request(self, method: str, url: str, *, data=None, headers=None):
         parsed = urllib.parse.urlsplit(url)
@@ -394,7 +533,9 @@ class Acceptance:
         vehicle_id = self.state["vehicleId"]
         vehicle = self.api("GET", FLEET + "/vehicles/" + vehicle_id)
         self.check(vehicle["code"] == "INST-API-001" and vehicle["odometerKm"] == 1025
-                   and vehicle["technicalStatus"] == "ready", "Vehicle identity, odometer and repaired readiness persist")
+                   and vehicle["technicalStatus"] == "ready"
+                   and vehicle["engineHours"] == self.state["expectedEngineHours"],
+                   "Vehicle identity, odometer, engine hours and repaired readiness persist")
         expectations = (
             ("drivers", "driverId", "licenseNumber", "INST-LICENCE-001"),
             ("trips", "tripId", "status", "completed"),
@@ -416,10 +557,11 @@ class Acceptance:
                    and settings["workspaceName"] == "Installed acceptance fleet", "Workspace configuration is preserved")
         report = self.api("GET", FLEET + "/reports?from=" + self.state["reportFrom"] + "&to=" + self.state["reportTo"])
         self.check(report["completedTrips"] == 1 and report["distanceKm"] == 25 and report["fuelLitres"] == 30
-                   and report["fuelCost"] == 12 and report["maintenanceCost"] == 20,
+                   and report["fuelCost"] == 12 and report["maintenanceCost"] == self.state["maintenanceCost"],
                    "Cost and distance report is derived from the persisted operational records")
         self.api("GET", FLEET + "/vehicles/" + vehicle_id, token=self.root_token, tenant="root", expected=404)
         self.check(True, "Tenant boundary protects operational records after installation or recovery")
+        self.verify_competitive_records()
         self.verify_files()
 
     def verify(self, recovery: bool) -> None:

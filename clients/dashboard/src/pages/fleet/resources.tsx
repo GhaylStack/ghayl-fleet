@@ -1,6 +1,6 @@
 import { useDeferredValue, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
   Download,
@@ -16,6 +16,7 @@ import {
   fleetExport,
   fleetList,
   fleetMovements,
+  fleetRunMaintenance,
   type FleetRecord,
   type InspectionItem,
   type Resource,
@@ -58,6 +59,7 @@ export function ResourcePage({
 }) {
   const { t } = useTranslation("fleet");
   const { tenant, can, settings } = useFleet();
+  const client = useQueryClient();
   const navigate = useNavigate();
   const describe = useFleetError();
   const [params, setParams] = useSearchParams();
@@ -76,6 +78,10 @@ export function ResourcePage({
   const [importing, setImporting] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [movements, setMovements] = useState<FleetRecord | null>(null);
+  const runMaintenance = useMutation({
+    mutationFn: () => fleetRunMaintenance(vehicleId),
+    onSuccess: async () => { await client.invalidateQueries({ queryKey: ["fleet", tenant] }); },
+  });
   const query = useQuery({
     queryKey: [
       "fleet",
@@ -116,6 +122,9 @@ export function ResourcePage({
   };
   const actions = (row: FleetRecord) => (
     <>
+      {resource === "maintenance-rules" && Boolean(row.activeWorkOrderId) && <Button asChild size="sm" variant="outline">
+        <Link to={`/fleet/work-orders?vehicleId=${row.vehicleId}`}>{t("maintenance.openWorkOrder")}</Link>
+      </Button>}
       {resource === "vehicles" ? (
         <Button
           asChild
@@ -181,6 +190,8 @@ export function ResourcePage({
           !embedded ? t(fleetKey(`${resource}.description`)) : undefined
         }
       >
+        {resource === "maintenance-rules" && can("Maintain") && <Button size="sm" variant="outline"
+          disabled={runMaintenance.isPending} onClick={() => runMaintenance.mutate()}>{t("maintenance.run")}</Button>}
         {resource === "vehicles" && (
           <>
             <Button
@@ -211,6 +222,12 @@ export function ResourcePage({
           </Button>
         )}
       </EntityPageHeader>
+      {resource === "maintenance-rules" && <p className="text-sm leading-relaxed text-[var(--color-muted-foreground)]">{t("maintenance.scheduleHint")}</p>}
+      {resource === "maintenance-rules" && runMaintenance.data && <p role="status" className="rounded-xl bg-[var(--color-primary-soft)] p-4 text-sm">
+        {t("maintenance.runResult", { evaluated: runMaintenance.data.evaluatedCount, created: runMaintenance.data.createdCount,
+          active: runMaintenance.data.skippedActiveCount, retired: runMaintenance.data.skippedRetiredCount })}
+      </p>}
+      {runMaintenance.isError && <FleetError error={runMaintenance.error} />}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1">
           <EntitySearch
@@ -352,6 +369,8 @@ function RecordDialog({
         "beneficiaryUnitId",
         "driverId",
         "workOrderId",
+        "activeWorkOrderId",
+        "partId",
       ].includes(key) &&
       value !== null &&
       value !== "",
@@ -363,7 +382,7 @@ function RecordDialog({
       type:
         name.endsWith("OnUtc") || name.endsWith("Utc")
           ? "datetime"
-          : name.endsWith("Expiry") || name === "dueDate"
+          : name.endsWith("Expiry") || ["dueDate", "nextDueDate", "startsOn", "expiresOn", "incurredOn"].includes(name)
             ? "date"
             : name.endsWith("Cost")
               ? "money"
@@ -375,7 +394,10 @@ function RecordDialog({
                     ? "status"
                     : name === "fuelType" ||
                         name === "kind" ||
-                        name === "ownership"
+                        name === "ownership" ||
+                        name === "priority" ||
+                        name === "scope" ||
+                        name === "category"
                       ? "enum"
                       : typeof record[name] === "boolean"
                         ? "boolean"

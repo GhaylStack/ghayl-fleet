@@ -393,4 +393,85 @@
   <data name="FleetField.InspectionResult" xml:space="preserve">
     <value>inspection result</value>
   </data>
+  <data name="Fleet.AutomationIntervalRequired" xml:space="preserve">
+    <value>Set at least one positive recurrence interval.</value>
+  </data>
+  <data name="Fleet.AutomationDaysRange" xml:space="preserve">
+    <value>The recurrence interval must be between 1 and 36,500 days.</value>
+  </data>
+  <data name="Fleet.AutomationThresholdMismatch" xml:space="preserve">
+    <value>Each initial threshold requires its matching recurrence interval.</value>
+  </data>
+  <data name="Fleet.AutomationVehicleLocked" xml:space="preserve">
+    <value>Create a new maintenance rule to use another vehicle.</value>
+  </data>
+  <data name="Fleet.AutomationHoursRequired" xml:space="preserve">
+    <value>Record the engine hours when completing this recurring maintenance.</value>
+  </data>
+  <data name="Fleet.AutomationRetiredVehicle" xml:space="preserve">
+    <value>A retired vehicle cannot receive a new maintenance rule.</value>
+  </data>
+  <data name="Fleet.ExpenseCurrencyMismatch" xml:space="preserve">
+    <value>Expense currency must match the workspace currency.</value>
+  </data>
+  <data name="Fleet.ExpenseDateInvalid" xml:space="preserve">
+    <value>Expense date must be a valid past or present workspace date.</value>
+  </data>
+  <data name="Fleet.WarrantyScopeMismatch" xml:space="preserve">
+    <value>A warranty's vehicle and part must belong to the same organizational scope.</value>
+  </data>
+  <data name="Fleet.WarrantyTargetRequired" xml:space="preserve">
+    <value>Select the vehicle or part required by the warranty scope.</value>
+  </data>
+  <data name="Fleet.WarrantyDatesInvalid" xml:space="preserve">
+    <value>Warranty dates must be valid and expiry cannot precede the start.</value>
+  </data>
+  <data name="Fleet.WarrantyLimitRequired" xml:space="preserve">
+    <value>Set an expiry date or odometer limit for the warranty.</value>
+  </data>
+  <data name="Fleet.WarrantyVehicleRequired" xml:space="preserve">
+    <value>An odometer warranty requires an associated vehicle.</value>
+  </data>
+  <data name="Fleet.ExpenseLedgerCurrencyMismatch" xml:space="preserve">
+    <value>Recorded expense currencies do not match the workspace currency. Review the ledger before reporting.</value>
+  </data>
+  <data name="Fleet.ExpenseFilterDatesInvalid" xml:space="preserve">
+    <value>Expense filters require valid dates with the end on or after the start.</value>
+  </data>
+  <data name="FleetField.MaintenanceRuleName" xml:space="preserve">
+    <value>Maintenance rule name</value>
+  </data>
+  <data name="FleetField.DistanceInterval" xml:space="preserve">
+    <value>Distance interval</value>
+  </data>
+  <data name="FleetField.EngineHoursInterval" xml:space="preserve">
+    <value>Engine hours interval</value>
+  </data>
+  <data name="FleetField.MaintenanceRuleStatus" xml:space="preserve">
+    <value>Maintenance rule status</value>
+  </data>
+  <data name="FleetField.ExpenseAmount" xml:space="preserve">
+    <value>Expense amount</value>
+  </data>
+  <data name="FleetField.ExpenseCategory" xml:space="preserve">
+    <value>Expense category</value>
+  </data>
+  <data name="FleetField.WarrantyScope" xml:space="preserve">
+    <value>Warranty scope</value>
+  </data>
+  <data name="FleetField.WarrantyStatus" xml:space="preserve">
+    <value>Warranty status</value>
+  </data>
+  <data name="FleetField.WarrantyOdometerLimit" xml:space="preserve">
+    <value>Warranty odometer limit</value>
+  </data>
+  <data name="FleetField.WarrantyWarningDistance" xml:space="preserve">
+    <value>Warranty warning distance</value>
+  </data>
+  <data name="FleetField.WarrantyProvider" xml:space="preserve">
+    <value>Warranty provider</value>
+  </data>
+  <data name="FleetField.WarrantyTitle" xml:space="preserve">
+    <value>Warranty title</value>
+  </data>
 </root>

@@ -2,7 +2,7 @@
 
 Fleet adds persisted vehicle operations to GhaylStack's existing identity, tenant and organizational scope foundations. It supports personal, team and organization workspaces. A workspace always belongs to a resolved tenant; an optional organizational unit makes a record shared within that workspace, never public or cross-tenant.
 
-The typed API is documented in [API-CONTRACT.md](API-CONTRACT.md). The source of truth for JSON fields is `Modules.Fleet.Contracts/FleetContracts.cs`. The API prefix is `/api/v1/fleet`.
+The typed API is documented in [API-CONTRACT.md](API-CONTRACT.md). JSON fields are defined in `Modules.Fleet.Contracts/FleetContracts.cs`, `FleetFinanceContracts.cs` and `FleetAutomationContracts.cs`. The API prefix is `/api/v1/fleet`.
 
 ## Operational model
 
@@ -14,18 +14,26 @@ Trip approval is a workspace policy. A new request becomes approved immediately 
 
 Failed inspections preserve their checklist and defect notes. Blocking defects require a linked work order and remove the vehicle from operation. Completing that work order requires safety confirmation. Completing one repair does not release a vehicle that has other unresolved blocking work. Date, distance and engine-hour service reminders are independent thresholds; any reached threshold makes the reminder due. Completing a reminder records completion without inventing a workshop repair or recurring schedule.
 
+Recurring maintenance is a separate rules resource. A rule can repeat by days, recorded kilometres, engine hours, or a combination; any reached bound makes an enabled rule due. The configured background job checks active, unexpired tenants every five minutes, and an authorized operator can run due rules manually. A due rule creates a real work order with one open occurrence protected by tenant locking and database uniqueness. Retries retain that active occurrence. Actual completion advances the next thresholds from the completion date/readings. Engine-hour rules require a completion reading. Pausing prevents future generation; cancelling an order does not pause its rule. Physical repairs, safety clearance and readings remain explicit operator actions.
+
 Inventory changes use immutable stock movements. Receipts, issues, returns and signed adjustments run inside the same tenant transaction used for their balance check. Negative stock is rejected. A return against a work order cannot exceed what was issued to that order. Receipts update the weighted average unit cost. A completed work order's actual cost is an explicitly supplied total, including parts; reports do not add inventory movement costs again.
 
 Fuel entries represent liquid fuel in litres. Electric vehicles can use vehicle, trip and maintenance functions, but charging energy, live telemetry, GPS tracking, route optimization and predictive AI are not implemented. The API rejects attempts to record litres against an electric vehicle. Backdated fuel entries must preserve the order of recorded odometer readings and never lower the vehicle's current reading.
+
+The additional expense ledger records insurance, registration, tolls, parking, lease, acquisition and other actual vehicle costs. It retains the date, workspace currency, final amount and vendor/reference/notes, with revision-checked corrections and activity records. Fuel and maintenance remain in their own records. Expense dates cannot be later than the workspace-local day, amounts are positive with three decimal places, and financial records lock currency changes. Temporary vehicle access permits the existing scoped reads but does not authorize owner-level financial corrections.
+
+`/cost-summary` combines recorded fuel, completed work-order actual totals and additional expenses for accessible vehicles and an inclusive date interval. Inventory movements and estimates are excluded from the sum. It reports the seven additional categories, per-vehicle components and cost per recorded kilometre; the ratio is null without recorded completed-trip distance. Ownership/organizational filters follow the vehicle's current owning unit. Acquisition and lease entries retain the entered amounts: there is no depreciation model, exchange-rate conversion, tax calculation or claim of complete TCO.
+
+Vehicle and part warranties retain the provider, policy reference, dates, optional odometer limit and user-entered coverage notes. A part warranty can reference an accessible vehicle for mileage comparison; both resources must share organizational scope. Status is computed as scheduled, active, expiring or expired using workspace-local dates and recorded odometer values, with explicit date/km warning codes. The response includes readable part identity. These bounds inform operators; they do not establish that a provider will cover a repair.
 
 ## Authorization and consistency
 
 | Permission | Operations |
 | --- | --- |
 | `Permissions.Fleet.View` | Scoped lists, dashboards, reports and exports |
-| `Permissions.Fleet.Manage` | Vehicles, drivers, temporary assignments and imports |
+| `Permissions.Fleet.Manage` | Vehicles, drivers, temporary assignments, imports and owner-scope expenses |
 | `Permissions.Fleet.Dispatch` | Trip lifecycle and fuel entries |
-| `Permissions.Fleet.Maintain` | Inspections, work orders, service reminders and inventory |
+| `Permissions.Fleet.Maintain` | Inspections, work orders, service reminders, recurring rules, warranties and inventory |
 | `Permissions.Fleet.Approve` | Approval of requests awaiting approval |
 | `Permissions.Fleet.Settings` | Workspace policy and display preferences |
 
@@ -39,9 +47,9 @@ Business errors use localized ProblemDetails with stable codes. English and Arab
 
 ## Persistence and verification
 
-`FleetDbContext` lives in the `fleet` schema. The initial migration, designer and model snapshot live in `src/Host/GhaylFleet.Migrations.PostgreSQL/Fleet`. `FleetDbInitializer` applies explicit migrations and does not create demo records. It does not use `EnsureCreated`.
+`FleetDbContext` lives in the `fleet` schema. Explicit migrations, designers and the model snapshot live in `src/Host/GhaylFleet.Migrations.PostgreSQL/Fleet`. Expenses, warranties, recurring rules and their occurrences extend the same tenant-aware model. `FleetDbInitializer` applies explicit migrations and does not create demo records. It does not use `EnsureCreated`.
 
-The test project is `src/Tests/Fleet.Tests`. It includes rules, localization, model/snapshot checks, tenant and organization isolation, composite foreign-key enforcement, concurrent reservations, concurrent stock issues, stale revisions, safety restrictions, configurable approval, assignments, atomic imports, EV fuel rejection and report time-zone boundaries. Persistence scenarios require a real PostgreSQL connection through `FLEET_TEST_CONNECTION`; without it, those scenarios are visibly skipped.
+The test project is `src/Tests/Fleet.Tests`. It includes rules, localization, model/snapshot checks, tenant and organization isolation, composite foreign-key enforcement, concurrent reservations, concurrent stock issues, stale revisions, safety restrictions, configurable approval, assignments, atomic imports, EV fuel rejection and report time-zone boundaries. Finance cases exercise expense precision/currency/date rules, owner versus temporary access, revision races, scoped totals without double counting, nullable distance ratios, warranty boundaries and tenant-composite foreign keys. Recurrence cases exercise retries, occurrence uniqueness, scope, local dates and transactional completion. Persistence scenarios require a real PostgreSQL connection through `FLEET_TEST_CONNECTION`; without it, those scenarios are visibly skipped.
 
 For a machine with PostgreSQL binaries and the repository's .NET SDK available:
 
@@ -65,33 +73,12 @@ dotnet ef migrations add DescriptiveFleetChange \
 
 `FleetMigrationFactory` delegates to the module's design-time factory, so migration scaffolding does not boot the API or depend on an authenticated session. Keep generated migrations with the source change, review their SQL effects, and rerun the real persistence tests.
 
-## Backend acceptance — 2026-12-05
+## Verification record
 
-The local backend acceptance run used .NET SDK 11.0.100 and a real, disposable PostgreSQL 18 cluster. The Fleet module, its dependencies, the central migrations assembly and `Fleet.Tests` built with **zero warnings and zero errors**, with analyzers enabled. Migration `20261205092859_InitialFleet` created the twelve Fleet tables; the current model matches its committed snapshot.
+On 2026-12-05 the combined Fleet suite passed **75 tests with zero failures and zero skipped tests** on real disposable PostgreSQL. This includes the **13 finance tests** and the model/snapshot check for **16 tenant-aware entities**. The corresponding contracts/module/migrations/tests builds completed with **zero warnings and zero errors**, with analyzers enabled. See [competitive backend evidence](../../../docs/acceptance/competitive-backend.json).
 
-The final test run passed **46 tests, with zero failures and zero skipped tests**:
+The original core's earlier acceptance remains a historical baseline. [Delivery status](../../../docs/DELIVERY-STATUS.md) records exact tested commits, environments, counts and remaining gates; use that record rather than carrying an earlier full-solution or browser total forward to new code.
 
-| Test class | Passed | Evidence covered |
-| --- | ---: | --- |
-| `FleetPersistenceTests` | 16 | Real migration and persistence; tenant filters and composite foreign keys; scoped search/export/reporting; concurrent bookings, revisions and stock issues; inspection safety; approval and completion; temporary assignments; service thresholds; atomic imports; fuel/currency; repeated midnight reporting; EV fuel rejection |
-| `FleetRulesTests` | 27 | Interval boundaries; stock invariants; precision and odometer rules; revision checks; document/licence validity; failed inspections; CSV formula protection; localized errors |
-| `FleetModelTests` | 2 | Tenant and concurrency metadata for all twelve entities; explicit migration snapshot consistency |
-| `FleetAuthorizationTests` | 1 | Fleet unit lookups honor the operation grant without requiring Organizations.View; missing and invalid permissions are rejected |
+Builds keep compiler/analyzer checks enabled. Database verification runs the explicit migrations against disposable PostgreSQL and checks that the model matches its snapshot. Browser fixture tests, live authenticated API tests, installed-browser journeys and backup/restore tests establish different parts of the result. A module build alone does not prove a cold source-archive installation or recovery on the target host.
 
-The localization test is included in the 27 rule tests, not an additional test. It checks English/Arabic messages and validation field identifiers. The module ships matching English and Arabic catalogs with **129 entries each**: 83 business messages, 44 field labels and two generated interface labels. Activity descriptions use record labels plus action/entity codes so the interface can compose its own translated text.
-
-The acceptance commands, after restoring the pinned dependencies, were:
-
-```bash
-dotnet build src/Tests/Fleet.Tests/Fleet.Tests.csproj --no-restore \
-  --disable-build-servers -m:1 -nr:false -p:UseSharedCompilation=false
-
-FLEET_POSTGRES_BIN=/path/to/postgresql/bin python3 scripts/with-postgres.py -- \
-  dotnet test src/Tests/Fleet.Tests/Fleet.Tests.csproj --no-build --no-restore \
-  --disable-build-servers -m:1 -nr:false -p:UseSharedCompilation=false \
-  --logger 'trx;LogFileName=fleet-tests.trx'
-```
-
-The restricted local runner additionally used `AWS_EC2_METADATA_DISABLED=true`, `NUGET_CERT_REVOCATION_MODE=offline`, `DOTNET_CLI_TELEMETRY_OPTOUT=1`, `DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE=true` and `DOTNET_CLI_USE_MSBUILD_SERVER=0`, with local NuGet sources. These prevent unnecessary discovery/network activity and unsupported build-server sockets; they do not relax application authorization or compiler analysis.
-
-This evidence validates the backend module and database scenarios. The release build, live authenticated API acceptance, integrated browser acceptance and final launch decision remain separate repository gates. The repository stays private until its owner authorizes public release.
+The repository remains private. Any public launch or target production deployment requires the relevant recorded acceptance and the owner's publication decision.

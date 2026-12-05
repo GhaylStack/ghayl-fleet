@@ -2,7 +2,7 @@
 
 Base: `/api/v1/fleet`. Existing bearer authentication and the resolved tenant are mandatory. Bodies and responses use camelCase JSON. No tenant id is accepted from a body. Dates are ISO `YYYY-MM-DD`; timestamps include UTC offset. Canonical measurements are kilometres, litres and engine hours; currency belongs to the workspace.
 
-Exact C# DTOs/inputs: `Modules.Fleet.Contracts/FleetContracts.cs`. This file is the source of truth for the UI.
+Exact C# DTOs/inputs: [core contracts](Modules.Fleet.Contracts/FleetContracts.cs), [finance and warranty contracts](Modules.Fleet.Contracts/FleetFinanceContracts.cs), and [recurring maintenance contracts](Modules.Fleet.Contracts/FleetAutomationContracts.cs). These files are the source of truth for the UI.
 
 ## Authorization
 
@@ -19,7 +19,7 @@ The following collections return `{ items, totalCount, page, pageSize }`; query 
 Additional server-side filters: `vehicleId` on trips, work-orders, inspections, fuel-entries, service-plans and assignments; `status` on trips and work-orders; `technicalStatus` on vehicles.
 Driver `status=active|inactive` filters the active flag before pagination. Work-order `status=active` includes both open and in-progress orders for stock/maintenance lookups; other work-order status values are matched exactly.
 
-Vehicle, driver and work-order lists also accept `permission=Permissions.Fleet.Dispatch` (or Manage/Maintain/Approve/View) to populate operation-specific lookups. This requires the requested permission and applies its organizational grants; omission retains the normal View scope. The endpoint still requires Fleet.View.
+Vehicle, driver, part and work-order lists also accept `permission=Permissions.Fleet.Dispatch` (or Manage/Maintain/Approve/View) to populate operation-specific lookups. This requires the requested permission and applies its organizational grants before pagination; omission retains the normal View scope. The endpoint still requires Fleet.View. Use `permission=Permissions.Fleet.Maintain` for a warranty's part/vehicle picker and `permission=Permissions.Fleet.Manage` for an expense's vehicle picker.
 
 | Collection | Response item | Supported write |
 |---|---|---|
@@ -32,11 +32,14 @@ Vehicle, driver and work-order lists also accept `permission=Permissions.Fleet.D
 | `/parts` | FleetPartDto | POST SaveFleetPartRequest; PUT `/{id}` with revision |
 | `/service-plans` | FleetServicePlanDto | POST CreateFleetServicePlanRequest |
 | `/assignments` | FleetAssignmentDto | POST CreateFleetAssignmentRequest |
+| `/expenses` | FleetExpenseDto | POST SaveFleetExpenseRequest; PUT `/{id}` with revision |
+| `/warranties` | FleetWarrantyDto | POST SaveFleetWarrantyRequest; PUT `/{id}` with revision |
+| `/maintenance-rules` | FleetMaintenanceRuleDto | POST SaveFleetMaintenanceRuleRequest; PUT `/{id}` with revision |
 | `/activity` | FleetActivityDto | Read-only |
 
 Mutations return the resulting DTO. A revision mismatch or a conflicting booking returns HTTP 409; invalid fields return 400; unavailable or out-of-scope records return 404; missing permission returns 403. The existing ProblemDetails/error response mechanism applies.
 
-`GET /vehicles/{id}` returns one vehicle. `GET /parts/{id}/movements` returns a page of FleetStockMovementDto. `GET /reports?from=YYYY-MM-DD&to=YYYY-MM-DD` returns FleetReportDto. `GET /exports/vehicles.csv` downloads scoped records with spreadsheet-formula escaping.
+`GET /vehicles/{id}`, `/expenses/{id}`, `/warranties/{id}` and `/maintenance-rules/{id}` return their respective DTOs. `GET /parts/{id}/movements` returns a page of FleetStockMovementDto. `GET /reports?from=YYYY-MM-DD&to=YYYY-MM-DD` retains the core FleetReportDto fuel/maintenance report. `GET /cost-summary` provides the additional-expense breakdown described below. `GET /exports/vehicles.csv` downloads scoped records with spreadsheet-formula escaping.
 
 ## Commands
 
@@ -52,6 +55,9 @@ Mutations return the resulting DTO. A revision mismatch or a conflicting booking
 | POST `/work-orders/{id}/cancel` | FleetDecisionRequest | Work order |
 | POST `/parts/{id}/movements` | CreateFleetStockMovementRequest | Part |
 | POST `/service-plans/{id}/complete` | FleetDecisionRequest | Service plan |
+| POST `/maintenance-rules/{id}/pause` | FleetDecisionRequest | Maintenance rule |
+| POST `/maintenance-rules/{id}/resume` | FleetDecisionRequest | Maintenance rule |
+| POST `/maintenance-rules/run-due` | RunFleetMaintenanceRulesRequest (`vehicleId` optional) | Evaluated/created/skipped counts and workOrderIds |
 | POST `/assignments/{id}/return` | FleetDecisionRequest | Assignment |
 | PUT `/settings` | SaveFleetSettingsRequest | Settings |
 | POST `/vehicles/import` | ImportFleetVehiclesRequest | FleetImportResult |
@@ -68,6 +74,9 @@ Mutations return the resulting DTO. A revision mismatch or a conflicting booking
 - work-order status: `open`, `in-progress`, `completed`, `cancelled`; priority `low`, `normal`, `high`, `critical`.
 - inspection item result: `pass`, `fail`, `not-applicable`; aggregate inspection result `pass` or `fail`.
 - stock movement type: `receipt`, `issue`, `return`, `adjustment`; quantity positive except signed adjustment.
+- additional expense category: `insurance`, `registration`, `tolls`, `parking`, `lease`, `acquisition`, `other`.
+- warranty scope: `vehicle`, `part`; computed status: `scheduled`, `active`, `expiring`, `expired`.
+- maintenance-rule list status: `enabled`, `paused`, `due`; due reasons: `date`, `odometer`, `engine-hours`.
 
 No API fills a workspace with demo records automatically. Empty states are real empty states. New workspaces default to team mode with optional approval and optional driver assignment; settings can be changed by an authorized workspace administrator.
 
@@ -75,8 +84,78 @@ No API fills a workspace with demo records automatically. Empty states are real 
 
 All business errors use the existing localized ProblemDetails `detail` plus stable `code`. Send `Accept-Language: ar` for Arabic or `en` for English. Important codes: `Fleet.StaleRevision`, `Fleet.ScheduleConflict`, `Fleet.VehicleNotReady`, `Fleet.VehicleSafetyBlocked`, `Fleet.DocumentsExpired`, `Fleet.DriverUnavailable`, `Fleet.InsufficientStock`, `Fleet.OdometerDecrease`, `Fleet.EngineHoursDecrease`, `Fleet.InvalidState`, `Fleet.AssignmentDoesNotCoverTrip`, `Fleet.BlockingDefectRequiresWorkOrder`. The full English/Arabic catalogs live in `Modules.Fleet/Localization/FleetResources*.resx`.
 
-Write permissions: Manage for vehicles, drivers, assignments and imports; Dispatch for trips and fuel; Maintain for work orders, inspections, service plans, parts and stock; Approve for trip approval; Settings for workspace settings. All reads require View.
+Write permissions: Manage for vehicles, drivers, assignments, imports and additional expenses; Dispatch for trips and fuel; Maintain for work orders, inspections, service plans, recurring maintenance rules, warranties, parts and stock; Approve for trip approval; Settings for workspace settings. All reads require View. Expense creation and correction use the vehicle owner's Manage scope; a temporary assignment does not grant financial-edit authority.
 
 Display preferences accept `km`/`mi` and `litre`/`gallon` (US gallon). Inputs remain canonical kilometres/litres and support up to three decimal places. Fuel entries represent liquid fuel; EV charging telemetry is not implemented. A failed inspection that blocks operation must create a work order, whose completion requires a safety check. Currency cannot change after financial records exist. Work-order actual cost is the total supplied on completion, including any parts; inventory movement costs are retained separately and are not added again to reports.
 
 Reports use inclusive dates in the workspace time zone and actual trip/work-order completion timestamps. Readiness combines technical state and document validity; availability separately excludes current reservations and active trips. Alert titles contain record labels; translate `kind` (`registration`, `insurance`, `licence`, `service`, `stock`) in the UI. Activity action/entityType codes are stable; `summary` contains the record label or reference, so the client composes translated action text without server-generated English sentences.
+
+## Additional expense ledger
+
+`POST /expenses` and `PUT /expenses/{id}` accept:
+
+| Field | Meaning and validation |
+| --- | --- |
+| `vehicleId` | Required vehicle within the caller's owner-level Manage scope; the server derives organizational ownership |
+| `category` | One of the seven additional categories above; fuel and work-order categories are rejected |
+| `incurredOn` | Required calendar date within 1900–2200 and no later than the current workspace-local day |
+| `amount` | Final recorded expense total, positive, at most 1,000,000,000 and three decimal places |
+| `currency` | Three-letter code matching workspace settings; normalized to uppercase |
+| `vendor`, `reference`, `notes` | Optional text, at most 200, 120 and 2,000 characters respectively |
+| `revision` | Required current revision for an update; omit when creating |
+
+The DTO adds `id`, derived `unitId`, `revision` and `createdOnUtc`. An edit produces an activity record and checks the original record's owner scope as well as the target vehicle. Amounts are recorded totals; the API does not calculate tax, depreciation or exchange rates. Workspace currency becomes locked when an expense exists, using the same serialized tenant transaction as the other financial entries.
+
+`GET /expenses` accepts `page`, `pageSize`, `search`, `vehicleId`, `unitId`, `category`, `from` and `to`. Date filters are inclusive and may be open-ended. The unit filter follows the vehicle's current owning unit; normal tenant/resource visibility still applies before pagination. Search covers category, vendor, reference and notes with literal wildcard escaping.
+
+Important error codes include `Fleet.ExpenseCurrencyMismatch`, `Fleet.ExpenseDateInvalid`, `Fleet.ExpenseFilterDatesInvalid`, `Fleet.CurrencyLocked` and `Fleet.StaleRevision`.
+
+## Recorded cost summary
+
+`GET /cost-summary?from=YYYY-MM-DD&to=YYYY-MM-DD&vehicleId=...&unitId=...` returns `FleetCostSummaryDto`:
+
+- `from`, `to`, `currency`, `completedTrips`, `distanceKm`.
+- `fuelCost`, `maintenanceCost`, `additionalExpenseCost`, `totalCost`, nullable `costPerKm`.
+- `categories`: the seven additional-expense categories with their amounts, including zero amounts.
+- `vehicles`: scoped vehicle identity and owning unit, completed-trip count/distance, the same cost components, total and nullable cost per kilometre.
+
+The default period is the current workspace-local month through today. An explicit interval is inclusive, ordered and at most 367 days. `vehicleId` and `unitId` narrow accessible vehicles; they do not expand access. Fuel uses its recorded fill timestamp, completed work orders use actual completion time, and expenses use `incurredOn`. The unit filter follows current vehicle ownership. Distance comes from completed trips visible within the caller's scope and their recorded start/end odometers.
+
+`totalCost = fuelCost + maintenanceCost + additionalExpenseCost`. Open/cancelled work orders, estimates, stock receipts and stock issues are excluded from that sum. A completed work order's final actual total already includes its parts. `costPerKm` is rounded to three decimal places and is `null` when there is no recorded distance. This is a report of entered costs and recorded journeys, not a complete ownership valuation or all vehicle mileage. A conflicting recorded expense currency returns `Fleet.ExpenseLedgerCurrencyMismatch` instead of silently converting or combining currencies.
+
+## Warranty records and warnings
+
+`POST /warranties` and `PUT /warranties/{id}` accept `scope`, `provider`, `title`, `startsOn`, optional `expiresOn`, optional `odometerLimitKm`, resource identifiers, optional `policyReference`/`coverageNotes`, `warningKm` (default 1,000 canonical km) and the current `revision` on edits.
+
+- `scope=vehicle` requires `vehicleId` and excludes `partId`.
+- `scope=part` requires `partId`; an optional vehicle associates the record with a particular vehicle. Both resources must be accessible and belong to the same organizational scope.
+- At least one expiry date or odometer limit is required. A positive odometer limit requires a vehicle so it can be compared with a real recorded reading.
+- Dates are within 1900–2200, and expiry cannot precede the start. Expiry remains valid through the whole workspace-local expiry date. `warningKm` is nonnegative; numeric bounds support three decimal places.
+- Provider/title are required up to 200 characters. Policy reference and coverage notes allow 120 and 2,000 characters. Coverage notes preserve the user's policy description; they do not determine legal or provider coverage.
+
+The DTO includes resource IDs, optional `partSku`/`partName`, derived `unitId`, revisions, current vehicle odometer, nullable remaining days/km, computed `status` and warning codes:
+
+| Status | Rule |
+| --- | --- |
+| `expired` | Expiry is before today or the recorded odometer has reached/exceeded the limit |
+| `scheduled` | No bound is exhausted and the start date is still in the future |
+| `expiring` | Started and within workspace `dueSoonDays` or `warningKm` of a recorded bound |
+| `active` | Started, within recorded bounds and outside those warning windows |
+
+Warnings are `date-expired`, `odometer-limit-reached`, `date-expiring` and `odometer-near-limit`. Remaining values may be negative after a bound is exceeded. Status changes as dates/readings change without rewriting the policy record. None of these statuses confirms that a repair or part is automatically covered by the provider.
+
+`GET /warranties` accepts `page`, `pageSize`, `search`, `vehicleId`, `partId`, `unitId`, `scope` and `status`. Status is filtered on the server before pagination. Attached part warranties require visibility of both their part and their vehicle. Stable errors include `Fleet.WarrantyTargetRequired`, `Fleet.WarrantyScopeMismatch`, `Fleet.WarrantyDatesInvalid`, `Fleet.WarrantyLimitRequired` and `Fleet.WarrantyVehicleRequired`.
+
+## Recurring maintenance rules
+
+The separate `/maintenance-rules` resource creates real work orders when a configured threshold is reached. Its request contains `vehicleId`, `name`, optional positive `intervalDays`/`intervalKm`/`intervalEngineHours`, corresponding optional initial `nextDue...` values, `priority`, `blocksOperation`, `enabled` and an update `revision`.
+
+At least one interval is required. Initial thresholds require their matching interval. If an initial threshold is omitted, it is computed from today's workspace-local date or the vehicle's current readings plus the interval. Later edits preserve an existing threshold when that interval is unchanged. A rule cannot be moved to another vehicle.
+
+Reads support `vehicleId`, `activeWorkOrderId`, `search`, pagination and `status=enabled|paused|due`. The DTO includes the active work order ID/reference, generated occurrence count, last completion date/readings and current due reasons.
+
+The registered background schedule is every five minutes when the job infrastructure is configured/running. It processes active, unexpired tenants using an explicit tenant scope. Manual `POST /maintenance-rules/run-due` uses the caller's Maintain scope and optionally one vehicle. Each path takes the same tenant transaction lock; database uniqueness also protects one open occurrence per rule. Repeated processing skips an existing open/in-progress work order. Retired vehicles are skipped.
+
+Completing a generated work order advances the next date/km/hour thresholds from actual completion and recorded readings. Supply `engineHours` on `CompleteFleetWorkOrderRequest` for rules with an engine-hour interval; decreasing readings are rejected. Completion retains existing safety and revision checks. Pausing stops future generation and preserves an active order. Cancelling an order does not pause its rule: if still enabled and due, a later run can create its replacement. The engine does not backfill multiple missed cycles, operate the workshop or infer readings from telemetry.
+
+The implementation and current verification boundaries are recorded in [Delivery status](../../../docs/DELIVERY-STATUS.md); this contract does not assert that every deployment or browser journey has already passed acceptance.

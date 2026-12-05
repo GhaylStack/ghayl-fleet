@@ -1,17 +1,31 @@
 # Delivery status — 2026-12-05
 
-**Status: private release candidate; local acceptance and hosted code validation completed with the evidence and limits below. Target-environment deployment acceptance remains pending. No public release has occurred.**
+**Status: private release candidate with the competitive operations package implemented. Its local backend build, PostgreSQL suite and live HTTP regressions passed. Final combined browser and downloaded-Compose acceptance are being completed; the earlier baseline results below remain explicitly identified. No public release has occurred.**
 
-**الحالة:** نسخة مرشحة خاصة اجتازت التحقق المحلي وفحوص الشيفرة المستضافة على GitHub الموضحة أدناه. يبقى تجهيز بيئة النشر والتحقق من الاستعادة والبريد والتخزين في البيئة المستهدفة. المستودع خاص ولم يُنشر إصدار عام.
+**الحالة:** نسخة مرشحة خاصة أضيفت إليها الصيانة الوقائية المتكررة والمصروفات والضمانات والإعداد الموجّه وربط أعمدة CSV. اجتاز الخادم الجديد البناء و75 اختبار Fleet و27 تحققًا عبر HTTP. يجري إكمال قبول الواجهة والنسخة المنزّلة مع التخزين والبريد والاستعادة؛ نتائج الأساس السابقة أدناه موضحة بنطاقها. المستودع خاص ولم يُنشر إصدار عام.
 
 ## Foundation and visibility
 
 - Generated from GhaylStack v1.0.1 at the source commit recorded in [UPSTREAM.md](../UPSTREAM.md).
 - Repository: [GhaylStack/ghayl-fleet](https://github.com/GhaylStack/ghayl-fleet), **private** at this delivery checkpoint.
 - Product scope: individual owners, small teams, businesses and institutions; Arabic and English.
-- Validated code candidate: `1ddcbb3a76be5877ac1fa9c4e6f5249eb933e94d`. Subsequent delivery updates contain documentation and review images only; no public tag or release was created.
+- Earlier validated baseline: `ef4395018e464b0d45c51b176a1abcd1cbbf8d24`, with [all applicable code jobs successful](https://github.com/GhaylStack/ghayl-fleet/actions/runs/47513939714). The current competitive package extends that baseline; it is tracked separately below. No public tag or release was created.
 
-## Hosted validation
+## Competitive operations package
+
+The current package adds recurring preventive rules, the real five-minute scheduler, duplicate-safe work orders, completion-based next thresholds, vehicle expenses, vehicle/component warranties, recorded-cost summaries, guided setup and reusable CSV column mappings. Workspaces and operational records persist through the API. Saved CSV mappings contain column names and mappings in the current browser, scoped by user and workspace; they do not store CSV rows or synchronize between devices.
+
+| Current evidence | Result | Scope |
+|---|---|---|
+| Fleet module, migrations, test executable, API and DbMigrator | Release builds: **0 warnings, 0 errors** | Local pinned toolchain; no dependency changes |
+| Fleet suite on PostgreSQL | **75 passed, 0 failed, 0 skipped** | Previous 46 + automation 15 + finance 13 + operation-scoped picker 1; includes the explicit four-table migration and 16-entity model snapshot |
+| Live HTTP regression | **27 checks passed** after fresh migrations | Actual API and PostgreSQL in a disposable Development configuration; preserves existing operations and tenant boundaries |
+| Competitive browser acceptance | In progress | Actual UI persistence and new feature journeys must pass before this gate is complete |
+| Downloaded Production Compose, S3, SMTP and isolated restore | In progress | Builds and initial startup were established; full combined installation acceptance must finish successfully |
+
+[Sanitized local evidence](acceptance/competitive-backend.json) records the exact test names, result counts, HTTP check names and hashes of the tested Fleet/migration source. It is distinct from the broader historical platform totals below. Recorded costs combine fuel, completed work-order actual cost and additional expenses; they are not depreciation, residual-value modelling or full accounting.
+
+## Earlier hosted baseline validation
 
 | Scope | Result | Immutable evidence |
 |---|---|---|
@@ -64,4 +78,4 @@ The real integration journey used a local Development API configuration, and its
 - [ ] Confirm monitoring, retention, recovery and upgrade procedures for that environment using [OPERATIONS.md](OPERATIONS.md).
 - [ ] Record any approved public destination and publication decision before changing repository/site visibility, indexing or release status.
 
-AI assistance, live telematics, offline inspection sync, production native apps, recurring work-order automation and EV charging in kWh retain the limits in [feature status](marketing/feature-status.md). Recorded fuel/work-order costs are not full ownership-cost accounting. Continue with the [release checklist](marketing/release-checklist.md); completed local checks and pending operational gates remain separate.
+AI assistance, live telematics, offline inspection sync, production native apps and EV charging in kWh retain the limits in [feature status](marketing/feature-status.md). Recorded fuel, completed-work-order and expense costs do not include depreciation or full ownership-cost accounting. Continue with the [release checklist](marketing/release-checklist.md); completed local checks and pending operational gates remain separate.

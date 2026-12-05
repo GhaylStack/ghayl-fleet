@@ -13,7 +13,7 @@ public sealed class FleetModelTests
     {
         using var db = new FleetDbContextFactory().CreateDbContext([]);
         var entities = db.Model.GetEntityTypes().ToArray();
-        entities.Length.ShouldBe(12);
+        entities.Length.ShouldBe(16);
         foreach (var entity in entities)
         {
             entity.FindAnnotation("Finbuckle:MultiTenant").ShouldNotBeNull(entity.Name);

@@ -45,8 +45,11 @@ export function VehiclePage() {
     "trips",
     "work-orders",
     "service-plans",
+    "maintenance-rules",
     "inspections",
     "fuel-entries",
+    "expenses",
+    "warranties",
     "assignments",
     "qr",
   ];
@@ -125,6 +128,9 @@ export function VehiclePage() {
                 { resource: "inspections" as const, permission: "Maintain" },
                 { resource: "fuel-entries" as const, permission: "Dispatch" },
                 { resource: "service-plans" as const, permission: "Maintain" },
+                { resource: "maintenance-rules" as const, permission: "Maintain" },
+                { resource: "expenses" as const, permission: "Manage" },
+                { resource: "warranties" as const, permission: "Maintain" },
               ]
                 .filter(
                   (action) =>

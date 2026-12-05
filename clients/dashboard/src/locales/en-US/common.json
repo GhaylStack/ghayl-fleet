@@ -177,5 +177,9 @@
   "nav.fleetInsights": "Insights & preferences",
   "nav.fleetReports": "Costs & reports",
   "nav.fleetActivity": "Activity log",
-  "nav.fleetSettings": "Fleet preferences"
+  "nav.fleetSettings": "Fleet preferences",
+  "nav.fleetRecurring": "Recurring maintenance",
+  "nav.fleetWarranties": "Warranties",
+  "nav.fleetExpenses": "Vehicle expenses",
+  "nav.fleetSetup": "Workspace setup"
 }

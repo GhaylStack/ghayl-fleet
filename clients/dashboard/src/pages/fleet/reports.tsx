@@ -19,6 +19,7 @@ import { useFleetFormat } from "./hooks";
 import { useFleet } from "./context";
 import { csvCell, downloadFile } from "./csv";
 import { fleetKey, toLocalInput } from "./model";
+import { FleetCosts } from "./costs";
 export function FleetReports() {
   const { t } = useTranslation("fleet");
   const { tenant, settings } = useFleet();
@@ -179,7 +180,7 @@ export function FleetReports() {
                 }
               />
               <Metric
-                title={t("metric.totalCost")}
+                title={t("metric.fuelMaintenanceCost")}
                 value={
                   <span className="text-xl">
                     {format.money(
@@ -216,6 +217,7 @@ export function FleetReports() {
           </>
         )
       )}
+      <FleetCosts from={range.from} to={range.to} />
     </div>
   );
 }

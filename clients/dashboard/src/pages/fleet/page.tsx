@@ -7,6 +7,7 @@ import { FleetSettingsPage } from "./settings";
 import { VehiclePage } from "./vehicle";
 import { isResource } from "./model";
 import { NotFoundPage } from "@/pages/not-found";
+import { FleetSetup } from "./setup";
 export function FleetPage() {
   const { section, id } = useParams();
   const content =
@@ -18,6 +19,8 @@ export function FleetPage() {
       <FleetReports />
     ) : section === "settings" ? (
       <FleetSettingsPage />
+    ) : section === "setup" ? (
+      <FleetSetup />
     ) : isResource(section) ? (
       <ResourcePage key={section} resource={section} />
     ) : (

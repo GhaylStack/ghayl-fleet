@@ -229,5 +229,9 @@
   "nav.fleetInsights": "التقارير والتفضيلات",
   "nav.fleetReports": "التكاليف والتقارير",
   "nav.fleetActivity": "سجل النشاط",
-  "nav.fleetSettings": "تفضيلات فليت"
+  "nav.fleetSettings": "تفضيلات فليت",
+  "nav.fleetRecurring": "الصيانة الدورية",
+  "nav.fleetWarranties": "الضمانات",
+  "nav.fleetExpenses": "مصروفات المركبات",
+  "nav.fleetSetup": "تهيئة مساحة العمل"
 }

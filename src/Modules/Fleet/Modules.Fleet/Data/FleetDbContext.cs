@@ -10,7 +10,7 @@ using Microsoft.Extensions.Options;
 
 namespace GhaylFleet.Modules.Fleet.Data;
 
-public sealed class FleetDbContext(IMultiTenantContextAccessor<AppTenantInfo> accessor,
+public sealed partial class FleetDbContext(IMultiTenantContextAccessor<AppTenantInfo> accessor,
     DbContextOptions<FleetDbContext> options, IOptions<DatabaseOptions> settings, IHostEnvironment environment)
     : BaseDbContext(accessor, options, settings, environment)
 {
@@ -74,6 +74,8 @@ public sealed class FleetDbContext(IMultiTenantContextAccessor<AppTenantInfo> ac
             .HasForeignKey(x => new { x.TenantId, x.PartId }).HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<FleetStockMovement>().HasOne<FleetWorkOrder>().WithMany()
             .HasForeignKey(x => new { x.TenantId, x.WorkOrderId }).HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        ConfigureAutomation(modelBuilder);
+        ConfigureFinance(modelBuilder);
         foreach (var entity in modelBuilder.Model.GetEntityTypes())
         {
             foreach (var property in entity.GetProperties())
@@ -87,6 +89,9 @@ public sealed class FleetDbContext(IMultiTenantContextAccessor<AppTenantInfo> ac
         }
         base.OnModelCreating(modelBuilder);
     }
+
+    static partial void ConfigureAutomation(ModelBuilder modelBuilder);
+    static partial void ConfigureFinance(ModelBuilder modelBuilder);
 
     private static void Configure<T>(EntityTypeBuilder<T> entity, string table) where T : FleetRecord
     {

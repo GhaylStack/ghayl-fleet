@@ -60,7 +60,8 @@ public sealed partial class FleetService
     public async Task<FleetPage<FleetPartDto>> ListPartsAsync(FleetListQuery query, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(query);
-        var rows = await access.ScopeAsync(db.Parts, FleetPermissions.View, ct).ConfigureAwait(false);
+        await access.RequireAsync(FleetPermissions.View, ct).ConfigureAwait(false);
+        var rows = await access.ScopeAsync(db.Parts, LookupPermission(query), ct).ConfigureAwait(false);
         string search = Search(query);
         if (search.Length > 0) rows = rows.Where(x => EF.Functions.ILike(x.Sku, search, "\\") || EF.Functions.ILike(x.Name, search, "\\"));
         if (query.Status == "low-stock") rows = rows.Where(x => x.Quantity <= x.ReorderPoint);

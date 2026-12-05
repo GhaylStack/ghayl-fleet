@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Routing;
 
 namespace GhaylFleet.Modules.Fleet;
 
-internal static class FleetEndpoints
+internal static partial class FleetEndpoints
 {
     internal static void MapFleetEndpoints(this RouteGroupBuilder group)
     {
@@ -30,7 +30,12 @@ internal static class FleetEndpoints
         MapTrips(group);
         MapMaintenance(group);
         MapInventory(group);
+        MapAutomation(group);
+        MapFinance(group);
     }
+
+    static partial void MapAutomation(RouteGroupBuilder group);
+    static partial void MapFinance(RouteGroupBuilder group);
 
     private static void MapVehicles(RouteGroupBuilder group)
     {

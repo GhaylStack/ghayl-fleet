@@ -90,6 +90,15 @@ internal static class FleetMessages
         "Create a new stock record for another organizational unit to preserve movement access and history." => "Fleet.PartScopeLocked",
         "Only issue or return movements can be linked to a work order." => "Fleet.WorkOrderMovementInvalid",
         "Cannot return more parts than this work order received." => "Fleet.ReturnExceedsIssue",
+        "Expense currency must match the workspace currency." => "Fleet.ExpenseCurrencyMismatch",
+        "Expense date must be a valid past or present workspace date." => "Fleet.ExpenseDateInvalid",
+        "A warranty's vehicle and part must belong to the same organizational scope." => "Fleet.WarrantyScopeMismatch",
+        "Select the vehicle or part required by the warranty scope." => "Fleet.WarrantyTargetRequired",
+        "Warranty dates must be valid and expiry cannot precede the start." => "Fleet.WarrantyDatesInvalid",
+        "Set an expiry date or odometer limit for the warranty." => "Fleet.WarrantyLimitRequired",
+        "An odometer warranty requires an associated vehicle." => "Fleet.WarrantyVehicleRequired",
+        "Recorded expense currencies do not match the workspace currency. Review the ledger before reporting." => "Fleet.ExpenseLedgerCurrencyMismatch",
+        "Expense filters require valid dates with the end on or after the start." => "Fleet.ExpenseFilterDatesInvalid",
         _ => "Fleet.InvalidState"
     };
 
@@ -156,4 +165,16 @@ internal enum FleetField
     Ownership,
     TechnicalStatus,
     InspectionResult,
+    MaintenanceRuleName,
+    DistanceInterval,
+    EngineHoursInterval,
+    MaintenanceRuleStatus,
+    ExpenseAmount,
+    ExpenseCategory,
+    WarrantyScope,
+    WarrantyStatus,
+    WarrantyOdometerLimit,
+    WarrantyWarningDistance,
+    WarrantyProvider,
+    WarrantyTitle,
 }

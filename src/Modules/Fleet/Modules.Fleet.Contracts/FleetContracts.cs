@@ -34,7 +34,7 @@ public sealed record CreateFleetWorkOrderRequest(Guid VehicleId, string Title, s
     DateOnly? DueDate = null, bool BlocksOperation = true, string? VendorName = null,
     decimal EstimatedCost = 0, string? Notes = null);
 public sealed record CompleteFleetWorkOrderRequest(int Revision, decimal ActualCost, decimal OdometerKm,
-    bool SafetyCheckPassed, string? Notes = null);
+    bool SafetyCheckPassed, string? Notes = null, decimal? EngineHours = null);
 public sealed record FleetInspectionItem(string Label, string Result, string? Notes = null);
 public sealed record FleetInspectionDto(Guid Id, Guid VehicleId, DateTimeOffset InspectedOnUtc, decimal OdometerKm,
     string Result, bool BlocksOperation, string? Notes, IReadOnlyList<FleetInspectionItem> Items, Guid? WorkOrderId);

@@ -16,7 +16,7 @@ using Microsoft.Extensions.Hosting;
 
 namespace GhaylFleet.Modules.Fleet;
 
-public sealed class FleetModule : IModule
+public sealed partial class FleetModule : IModule
 {
     public void ConfigureServices(IHostApplicationBuilder builder)
     {
@@ -28,8 +28,12 @@ public sealed class FleetModule : IModule
         builder.Services.AddScoped<FleetAccess>();
         builder.Services.AddScoped<FleetWriter>();
         builder.Services.AddScoped<FleetService>();
+        ConfigureAutomation(builder);
         builder.Services.AddHealthChecks().AddDbContextCheck<FleetDbContext>("db:fleet");
     }
+
+    static partial void ConfigureAutomation(IHostApplicationBuilder builder);
+    static partial void RegisterAutomationJobs(IEndpointRouteBuilder endpoints);
 
     public void ConfigureMiddleware(IApplicationBuilder app) { }
 
@@ -40,6 +44,7 @@ public sealed class FleetModule : IModule
         var group = endpoints.MapGroup("api/v{version:apiVersion}/fleet")
             .WithTags("Fleet").WithApiVersionSet(versions).RequireAuthorization();
         group.MapFleetEndpoints();
+        RegisterAutomationJobs(endpoints);
     }
 }
 

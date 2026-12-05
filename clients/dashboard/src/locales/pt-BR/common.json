@@ -154,5 +154,9 @@
   "regional.phoneHint": "Informe um número de Omã com 8 dígitos ou um número internacional completo iniciado por +.",
   "regional.phoneInvalid": "Informe um número internacional válido. Números de Omã têm 8 dígitos após +968.",
   "regional.mixedCurrencies": "Várias moedas; os valores não podem ser somados.",
-  "regional.currencyUnavailable": "A recarga nesta moeda ficará indisponível até que o suporte no servidor seja verificado."
+  "regional.currencyUnavailable": "A recarga nesta moeda ficará indisponível até que o suporte no servidor seja verificado.",
+  "nav.fleetRecurring": "Manutenção recorrente",
+  "nav.fleetWarranties": "Garantias",
+  "nav.fleetExpenses": "Despesas dos veículos",
+  "nav.fleetSetup": "Configuração do espaço de trabalho"
 }

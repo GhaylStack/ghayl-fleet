@@ -1,0 +1,430 @@
+{
+  "schemaVersion": 1,
+  "recordedAtUtc": "2026-12-05T11:57:03.898884+00:00",
+  "scope": "Local Release builds and Fleet tests using disposable native PostgreSQL18; real HTTP regressions use the Development API configuration. Full Production Compose/browser/storage/mail/recovery acceptance is tracked separately.",
+  "builds": {
+    "FleetModule": {
+      "warnings": 0,
+      "errors": 0
+    },
+    "Migrations": {
+      "warnings": 0,
+      "errors": 0
+    },
+    "FleetTests": {
+      "warnings": 0,
+      "errors": 0
+    },
+    "Api": {
+      "warnings": 0,
+      "errors": 0
+    },
+    "DbMigrator": {
+      "warnings": 0,
+      "errors": 0
+    }
+  },
+  "fleetTests": {
+    "total": 75,
+    "passed": 75,
+    "failed": 0,
+    "skipped": 0,
+    "automation": 15,
+    "finance": 13,
+    "operationScopedLookup": 1,
+    "existing": 46,
+    "tests": [
+      {
+        "name": "Fleet.Tests.FleetAuthorizationTests.Unit_lookup_uses_the_Fleet_operation_grant_without_organization_view",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetAutomationTests.Any_one_due_threshold_creates_one_nonblocking_order(reason: \"date\")",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetAutomationTests.Any_one_due_threshold_creates_one_nonblocking_order(reason: \"engine-hours\")",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetAutomationTests.Any_one_due_threshold_creates_one_nonblocking_order(reason: \"odometer\")",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetAutomationTests.Cancellation_preserves_the_due_threshold_and_recreates_one_order_on_the_next_scan",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetAutomationTests.Completion_advances_all_thresholds_from_actual_readings_and_completion_day_atomically",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetAutomationTests.Concurrent_manual_and_background_scans_and_retries_create_one_cycle",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetAutomationTests.Editing_preserves_current_thresholds_and_rule_vehicle_cannot_change",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetAutomationTests.Host_module_registers_the_actual_maintenance_job_every_five_minutes",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetAutomationTests.Initial_defaults_and_date_scans_follow_the_workspace_local_day",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetAutomationTests.Manual_automation_enforces_permissions_vehicle_scope_and_tenant_boundaries",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetAutomationTests.Ordinary_work_orders_keep_optional_hours_compatible_and_reject_decreasing_readings",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetAutomationTests.Pause_stops_new_orders_and_completion_does_not_resume_a_paused_rule",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetAutomationTests.Recurrence_input_rejects_missing_negative_imprecise_and_unmatched_intervals",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetAutomationTests.Registered_job_executes_for_active_tenants_without_auth_principal_and_skips_expired_or_inactive_tenants",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetAutomationTests.Retired_vehicles_are_skipped_without_creating_maintenance_or_changing_condition",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetFinanceTests.Additional_expenses_reject_fuel_maintenance_mixed_currency_future_dates_and_invalid_precision",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetFinanceTests.Concurrent_expense_and_warranty_edits_each_allow_only_one_revision_winner",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetFinanceTests.Cost_dates_include_both_repeated_local_midnights_and_date_only_expenses",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetFinanceTests.Costs_add_final_fuel_work_orders_and_expenses_once_and_filter_dates_vehicles_and_units",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetFinanceTests.Expense_dates_use_the_workspace_day_and_expenses_lock_currency_changes",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetFinanceTests.Expenses_persist_exact_amounts_metadata_and_revision_checked_edits",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetFinanceTests.Finance_foreign_keys_reject_cross_tenant_vehicle_and_part_references_in_postgresql",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetFinanceTests.Financial_and_warranty_grants_remain_separate_and_do_not_require_organization_view",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetFinanceTests.Part_warranties_include_scoped_part_labels_and_require_vehicle_context_for_odometer_limits",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetFinanceTests.Temporary_vehicle_access_does_not_authorize_owner_expense_edits_and_ends_on_return",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetFinanceTests.Tenant_and_organization_scopes_apply_before_finance_paging_detail_and_totals",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetFinanceTests.Warranty_statuses_use_inclusive_expiry_dates_live_odometer_and_filter_before_paging",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetFinanceTests.Warranty_validation_rejects_unbounded_or_inconsistent_records_without_partial_persistence",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetLookupTests.Part_operation_lookup_requires_its_permission_and_scopes_before_paging",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetModelTests.Every_fleet_record_has_tenant_isolation_and_revision_concurrency",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetModelTests.Explicit_migration_snapshot_matches_the_current_fleet_model",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetPersistenceTests.Approval_is_configurable_and_completion_records_actual_distance",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetPersistenceTests.Completing_one_work_order_does_not_clear_other_blocking_maintenance",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetPersistenceTests.Concurrent_bookings_allow_only_one_overlapping_vehicle_reservation",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetPersistenceTests.Concurrent_revisions_prevent_lost_vehicle_updates",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetPersistenceTests.Concurrent_stock_issues_cannot_overdraw_inventory",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetPersistenceTests.Driver_conflicts_are_detected_across_different_vehicles",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetPersistenceTests.Electric_vehicles_cannot_store_litres_as_charging_or_create_false_fuel_costs",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetPersistenceTests.Failed_inspection_blocks_dispatch_until_repair_and_safety_confirmation",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetPersistenceTests.Financial_reports_include_both_occurrences_of_a_repeated_local_midnight",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetPersistenceTests.Fuel_history_preserves_reading_order_and_cost_reports_and_locks_currency",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetPersistenceTests.Import_preview_and_invalid_batch_do_not_persist_partial_rows",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetPersistenceTests.Organization_scope_applies_to_search_reports_export_and_detail",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetPersistenceTests.Service_reminders_use_date_odometer_and_engine_hours_and_readiness_is_not_availability",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetPersistenceTests.Temporary_assignment_preserves_ownership_and_cannot_authorize_a_longer_trip",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetPersistenceTests.Tenant_context_and_permission_are_required_even_for_unassigned_records",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetPersistenceTests.Tenant_filters_prevent_list_detail_and_foreign_key_leaks",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetRulesTests.Adjacent_bookings_do_not_overlap_but_intersecting_bookings_do",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetRulesTests.Csv_escapes_spreadsheet_formulas(value: \"  =1+1\")",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetRulesTests.Csv_escapes_spreadsheet_formulas(value: \"+1+1\")",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetRulesTests.Csv_escapes_spreadsheet_formulas(value: \"-1+1\")",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetRulesTests.Csv_escapes_spreadsheet_formulas(value: \"=HYPERLINK(1)\")",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetRulesTests.Csv_escapes_spreadsheet_formulas(value: \"@SUM(A1)\")",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetRulesTests.Csv_escapes_spreadsheet_formulas(value: \"\\t=1+1\")",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetRulesTests.Decimal_precision_cannot_silently_round_stock_or_meter_values",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetRulesTests.Dispatch_rechecks_technical_condition_documents_and_driver_licence",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetRulesTests.Error_keys_have_Arabic_and_English_resources_and_localized_fields",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetRulesTests.Inspection_failure_requires_notes_and_cannot_be_hidden_by_case",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetRulesTests.Invalid_or_overdrawing_stock_movements_are_rejected(type: \"adjustment\", quantity: -6)",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetRulesTests.Invalid_or_overdrawing_stock_movements_are_rejected(type: \"adjustment\", quantity: 0)",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetRulesTests.Invalid_or_overdrawing_stock_movements_are_rejected(type: \"issue\", quantity: -1)",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetRulesTests.Invalid_or_overdrawing_stock_movements_are_rejected(type: \"issue\", quantity: 6)",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetRulesTests.Invalid_or_overdrawing_stock_movements_are_rejected(type: \"receipt\", quantity: 0)",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetRulesTests.Invalid_periods_are_rejected(days: -1)",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetRulesTests.Invalid_periods_are_rejected(days: 0)",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetRulesTests.Invalid_periods_are_rejected(days: 367)",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetRulesTests.Revision_requires_an_exact_expected_value(expected: 1)",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetRulesTests.Revision_requires_an_exact_expected_value(expected: 3)",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetRulesTests.Revision_requires_an_exact_expected_value(expected: null)",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetRulesTests.Stock_movements_preserve_a_nonnegative_balance(type: \"ISSUE\", quantity: 2, expected: 3)",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetRulesTests.Stock_movements_preserve_a_nonnegative_balance(type: \"adjustment\", quantity: -3, expected: 2)",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetRulesTests.Stock_movements_preserve_a_nonnegative_balance(type: \"issue\", quantity: 2, expected: 3)",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetRulesTests.Stock_movements_preserve_a_nonnegative_balance(type: \"receipt\", quantity: 2, expected: 7)",
+        "outcome": "Passed"
+      },
+      {
+        "name": "Fleet.Tests.FleetRulesTests.Stock_movements_preserve_a_nonnegative_balance(type: \"return\", quantity: 2, expected: 7)",
+        "outcome": "Passed"
+      }
+    ]
+  },
+  "migration": "20261205115150_CompetitiveFleetOperations",
+  "modelEntities": 16,
+  "sourceSha256": {
+    "src/Host/GhaylFleet.Migrations.PostgreSQL/Fleet/20261205092859_InitialFleet.Designer.cs": "ca1f67656e22af3e00fef9ae0caab4801deff13675876bf8ca3bad5ae12669b0",
+    "src/Host/GhaylFleet.Migrations.PostgreSQL/Fleet/20261205092859_InitialFleet.cs": "b9255789dabca42a9cd3cc446ddbc1c0b7edfdca7f80693abf8a86a3f3f311a5",
+    "src/Host/GhaylFleet.Migrations.PostgreSQL/Fleet/20261205115150_CompetitiveFleetOperations.Designer.cs": "2d6fd04fc87c71e4d9c17cb1fac1a4b0729d8e094931bb76fec69e8525f1d8a6",
+    "src/Host/GhaylFleet.Migrations.PostgreSQL/Fleet/20261205115150_CompetitiveFleetOperations.cs": "9c061bff40006073e56f72fa5ad238ed2c14ca9aebea9f180438d84c0deb8075",
+    "src/Host/GhaylFleet.Migrations.PostgreSQL/Fleet/FleetDbContextModelSnapshot.cs": "374e13b7f79ca3b5f4859ffb732291f9c5481dce191103ee91f6e7868d1c7888",
+    "src/Modules/Fleet/Modules.Fleet/Data/FleetDbContext.Automation.cs": "9daf87b5aa3790ffb79583823331a23756e544f085a84aa86b46036e9b0e656d",
+    "src/Modules/Fleet/Modules.Fleet/Data/FleetDbContext.Finance.cs": "052d5b0f4fe13e964bc2b2308266eaa558c65aa7dd120ed6a3481dc1cacad48d",
+    "src/Modules/Fleet/Modules.Fleet/Data/FleetDbContext.cs": "8e7e72b17af8b435fb128db704e1ce7d4f104fae44cf8ed9df3cd13f9c202d21",
+    "src/Modules/Fleet/Modules.Fleet/Data/FleetDbContextFactory.cs": "6f4436a33b0e834c10937d0fc059acae6cbdad6d7835c81e01df3a0906a2d487",
+    "src/Modules/Fleet/Modules.Fleet/Data/FleetDbInitializer.cs": "4cca4d16f9168aeb3b463e91a718df3878f057cd47dfe7c1c71882b52d9b6870",
+    "src/Modules/Fleet/Modules.Fleet/Domain/FleetAutomationRecords.cs": "e23adef3749591e513c859b5055101a7133f650acd81f097b57113b42571099b",
+    "src/Modules/Fleet/Modules.Fleet/Domain/FleetFinanceRecords.cs": "c6a0618292c0819492f0ae31d8486e23343d9094bddc0b2f0fb3cb97132dd979",
+    "src/Modules/Fleet/Modules.Fleet/Domain/FleetRecords.cs": "fd445334834b72e1f50512bc59d2ac7d8cfffb3a629e2e9d32ff3919f93c5428",
+    "src/Modules/Fleet/Modules.Fleet/Domain/FleetRules.cs": "2a906b20ad471c07ef482087b6ee2267febbae8bb2d6ab6860d6192bac626f4c",
+    "src/Modules/Fleet/Modules.Fleet/FleetEndpoints.Automation.cs": "3c0bf8fe73bd9b7c877333a6c6a1e0faef2fe81578a05f2ed99640efa7276079",
+    "src/Modules/Fleet/Modules.Fleet/FleetEndpoints.Finance.cs": "de0e99e6c1d41d9b9e3f6943d95bf63b5e114407ddfb62b43111ff23b2199320",
+    "src/Modules/Fleet/Modules.Fleet/FleetEndpoints.cs": "6c0f04f0052873e3d8f5cf02f4e1a5bae6e912276d289ada8634d763c2738a2c",
+    "src/Modules/Fleet/Modules.Fleet/FleetModule.Automation.cs": "836caede060eeb62e1aa53b3d6611709d3d5d095195f4992eae2ef63eb907bf0",
+    "src/Modules/Fleet/Modules.Fleet/FleetModule.cs": "4fa768cdf51f616df5b0616c213c3d75d6d708f485696568e06c132cf68df411",
+    "src/Modules/Fleet/Modules.Fleet/Jobs/FleetMaintenanceAutomationJob.cs": "869b495eac9f619489e9cd2609149e95b4f3a4d05a5dfa7664bf0e22f37473cd",
+    "src/Modules/Fleet/Modules.Fleet/Localization/FleetMessages.cs": "8709fbceb492bf4cc5601c68363f06fcd368ad960bcf96c8c8c313082b4c7ce2",
+    "src/Modules/Fleet/Modules.Fleet/Localization/FleetResources.ar.resx": "d546b9c3ee5b8f5fd9170ea74d444230cfe02d7422a77da955615ed2dee84622",
+    "src/Modules/Fleet/Modules.Fleet/Localization/FleetResources.resx": "f9c536e3db0b400cba94685d4793891c829f29cb6c789819da282c1282f619b5",
+    "src/Modules/Fleet/Modules.Fleet/Modules.Fleet.csproj": "1ae27dc97b772c8a5c11890c921c3630111656f9b1924dcc17a216427b2b743a",
+    "src/Modules/Fleet/Modules.Fleet/Services/FleetAccess.cs": "c610582b86ec996031cacc9bb143d58051b023ad0a9289969a23303f327aa80d",
+    "src/Modules/Fleet/Modules.Fleet/Services/FleetAutomationEngine.cs": "4d55fb7882447a012cfbb4174e670ed21b7a6630bbb028c9eb18963d8075059d",
+    "src/Modules/Fleet/Modules.Fleet/Services/FleetAutomationRunner.cs": "a2c85f0301adfb6bc82e63a14bef2b2e75a847bfc1cd54ea5fa17966b83b414d",
+    "src/Modules/Fleet/Modules.Fleet/Services/FleetProjection.cs": "2bfda2a5581c651b842bf8c4343eeef84f9dd8d873a485e055a3b27dcbe01d1e",
+    "src/Modules/Fleet/Modules.Fleet/Services/FleetService.Automation.cs": "28f4c87329246da0e61ad405afde48d35d3dae5969579f405d6b984ea5071ad8",
+    "src/Modules/Fleet/Modules.Fleet/Services/FleetService.Finance.cs": "2efb40ff60678cc3f247c125cfc8024a19ca99711c5166c0b373955dd4a1eab7",
+    "src/Modules/Fleet/Modules.Fleet/Services/FleetService.Maintenance.cs": "f10bd4a263f875de8961f86d4b40e1e4ebfdd10f967dde4926528a902ec14078",
+    "src/Modules/Fleet/Modules.Fleet/Services/FleetService.Records.cs": "1e2fdedd9b908021dd3ebf42f41ec936a0a9d409baa3ee0918b84888142cd83f",
+    "src/Modules/Fleet/Modules.Fleet/Services/FleetService.Reporting.cs": "225aff71831f240f49e8b8a066f1e06b2c949c25ac2efad59243396dde6e3c6f",
+    "src/Modules/Fleet/Modules.Fleet/Services/FleetService.Resources.cs": "c58660a1270bf4cf608707d5ef6cc010e401a4edf9423cac712bbb0d7e35cbd1",
+    "src/Modules/Fleet/Modules.Fleet/Services/FleetService.Trips.cs": "6321d045adb2eb6a3666099815adad72580d8136acc3fb1dfc1ab472d53fce01",
+    "src/Modules/Fleet/Modules.Fleet/Services/FleetService.cs": "d77fb5dfe4cd0941de844629097890853f614080eb0da8013fae494acce91e5c",
+    "src/Modules/Fleet/Modules.Fleet/Services/FleetWriter.cs": "88fe244e720ca9e9524f2629cac5e026c6104b3ee0fae4209d7af4962cd7b561",
+    "src/Modules/Fleet/Modules.Fleet.Contracts/FleetAutomationContracts.cs": "da5e37b5083535fcfe1d391bdd5ae679507ed726038db93f2a4f8365c782be3e",
+    "src/Modules/Fleet/Modules.Fleet.Contracts/FleetContracts.cs": "f3e7c463bd6c4430e3e659dcba9ab659c49cc7ba9893f498495b43829a457168",
+    "src/Modules/Fleet/Modules.Fleet.Contracts/FleetFinanceContracts.cs": "9becda35e396914bd4030bf498ad2cde4739b6b585d2d2e1fd78582907a1d13c",
+    "src/Modules/Fleet/Modules.Fleet.Contracts/FleetPermissions.cs": "4ea35eb788f26a215cf380e7476e3d0b95d056e5ee20ab9321e4e8b71653db0c",
+    "src/Modules/Fleet/Modules.Fleet.Contracts/Modules.Fleet.Contracts.csproj": "049ae592f33cf6b0a8c14a805fb3d03c0a6f955ddeaeb2725cd2b98b4a63a338",
+    "src/Tests/Fleet.Tests/Fleet.Tests.csproj": "2c9e4d5feef33247809050a7b9de37e3ca158a5b767f8f666c0fed0a830d1707",
+    "src/Tests/Fleet.Tests/FleetAuthorizationTests.cs": "13acc8056e596257fce86405db7391f9081a08f4cbc83d60e66b239fabcb3a97",
+    "src/Tests/Fleet.Tests/FleetAutomationTests.cs": "c0f6718a21a136f460579c80f34cd406a799dff217b1225b097f4a19eb8437bf",
+    "src/Tests/Fleet.Tests/FleetDatabaseFixture.cs": "6c30ea1bb06931c959c52e6b2f69605676079844283cf6da42371772485a33be",
+    "src/Tests/Fleet.Tests/FleetFinanceTests.cs": "2d1a2eecdd9cdf51c94c8be8811b143d1f5749bbab67c1865fb387e8f399e220",
+    "src/Tests/Fleet.Tests/FleetLookupTests.cs": "e86dbc2a16a4468382fe6389451577aef60f1ea9e1401ff73456e8f9b59706cb",
+    "src/Tests/Fleet.Tests/FleetMigrationFactory.cs": "d900ae73d973d72697ad6e1f363e826cbcb1ba434ece5dfba3094b32edb9500b",
+    "src/Tests/Fleet.Tests/FleetModelTests.cs": "e8255d360b49d2526cd94eba150040b587048bdd0d4e7e5b743715f741b25399",
+    "src/Tests/Fleet.Tests/FleetPersistenceTests.cs": "c37f80e15659457fddf1787bc9aced982a482d8458a1ecb63dab51dddd20ef57",
+    "src/Tests/Fleet.Tests/FleetRulesTests.cs": "4f6bbae9083130e2e9a0a881ef000b3b16cddbab4c04f6c0241cb66405d605e2"
+  },
+  "liveHttpRegression": {
+    "completedAtUtc": "2026-12-05T11:56:28.541922+00:00",
+    "passed": true,
+    "checks": [
+      "Fresh PostgreSQL migrations and root seed",
+      "API liveness after explicit migration",
+      "Unauthenticated Fleet access rejected",
+      "Real root administrator authentication",
+      "Personal profile persists without mandatory approvals or driver",
+      "Vehicle persisted and retrieved",
+      "Stale vehicle revision rejected",
+      "API conflict is localized in Arabic",
+      "Concurrent overlapping bookings: exactly one accepted",
+      "Trip schedule/start/complete lifecycle persists",
+      "Failed inspection creates a linked work order",
+      "Unsafe vehicle cannot be allocated",
+      "Concurrent stock issues cannot overdraw",
+      "Invalid import preview reports errors without persistence",
+      "Import preview leaves no partial records",
+      "Scoped CSV export contains persisted vehicle",
+      "Action center summarizes actual records",
+      "Report reflects completed journey and recorded distance",
+      "Second tenant provisioned through the real administrative API",
+      "Second tenant migration and seed completed",
+      "Independent tenant administrator authentication",
+      "New tenant cannot list another tenant's vehicles",
+      "Cross-tenant vehicle identifier is inaccessible",
+      "JWT tenant claim takes precedence over a conflicting request header",
+      "Conflicting tenant header cannot disclose a cross-tenant record",
+      "Conflicting tenant header cannot write into the other workspace",
+      "Header-conflict write remains in the authenticated tenant"
+    ],
+    "failure": null,
+    "scope": "Real HTTP API, explicit migrations and disposable PostgreSQL; synthetic records."
+  }
+}

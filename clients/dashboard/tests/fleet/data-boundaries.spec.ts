@@ -5,7 +5,13 @@ import {
   csvCell,
   parseCsv,
   parseVehicleImport,
+  readVehicleCsv,
+  inferVehicleMapping,
+  validVehicleMapping,
+  mapVehicleCsv,
+  restoreVehicleMapping,
 } from "../../src/pages/fleet/csv";
+import { fleetPreferenceKey } from "../../src/pages/fleet/preferences";
 import {
   fromCanonical,
   toCanonical,
@@ -72,6 +78,27 @@ test("CSV exports neutralize spreadsheet formulas without changing ordinary text
   expect(csvCell("  +SUM(1,2)")).toBe('"\'  +SUM(1,2)"');
   expect(csvCell("@user")).toBe('"\'@user"');
   expect(csvCell("CAR-01")).toBe('"CAR-01"');
+});
+test("mapped CSV preserves custom headers and rejects duplicate mappings or ambiguous numbers", () => {
+  const sheet = readVehicleCsv("asset id,plate,brand,series,model year\nA-1,AB-123,Test,Example,2026\n");
+  const mapping = inferVehicleMapping(sheet.headers);
+  expect(validVehicleMapping(sheet.headers, mapping)).toBe(true);
+  expect(mapVehicleCsv(sheet, mapping)[0]).toMatchObject({ code: "A-1", registration: "AB-123", make: "Test", model: "Example", year: 2026 });
+  expect(validVehicleMapping(sheet.headers, { ...mapping, registration: 0 })).toBe(false);
+  expect(() => mapVehicleCsv({ ...sheet, rows: [["A-1", "AB-123", "Test", "Example", "0x7ea"]] }, mapping)).toThrow();
+  expect(restoreVehicleMapping({ headers: sheet.headers, mapping }, sheet.headers)).toEqual(mapping);
+  expect(restoreVehicleMapping({ headers: sheet.headers, mapping }, [...sheet.headers].reverse())).toBeNull();
+  const optional = readVehicleCsv("code,registration,make,model,year,kind,fuelType,technicalStatus,ownership,odometerKm\nC-1,REG-1,Toyota,Hilux,2026,,,,,\n");
+  expect(mapVehicleCsv(optional, inferVehicleMapping(optional.headers))[0]).toMatchObject({
+    kind: "car", fuelType: "petrol", technicalStatus: "ready", ownership: "owned", odometerKm: 0,
+  });
+});
+test("saved Fleet preferences isolate both tenant and authenticated user", () => {
+  const key = fleetPreferenceKey("workspace-a", "user-a", "vehicle-import-columns");
+  expect(key).not.toBe(fleetPreferenceKey("workspace-b", "user-a", "vehicle-import-columns"));
+  expect(key).not.toBe(fleetPreferenceKey("workspace-a", "user-b", "vehicle-import-columns"));
+  expect(fleetPreferenceKey("workspace-a", undefined, "vehicle-import-columns")).toBeNull();
+  expect(fleetPreferenceKey("a:b", "c", "setup")).not.toBe(fleetPreferenceKey("a", "b:c", "setup"));
 });
 test("every Fleet user-facing key is available in Arabic and English with matching variables", () => {
   const read = (locale: string) =>

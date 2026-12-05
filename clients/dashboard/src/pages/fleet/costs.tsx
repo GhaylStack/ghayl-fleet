@@ -1,0 +1,51 @@
+import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { Download } from "lucide-react";
+import { fleetCostSummary, type FleetRecord } from "@/api/fleet";
+import { Button } from "@/components/ui/button";
+import { useFleet } from "./context";
+import { useFleetFormat } from "./hooks";
+import { FleetError, FleetLoading, FleetSection, FleetTable, Metric } from "./ui";
+import { csvCell, downloadFile } from "./csv";
+import { fleetKey } from "./model";
+
+export function FleetCosts({ from, to, vehicleId }: { from: string; to: string; vehicleId?: string }) {
+  const { tenant, settings } = useFleet();
+  const { t } = useTranslation("fleet");
+  const format = useFleetFormat();
+  const query = useQuery({
+    queryKey: ["fleet", tenant, "cost-summary", { from, to, vehicleId }],
+    queryFn: () => fleetCostSummary(from, to, vehicleId),
+  });
+  if (query.isPending) return <FleetLoading />;
+  if (query.isError) return <FleetError error={query.error} retry={() => void query.refetch()} />;
+  const data = query.data;
+  const unit = t(fleetKey(`unit.${settings.distanceUnit}`));
+  const rate = (costPerKm: number | null) => costPerKm === null ? t("costs.noDistance") :
+    format.money(costPerKm * (settings.distanceUnit === "mi" ? 1.609344 : 1), data.currency);
+  const exportCosts = () => {
+    const keys = ["code", "registration", "currency", "distanceKm", "fuelCost", "maintenanceCost", "additionalExpenseCost", "totalCost", "costPerKm"] as const;
+    const lines = [keys.map(key => csvCell(`${t(fleetKey(`field.${key}`), { unit: "km" })}${key === "distanceKm" ? " (km)" : ""}`)).join(","),
+      ...data.vehicles.map(row => keys.map(key => csvCell(key === "currency" ? data.currency : row[key])).join(","))];
+    downloadFile(new Blob(["\uFEFF", lines.join("\r\n")], { type: "text/csv;charset=utf-8" }), `fleet-costs-${from}-${to}.csv`);
+  };
+  const categories = [{ category: "fuel", amount: data.fuelCost }, { category: "maintenance", amount: data.maintenanceCost }, ...data.categories];
+  return <FleetSection title={t("costs.title")}>
+    <p className="mb-4 text-sm leading-relaxed text-[var(--color-muted-foreground)]">{t("costs.description")}</p>
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <Metric title={t("field.totalCost")} value={<span className="text-xl">{format.money(data.totalCost, data.currency)}</span>} />
+      <Metric title={t("field.additionalExpenseCost")} value={<span className="text-xl">{format.money(data.additionalExpenseCost, data.currency)}</span>} />
+      <Metric title={t("field.costPerDistance", { unit })} value={<span className="text-xl">{rate(data.costPerKm)}</span>} />
+    </div>
+    <p className="mt-3 text-xs leading-relaxed text-[var(--color-muted-foreground)]">{t("costs.method")}</p>
+    <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      {categories.map(({ category, amount }) => <div key={category} className="rounded-lg border border-[var(--color-border)] p-3">
+        <div className="flex items-center justify-between gap-3 text-sm"><span>{t(fleetKey(`expenseCategory.${category}`))}</span><bdi className="font-medium">{format.money(amount, data.currency)}</bdi></div>
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--color-muted)]" aria-hidden><div className="h-full rounded-full bg-[var(--color-primary)]" style={{ width: `${data.totalCost > 0 ? Math.min(100, amount / data.totalCost * 100) : 0}%` }} /></div>
+      </div>)}
+    </div>
+    <div className="my-4 flex justify-end"><Button size="sm" variant="outline" disabled={!data.vehicles.length} onClick={exportCosts}><Download className="size-4" />{t("costs.export")}</Button></div>
+    <FleetTable caption={t("costs.vehicleTotals")} rows={data.vehicles.map(row => ({ ...row, id: row.vehicleId, costPerDistance: rate(row.costPerKm) })) as FleetRecord[]}
+      columns={[{ name: "vehicleId", type: "vehicle" }, { name: "additionalExpenseCost", type: "money" }, { name: "totalCost", type: "money" }, { name: "costPerDistance" }]} />
+  </FleetSection>;
+}

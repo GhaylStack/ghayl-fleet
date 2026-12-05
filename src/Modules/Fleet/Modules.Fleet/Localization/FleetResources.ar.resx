@@ -393,4 +393,85 @@
   <data name="FleetField.InspectionResult" xml:space="preserve">
     <value>نتيجة الفحص</value>
   </data>
+  <data name="Fleet.AutomationIntervalRequired" xml:space="preserve">
+    <value>حدّد فترة تكرار موجبة واحدة على الأقل.</value>
+  </data>
+  <data name="Fleet.AutomationDaysRange" xml:space="preserve">
+    <value>يجب أن تكون فترة التكرار بين يوم واحد و٣٦٬٥٠٠ يوم.</value>
+  </data>
+  <data name="Fleet.AutomationThresholdMismatch" xml:space="preserve">
+    <value>يتطلب كل حد استحقاق أولي تحديد فترة التكرار المطابقة له.</value>
+  </data>
+  <data name="Fleet.AutomationVehicleLocked" xml:space="preserve">
+    <value>أنشئ قاعدة صيانة جديدة لاستخدام مركبة أخرى.</value>
+  </data>
+  <data name="Fleet.AutomationHoursRequired" xml:space="preserve">
+    <value>سجّل ساعات التشغيل عند إكمال هذه الصيانة المتكررة.</value>
+  </data>
+  <data name="Fleet.AutomationRetiredVehicle" xml:space="preserve">
+    <value>لا يمكن إضافة قاعدة صيانة جديدة إلى مركبة مستبعدة من الخدمة.</value>
+  </data>
+  <data name="Fleet.ExpenseCurrencyMismatch" xml:space="preserve">
+    <value>يجب أن تطابق عملة المصروف عملة مساحة العمل.</value>
+  </data>
+  <data name="Fleet.ExpenseDateInvalid" xml:space="preserve">
+    <value>يجب أن يكون تاريخ المصروف صحيحًا وغير لاحق لليوم في المنطقة الزمنية لمساحة العمل.</value>
+  </data>
+  <data name="Fleet.WarrantyScopeMismatch" xml:space="preserve">
+    <value>يجب أن تنتمي المركبة والقطعة المشمولتان بالضمان إلى النطاق التنظيمي نفسه.</value>
+  </data>
+  <data name="Fleet.WarrantyTargetRequired" xml:space="preserve">
+    <value>اختر المركبة أو القطعة المطلوبة بحسب نطاق الضمان.</value>
+  </data>
+  <data name="Fleet.WarrantyDatesInvalid" xml:space="preserve">
+    <value>يجب أن تكون تواريخ الضمان صحيحة وألا يسبق تاريخ الانتهاء تاريخ البداية.</value>
+  </data>
+  <data name="Fleet.WarrantyLimitRequired" xml:space="preserve">
+    <value>حدّد تاريخ انتهاء أو حدًا لقراءة العداد للضمان.</value>
+  </data>
+  <data name="Fleet.WarrantyVehicleRequired" xml:space="preserve">
+    <value>يتطلب الضمان المرتبط بالعداد تحديد المركبة المرتبطة به.</value>
+  </data>
+  <data name="Fleet.ExpenseLedgerCurrencyMismatch" xml:space="preserve">
+    <value>تختلف عملات المصروفات المسجلة عن عملة مساحة العمل. راجع السجل قبل استخراج التقرير.</value>
+  </data>
+  <data name="Fleet.ExpenseFilterDatesInvalid" xml:space="preserve">
+    <value>تتطلب تصفية المصروفات تواريخ صحيحة، وأن يكون تاريخ النهاية مساويًا للبداية أو لاحقًا لها.</value>
+  </data>
+  <data name="FleetField.MaintenanceRuleName" xml:space="preserve">
+    <value>اسم قاعدة الصيانة</value>
+  </data>
+  <data name="FleetField.DistanceInterval" xml:space="preserve">
+    <value>فاصل المسافة</value>
+  </data>
+  <data name="FleetField.EngineHoursInterval" xml:space="preserve">
+    <value>فاصل ساعات التشغيل</value>
+  </data>
+  <data name="FleetField.MaintenanceRuleStatus" xml:space="preserve">
+    <value>حالة قاعدة الصيانة</value>
+  </data>
+  <data name="FleetField.ExpenseAmount" xml:space="preserve">
+    <value>مبلغ المصروف</value>
+  </data>
+  <data name="FleetField.ExpenseCategory" xml:space="preserve">
+    <value>فئة المصروف</value>
+  </data>
+  <data name="FleetField.WarrantyScope" xml:space="preserve">
+    <value>نطاق الضمان</value>
+  </data>
+  <data name="FleetField.WarrantyStatus" xml:space="preserve">
+    <value>حالة الضمان</value>
+  </data>
+  <data name="FleetField.WarrantyOdometerLimit" xml:space="preserve">
+    <value>حد عداد الضمان</value>
+  </data>
+  <data name="FleetField.WarrantyWarningDistance" xml:space="preserve">
+    <value>مسافة التنبيه للضمان</value>
+  </data>
+  <data name="FleetField.WarrantyProvider" xml:space="preserve">
+    <value>جهة الضمان</value>
+  </data>
+  <data name="FleetField.WarrantyTitle" xml:space="preserve">
+    <value>عنوان الضمان</value>
+  </data>
 </root>

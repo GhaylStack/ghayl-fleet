@@ -9,6 +9,9 @@ import {
   CalendarClock,
   KeyRound,
   History,
+  Repeat2,
+  Receipt,
+  ShieldCheck,
   type LucideIcon,
 } from "lucide-react";
 import type { FleetRecord, FleetSettings, Resource } from "@/api/fleet";
@@ -41,6 +44,7 @@ export type FieldSpec = {
     | "vehicle"
     | "driver"
     | "organization"
+    | "part"
     | "work-order";
   required?: boolean;
   options?: readonly string[];
@@ -49,6 +53,7 @@ export type FieldSpec = {
   max?: number;
   advanced?: boolean;
   hint?: FleetKey;
+  readOnly?: boolean;
 };
 export type ColumnSpec = {
   name: string;
@@ -63,6 +68,7 @@ export type ColumnSpec = {
     | "volume"
     | "boolean"
     | "enum";
+  reasons?: boolean;
   secondary?: string;
 };
 export type ResourceSpec = {
@@ -99,6 +105,45 @@ const kinds = [
 const energy = ["petrol", "diesel", "electric", "hybrid", "other"];
 const vehicleStates = ["ready", "out-of-service", "maintenance", "retired"];
 export const resourceSpecs: Record<Resource, ResourceSpec> = {
+  "maintenance-rules": {
+    icon: Repeat2, permission: "Maintain", editable: true,
+    statuses: ["enabled", "paused", "due"],
+    columns: [c("name"), c("vehicleId", "vehicle"), c("enabled", "boolean"),
+      c("nextDueDate", "date"), c("nextDueOdometerKm", "distance"), c("nextDueEngineHours"),
+      { ...c("dueReasons"), reasons: true }, c("activeWorkOrderReference")],
+    fields: [vehicle, f("name", "text", { required: true }),
+      f("intervalDays", "number", { min: 1 }), f("intervalKm", "number", { min: 0.001 }),
+      f("intervalEngineHours", "number", { min: 0.001 }),
+      f("priority", "select", { options: ["low", "normal", "high", "critical"], default: "normal" }),
+      f("enabled", "checkbox", { default: true }),
+      f("blocksOperation", "checkbox", { default: false, hint: "maintenance.blockHint" }),
+      f("nextDueDate", "date", { advanced: true }),
+      f("nextDueOdometerKm", "number", { min: 0, advanced: true }),
+      f("nextDueEngineHours", "number", { min: 0, advanced: true })],
+  },
+  expenses: {
+    icon: Receipt, permission: "Manage", editable: true,
+    columns: [c("category", "enum", "reference"), c("vehicleId", "vehicle"),
+      c("incurredOn", "date"), c("amount", "money"), c("vendor")],
+    fields: [vehicle, f("category", "select", { required: true, default: "other",
+      options: ["insurance", "registration", "tolls", "parking", "lease", "acquisition", "other"] }),
+      f("incurredOn", "date", { required: true }), f("amount", "number", { required: true, min: 0.001, hint: "expenses.amountHint" }),
+      f("currency", "text", { required: true, readOnly: true }), f("vendor"), f("reference"), note],
+  },
+  warranties: {
+    icon: ShieldCheck, permission: "Maintain", editable: true,
+    statuses: ["scheduled", "active", "expiring", "expired"],
+    columns: [c("title", "text", "provider"), c("scope", "enum", "partName"), c("vehicleId", "vehicle"),
+      c("status", "status"), c("expiresOn", "date"), c("remainingKm", "distance"),
+      { ...c("warnings"), reasons: true }],
+    fields: [f("scope", "select", { required: true, options: ["vehicle", "part"], default: "vehicle" }),
+      vehicle, f("partId", "part"), f("title", "text", { required: true }),
+      f("provider", "text", { required: true }), f("startsOn", "date", { required: true }),
+      f("expiresOn", "date"), f("odometerLimitKm", "number", { min: 0 }),
+      f("warningKm", "number", { min: 0, default: 1000, advanced: true }),
+      f("policyReference", "text", { advanced: true }),
+      f("coverageNotes", "textarea", { advanced: true })],
+  },
   vehicles: {
     icon: CarFront,
     permission: "Manage",
@@ -353,7 +398,9 @@ export function initialValues(
         record?.[field.name] ??
         (field.name === "vehicleId" ? vehicleId : undefined) ??
         field.default ??
-        (field.name === "filledOnUtc" ? new Date().toISOString() : "");
+        (field.name === "filledOnUtc" ? new Date().toISOString() :
+          ["incurredOn", "startsOn"].includes(field.name) ? toLocalInput(new Date().toISOString(), settings.timeZone).slice(0, 10) :
+            field.name === "currency" ? settings.currency : "");
       let value: string | number | boolean | null =
         typeof raw === "string" ||
         typeof raw === "number" ||

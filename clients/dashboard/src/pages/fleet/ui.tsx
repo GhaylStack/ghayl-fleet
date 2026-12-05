@@ -149,11 +149,11 @@ export function StatusBadge({ value }: { value: unknown }) {
     text,
   )
     ? "success"
-    : ["fail", "critical", "out-of-service", "cancelled", "retired"].includes(
+    : ["fail", "critical", "out-of-service", "cancelled", "retired", "expired"].includes(
           text,
         )
       ? "danger"
-      : ["pending-approval", "maintenance", "high", "open"].includes(text)
+      : ["pending-approval", "maintenance", "high", "open", "expiring", "due"].includes(text)
         ? "warning"
         : "info";
   return (
@@ -194,6 +194,8 @@ export function FieldValue({
 }) {
   const { t } = useTranslation("fleet");
   const format = useFleetFormat();
+  if (column.reasons && Array.isArray(value))
+    return value.length ? <span className="text-xs">{value.map(item => t(fleetKey(`reason.${String(item)}`))).join(" · ")}</span> : <>{t("common.none")}</>;
   if (value === null || value === undefined || value === "")
     return (
       <span className="text-[var(--color-muted-foreground)]">
@@ -415,6 +417,11 @@ function LookupField({
             label: `${order.reference} · ${order.title}`,
           }));
       }
+      if (field.type === "part") {
+        const data = await fleetList("parts", { page: 1, pageSize: 50, search: deferred,
+          permission: `Permissions.Fleet.${permission}` });
+        return data.items.map(part => ({ value: part.id, label: `${part.sku} · ${part.name}` }));
+      }
       if (field.type === "driver") {
         const data = await fleetList("drivers", {
           status: "active",
@@ -486,6 +493,7 @@ function LookupField({
             type="button"
             variant="ghost"
             size="icon-sm"
+            disabled={disabled}
             aria-label={t("common.clear")}
             onClick={() => {
               onChange("");
@@ -603,12 +611,12 @@ export function FleetFields({
               required={field.required}
               hint={field.hint ? t(field.hint) : undefined}
             >
-              {["vehicle", "driver", "organization", "work-order"].includes(
+              {["vehicle", "driver", "organization", "work-order", "part"].includes(
                 field.type ?? "",
               ) ? (
                 <LookupField
                   permission={scopePermission}
-                  disabled={disabled}
+                  disabled={disabled || field.readOnly}
                   id={id}
                   field={field}
                   value={String(value)}
@@ -619,7 +627,7 @@ export function FleetFields({
                   id={id}
                   className="fleet-input"
                   required={field.required}
-                  disabled={disabled}
+                  disabled={disabled || field.readOnly}
                   value={String(value)}
                   onChange={(e) => onChange(field.name, e.target.value)}
                 >
@@ -639,6 +647,7 @@ export function FleetFields({
                   className="fleet-input h-auto"
                   maxLength={4000}
                   disabled={disabled}
+                  readOnly={field.readOnly}
                   value={String(value)}
                   onChange={(e) => onChange(field.name, e.target.value)}
                 />
@@ -651,13 +660,14 @@ export function FleetFields({
                   max={field.max}
                   step={
                     field.type === "number"
-                      ? ["year", "seats", "dueSoonDays"].includes(field.name)
+                      ? ["year", "seats", "dueSoonDays", "intervalDays"].includes(field.name)
                         ? "1"
                         : "any"
                       : undefined
                   }
                   maxLength={field.type === "number" ? undefined : 500}
                   disabled={disabled}
+                  readOnly={field.readOnly}
                   value={String(value)}
                   onChange={(e) => onChange(field.name, e.target.value)}
                 />
@@ -717,13 +727,15 @@ export function Metric({
 export function SavingButton({
   pending,
   label,
+  disabled = false,
 }: {
   pending: boolean;
   label?: FleetKey;
+  disabled?: boolean;
 }) {
   const { t } = useTranslation("fleet");
   return (
-    <Button type="submit" disabled={pending}>
+    <Button type="submit" disabled={pending || disabled}>
       {pending && <LoaderCircle className="size-4 animate-spin" />}
       {t(pending ? "common.saving" : (label ?? "common.save"))}
     </Button>

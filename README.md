@@ -18,10 +18,11 @@ The screenshot shows the actual React interface with labelled synthetic API fixt
 | --- | --- |
 | Vehicles and people | Vehicle records, ownership, temporary assignments, drivers, expiry dates and authenticated QR shortcuts |
 | Journeys | Configurable approval, scheduling, departure, completion and cancellation with conflict and readiness checks |
-| Maintenance | Inspections, linked defect follow-up, work orders, and service thresholds by date, distance or engine hours |
-| Running costs | Liquid-fuel records, parts and stock movements, and reports based on recorded costs and completed journeys |
-| Daily operations | Attention queue, contextual actions, CSV validation before atomic import, and scoped exports |
-| Workspace | Personal/team/organization settings, Arabic/English, RTL/LTR, light/dark and responsive layouts |
+| Maintenance | Inspections, linked defects, work orders, and recurring preventive rules by date, distance or engine hours; background scans create one active order per rule and completion advances its next cycle |
+| Warranties | Vehicle and component coverage with date/odometer limits, expiry warnings and revision-checked updates |
+| Recorded costs | Liquid fuel, completed maintenance and seven expense categories, with vehicle totals and cost per recorded kilometre; parts and stock movements remain linked to their work orders |
+| Daily operations | Attention queue, contextual actions, CSV column mapping and preview before atomic import, reusable mappings in this browser, and scoped exports |
+| Workspace | Guided personal/team/organization setup, Arabic/English, RTL/LTR, light/dark and responsive layouts |
 
 The server enforces tenant boundaries, operation permissions, organizational scope, record revisions and concurrent booking/stock safeguards. The application reuses GhaylStack's identity and platform foundations. [Scope and limits](KNOWN-LIMITATIONS.md) distinguish these workflows from optional AI, telematics, native mobile and EV charging integrations.
 

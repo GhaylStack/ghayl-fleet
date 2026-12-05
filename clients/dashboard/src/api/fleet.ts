@@ -224,6 +224,46 @@ export type FleetResources = {
   "service-plans": ServicePlan;
   assignments: Assignment;
   activity: Activity;
+  "maintenance-rules": MaintenanceRule;
+  expenses: FleetExpense;
+  warranties: FleetWarranty;
+};
+export type MaintenanceRule = {
+  id: string; vehicleId: string; unitId: string | null; name: string; enabled: boolean;
+  intervalDays: number | null; intervalKm: number | null; intervalEngineHours: number | null;
+  nextDueDate: string | null; nextDueOdometerKm: number | null; nextDueEngineHours: number | null;
+  priority: string; blocksOperation: boolean; activeWorkOrderId: string | null;
+  activeWorkOrderReference: string | null; lastCompletedOnUtc: string | null;
+  lastCompletedOdometerKm: number | null; lastCompletedEngineHours: number | null;
+  generatedCount: number; dueReasons: string[]; revision: number;
+};
+export type MaintenanceRun = {
+  evaluatedCount: number; createdCount: number; skippedActiveCount: number;
+  skippedRetiredCount: number; workOrderIds: string[];
+};
+export type FleetExpense = {
+  id: string; vehicleId: string; unitId: string | null; category: string;
+  incurredOn: string; amount: number; currency: string; vendor: string | null;
+  reference: string | null; notes: string | null; revision: number; createdOnUtc: string;
+};
+export type FleetWarranty = {
+  id: string; scope: string; provider: string; title: string; startsOn: string;
+  expiresOn: string | null; odometerLimitKm: number | null; vehicleId: string | null;
+  partId: string | null; unitId: string | null; policyReference: string | null;
+  coverageNotes: string | null; warningKm: number; revision: number; createdOnUtc: string;
+  status: string; remainingDays: number | null; remainingKm: number | null;
+  currentOdometerKm: number | null; warnings: string[]; partSku: string | null; partName: string | null;
+};
+export type VehicleTotalCost = {
+  vehicleId: string; code: string; registration: string; unitId: string | null;
+  completedTrips: number; distanceKm: number; fuelCost: number; maintenanceCost: number;
+  additionalExpenseCost: number; totalCost: number; costPerKm: number | null;
+};
+export type FleetCostSummary = {
+  from: string; to: string; currency: string; completedTrips: number; distanceKm: number;
+  fuelCost: number; maintenanceCost: number; additionalExpenseCost: number;
+  totalCost: number; costPerKm: number | null;
+  categories: { category: string; amount: number }[]; vehicles: VehicleTotalCost[];
 };
 export type Resource = keyof FleetResources;
 export type FleetRecord = { id: string; revision?: number } & Record<
@@ -238,6 +278,13 @@ export type FleetListParams = {
   status?: string;
   technicalStatus?: string;
   permission?: string;
+  category?: string;
+  partId?: string;
+  unitId?: string;
+  scope?: string;
+  from?: string;
+  to?: string;
+  activeWorkOrderId?: string;
 };
 const base = "/api/v1/fleet";
 export function fleetList<K extends Resource>(
@@ -274,3 +321,11 @@ export const fleetExport = () =>
   apiFetch<Blob>(`${base}/exports/vehicles.csv`, { responseType: "blob" });
 export const fleetImport = (vehicles: object[], validateOnly: boolean) =>
   fleetWrite<FleetImportResult>("vehicles/import", { vehicles, validateOnly });
+export const fleetRunMaintenance = (vehicleId?: string) =>
+  fleetWrite<MaintenanceRun>("maintenance-rules/run-due", { vehicleId: vehicleId ?? null });
+export async function fleetRuleForWorkOrder(vehicleId: string, workOrderId: string) {
+  const result = await fleetList("maintenance-rules", { vehicleId, activeWorkOrderId: workOrderId, pageSize: 1, permission: "Permissions.Fleet.Maintain" });
+  return result.items.find(rule => rule.activeWorkOrderId === workOrderId) ?? null;
+}
+export const fleetCostSummary = (from: string, to: string, vehicleId?: string) =>
+  apiFetch<FleetCostSummary>(`${base}/cost-summary?${new URLSearchParams({ from, to, ...(vehicleId ? { vehicleId } : {}) })}`);

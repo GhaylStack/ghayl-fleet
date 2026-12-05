@@ -6,6 +6,8 @@ Use the workspace identifier and account supplied by your administrator to sign 
 
 Choose Personal, Team or Organization. Confirm currency, time zone and units before importing data. Personal use may omit driver assignment and approvals; shared teams can require them. Organizational units are optional for simple workspaces. Tenant isolation always remains active.
 
+The guided setup extension is being validated alongside this release. Its design saves operational settings through the normal Fleet settings API; its progress/checkpoint is local to this browser and the signed-in tenant/user. It does not provision a tenant or grant permissions. Until its acceptance is recorded, the direct Settings path above remains the documented starting point.
+
 ابدأ من الإعدادات وحدد نمط الاستخدام والعملة والمنطقة الزمنية ووحدة المسافة. أضف مركبة واحدة وجرّب دورة تشغيلها كاملة قبل استيراد بقية البيانات. لا تحتاج إدارة مركبتك الشخصية إلى هيكل إداري كامل.
 
 ## Vehicles and people
@@ -13,6 +15,10 @@ Choose Personal, Team or Organization. Confirm currency, time zone and units bef
 Use a unique internal code and registration for every vehicle. Ownership, current assignment, technical readiness and booking availability describe different facts. Keep registration, insurance and driver-license dates current.
 
 Review CSV rows before import. Fix errors before submitting. The server validates the entire batch before saving. CSV export follows the user's scope and escapes spreadsheet formula prefixes.
+
+The reusable column-mapping extension is also under acceptance. It uses UTF-8 CSV, at most 1 MB and 500 rows, with canonical km/engine-hour values and `YYYY-MM-DD` dates. It preserves the existing preview, server validation and explicit import confirmation. Saved mappings contain column names and field assignments only, stored in this browser for the current tenant/user; they do not save CSV rows or synchronize between devices. Choosing an organizational owner applies it to the imported batch; leaving it empty creates workspace-shared records under the normal permission rules.
+
+راجع المعاينة وأخطاء الصفوف قبل الاستيراد. قوالب ربط الأعمدة الجاري قبولها لهذه النسخة تحفظ أسماء الأعمدة وربطها في المتصفح لحسابك ومساحة عملك، ولا تحفظ الصفوف أو تنقل القالب تلقائيًا إلى جهاز آخر. يبقى التحقق النهائي والحفظ في الخادم.
 
 A QR code opens the authenticated vehicle record. It is a shortcut, not a public access token. Grant access through roles; never put credentials in a QR code.
 
@@ -30,14 +36,55 @@ Record pass, fail and not-applicable checks honestly. Follow actionable defects 
 
 Set service thresholds by date, odometer or engine hours. Record completion and review overdue items before allocation.
 
+For repeated work, create a recurring maintenance rule with a day, kilometre or engine-hour interval. You may set its first due bound explicitly; otherwise it starts from today's local date/current readings plus the interval. Any reached bound makes an enabled rule due. The background job is scheduled every five minutes when the job service is running; an operator with Maintain permission can also run due rules manually.
+
+One due rule has one active generated work order. Complete the actual work, enter the current odometer and engine hours when required, and perform the existing safety confirmation. Completion calculates the next cycle from those actual completion values. Pausing a rule prevents future generation without cancelling active work. Cancelling a generated order leaves the rule enabled unless you also pause it; a later due run can create a replacement.
+
+لصيانة متكررة، حدد فترة بالأيام أو الكيلومترات أو ساعات المحرك. تنشئ القاعدة المستحقة أمر عمل فعليًا واحدًا، ثم يبدأ حساب الدورة التالية من تاريخ الإنجاز والقراءات المسجلة. إيقاف القاعدة مؤقتًا يمنع الإنشاء القادم؛ إلغاء أمر العمل وحده لا يوقف القاعدة. لا تغلق أمرًا لم يُنفَّذ ولا تعتبر إنشاءه إثباتًا لإصلاح المركبة.
+
 ## Fuel, parts and cost
 
 Read the unit labels. Persistence uses kilometres and litres, with configured presentation conversion. Enter actual quantities and costs; sensor and fuel-card feeds are not connected automatically.
 
 Use receipts, issues, returns and justified adjustments to retain stock history. Link issues to work orders where applicable. Concurrent updates must not produce negative inventory. Reports reflect recorded costs in the selected period and workspace currency.
 
+Record other vehicle expenses in the additional ledger:
+
+| Category | الفئة |
+| --- | --- |
+| Insurance | التأمين |
+| Registration | التسجيل والرسوم المرتبطة به |
+| Tolls | رسوم الطرق |
+| Parking | مواقف المركبات |
+| Lease | الإيجار |
+| Acquisition | الشراء |
+| Other | مصروف آخر |
+
+Enter the actual incurred date, final positive amount, vendor/reference and useful notes. Currency must match workspace settings; future dates and values beyond three decimal places are rejected. Fuel belongs in fuel entries, and a work order's completion cost includes its parts. Do not enter either total again as an additional expense. Owner-level Manage permission is required to create or correct expenses; a temporary vehicle assignment does not grant that authority.
+
+The cost summary combines recorded fuel, completed work-order actual totals and these additional expenses for the selected period/vehicle/unit. Open estimates and stock movements are excluded from the sum. Cost per kilometre uses recorded completed-trip distance and is unavailable when that distance is zero. Acquisition costs are not depreciated, and the report does not calculate tax, convert currencies or claim a complete ownership cost.
+
+أدخل المصروف الفعلي وتاريخه ومرجعه مرة واحدة. تكلفة إكمال أمر الصيانة هي الإجمالي الذي أدخلته بما فيه القطع؛ لا تضف حركة المخزون أو الوقود مرة أخرى إلى سجل المصروفات. تكلفة الكيلومتر مبنية على المسافة المسجلة للمهام المكتملة، وتظهر غير متاحة عند غياب المسافة. اختر العملة قبل تسجيل البيانات المالية؛ وجودها يمنع تغيير العملة دون معالجة صريحة للبيانات.
+
+## Warranties · الضمانات
+
+Record a vehicle or part warranty with its provider, title, policy reference and actual policy notes. At least one expiry date or odometer limit is required. A part warranty may also identify a vehicle for mileage comparison; a mileage limit always requires that vehicle, and both resources must share organizational scope.
+
+| Status | Meaning / المعنى |
+| --- | --- |
+| Scheduled / مجدول | The start date has not arrived and no recorded bound is exhausted / لم يبدأ تاريخ الضمان ولم يُستنفد حد مسجل |
+| Active / سارٍ وفق الحدود المسجلة | Started and within the recorded date/km bounds / بدأ وما زال ضمن الحدود المسجلة |
+| Expiring / يقترب من الحد | Within the configured date/km warning window / اقترب من حد التاريخ أو العداد |
+| Expired / تجاوز الحد | Expiry day has passed or the recorded odometer reached the limit / انتهى يوم الصلاحية أو بلغ العداد الحد |
+
+Expiry is inclusive through the workspace-local expiry date. Date warnings use the workspace's reminder days; distance warnings use the record's warning distance, initially 1,000 km. Readings updated by normal vehicle operations recalculate the status. Remaining days/km may be negative after a limit is exceeded.
+
+تحقق من وثيقة المزود قبل طلب الإصلاح تحت الضمان. الحالة والتنبيه يصفان التاريخ وقراءة العداد المسجلين؛ لا يؤكدان تغطية عطل أو موافقة المزود تلقائيًا. ملاحظات التغطية نص أدخله المستخدم وليست قرارًا آليًا.
+
+Check the provider's actual terms before requesting a covered repair. Status and warnings describe the recorded bounds; they do not confirm a claim, diagnose a failure or obtain provider approval.
+
 ## Access and corrections
 
 An administrator grants Fleet permissions and organizational scope. If a record is absent, check the active workspace and your scope before recreating it. On a revision conflict, reload the record, review the intervening change and reapply the intended edit.
 
-Do not put real records in demo tenants or share account credentials. Report suspected unauthorized access privately as described in SECURITY.md.
+Do not put real records in demo tenants or share account credentials. Report suspected unauthorized access privately as described in [SECURITY.md](../SECURITY.md). [Feature status](marketing/feature-status.md) and [Delivery status](DELIVERY-STATUS.md) distinguish current implementation from completed acceptance evidence.

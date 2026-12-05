@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Plus, Trash2 } from "lucide-react";
 import {
   fleetWrite,
+  fleetRuleForWorkOrder,
   type FleetRecord,
   type InspectionItem,
   type Resource,
@@ -19,7 +20,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { fleetKey, formBody, initialValues, resourceSpecs } from "./model";
+import { fleetKey, formBody, initialValues, resourceSpecs, toLocalInput } from "./model";
 import type { FleetAction } from "./actions";
 import { FleetError, FleetFields, SavingButton } from "./ui";
 import { useFleetError } from "./hooks";
@@ -41,10 +42,18 @@ export function ResourceEditor({
   const { t } = useTranslation("fleet");
   const client = useQueryClient();
   const describe = useFleetError();
-  const fields = resourceSpecs[resource].fields;
+  const baseFields = resourceSpecs[resource].fields;
   const [values, setValues] = useState(() =>
-    initialValues(fields, settings, record, vehicleId),
+    initialValues(baseFields, settings, record, vehicleId),
   );
+  const fields = baseFields
+    .filter(field => resource !== "warranties" || field.name !== "partId" || values.scope === "part")
+    .filter(field => resource !== "maintenance-rules" ||
+      !({ nextDueDate: "intervalDays", nextDueOdometerKm: "intervalKm", nextDueEngineHours: "intervalEngineHours" } as Record<string, string>)[field.name] ||
+      Number(values[({ nextDueDate: "intervalDays", nextDueOdometerKm: "intervalKm", nextDueEngineHours: "intervalEngineHours" } as Record<string, string>)[field.name]]) > 0)
+    .map(field => resource === "warranties" && ["vehicleId", "partId"].includes(field.name)
+      ? { ...field, required: field.name === "partId" ? values.scope === "part" : values.scope === "vehicle" }
+      : resource === "maintenance-rules" && record && field.name === "vehicleId" ? { ...field, readOnly: true } : field);
   const [checks, setChecks] = useState<CheckRow[]>(() =>
     ["tyres", "brakes", "lights", "fluids", "safety", "body"].map((key) => ({
       key,
@@ -72,6 +81,23 @@ export function ResourceEditor({
     setValidation("");
     try {
       const body = formBody(fields, values, settings);
+      if (resource === "warranties") {
+        if (body.scope === "vehicle") body.partId = null;
+        if ((!body.expiresOn && body.odometerLimitKm == null) ||
+          (body.odometerLimitKm != null && !body.vehicleId)) {
+          setValidation(t("warranties.boundsRequired")); return;
+        }
+        if (body.expiresOn && String(body.expiresOn) < String(body.startsOn)) {
+          setValidation(t("warranties.dateOrder")); return;
+        }
+      }
+      if (resource === "maintenance-rules" &&
+        ![body.intervalDays, body.intervalKm, body.intervalEngineHours].some(value => Number(value) > 0)) {
+        setValidation(t("maintenance.intervalRequired")); return;
+      }
+      if (resource === "expenses" && String(body.incurredOn) > toLocalInput(new Date().toISOString(), settings.timeZone).slice(0, 10)) {
+        setValidation(t("expenses.futureDate")); return;
+      }
       if (record) {
         body.revision = record.revision;
         const original = initialValues(fields, settings, record);
@@ -159,6 +185,8 @@ export function ResourceEditor({
         </DialogHeader>
         <form onSubmit={submit}>
           <div className="fleet-form-body space-y-5">
+            {resource === "maintenance-rules" && <p className="text-sm leading-relaxed text-[var(--color-muted-foreground)]">{t("maintenance.thresholdHint")}</p>}
+            {resource === "warranties" && <p className="text-sm leading-relaxed text-[var(--color-muted-foreground)]">{t("warranties.boundsHint")}</p>}
             <FleetFields
               scopePermission={resourceSpecs[resource].permission}
               fields={fields.filter((field) => !field.advanced)}
@@ -315,9 +343,16 @@ export function ActionDialog({
   const { settings, tenant } = useFleet();
   const { t } = useTranslation("fleet");
   const client = useQueryClient();
+  const checksRule = resource === "work-orders" && action.action === "complete";
+  const linkedRule = useQuery({
+    queryKey: ["fleet", tenant, "work-order-rule", "Permissions.Fleet.Maintain", record.id],
+    queryFn: () => fleetRuleForWorkOrder(String(record.vehicleId), record.id),
+    enabled: checksRule,
+  });
   const fields = action.fields.map((field) =>
     field.name === "driverId"
       ? { ...field, required: settings.requireDriverAssignment }
+      : field.name === "engineHours" ? { ...field, required: Boolean(linkedRule.data?.intervalEngineHours) }
       : field.name === "quantity"
         ? { ...field }
         : field,
@@ -341,6 +376,7 @@ export function ActionDialog({
   });
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
+    if (checksRule && (linkedRule.isPending || linkedRule.isError)) return;
     setValidation("");
     try {
       const body = formBody(fields, values, settings);
@@ -391,6 +427,8 @@ export function ActionDialog({
         </DialogHeader>
         <form onSubmit={submit}>
           <div className="fleet-form-body space-y-4">
+            {checksRule && linkedRule.isError && <FleetError error={linkedRule.error} retry={() => void linkedRule.refetch()} />}
+            {linkedRule.data?.intervalEngineHours && <p className="text-sm text-[var(--color-muted-foreground)]">{t("maintenance.hoursRequired", { name: linkedRule.data.name })}</p>}
             <FleetFields
               scopePermission={action.permission}
               fields={fields.filter(
@@ -416,7 +454,7 @@ export function ActionDialog({
             >
               {t("common.cancel")}
             </Button>
-            <SavingButton pending={mutation.isPending} label="action.confirm" />
+            <SavingButton pending={mutation.isPending} disabled={checksRule && (linkedRule.isPending || linkedRule.isError)} label="action.confirm" />
           </DialogFooter>
         </form>
       </DialogContent>

@@ -58,12 +58,14 @@ docker compose logs --tail 80 migrator
 1. افتح **Admin**، واستخدم المستأجر `root` والبريد `admin@root.com`. افتح ملف `deploy/docker/.env` في محرر محلي للحصول على قيمة `SEED_ADMIN_PASSWORD`، ثم غيّر كلمة المرور بعد الدخول. لا ترسل ملف الإعدادات لأحد.
 2. من إدارة المؤسسات/المستأجرين، أنشئ مساحة عمل بمعرّف مثل `my-fleet`، وبريد وكلمة مرور مستقلين لمسؤولها. انتظر اكتمال تجهيزها بنجاح.
 3. افتح **Dashboard**، وأدخل معرّف مساحة العمل وحساب مسؤولها. حساب `root` المركزي مخصص لـAdmin ولا يُسمح له بالدخول إلى Dashboard.
-4. من إعدادات Fleet، اختر الاستخدام الشخصي أو الفريق أو المؤسسة، ثم راجع العملة والمنطقة الزمنية والوحدات وقواعد اعتماد المهام وتعيين السائق. ابدأ بإضافة مركبة؛ مساحة العمل الجديدة لا تحتوي سجلات Fleet تجريبية.
+4. افتح **الإعداد الموجّه** في Fleet، واختر الاستخدام الشخصي أو الفريق أو المؤسسة، ثم احفظ العملة والمنطقة الزمنية والوحدات وقواعد اعتماد المهام وتعيين السائق. أضف مركبتك الأولى أو استورد ملف CSV بعد ربط أعمدته ومعاينة الأخطاء؛ مساحة العمل الجديدة لا تحتوي سجلات Fleet تجريبية.
 
 1. Open **Admin** with tenant `root` and email `admin@root.com`. Read `SEED_ADMIN_PASSWORD` from `deploy/docker/.env` in your local editor, then change the password after signing in. Keep the configuration private.
 2. In tenant management, create a workspace with an identifier such as `my-fleet` and an independent workspace administrator email/password. Wait for provisioning to complete successfully.
 3. Open **Dashboard** and sign in using that workspace identifier and its administrator. The platform `root` SuperAdmin belongs in Admin and is deliberately rejected by Dashboard.
-4. In Fleet settings, choose Personal, Team or Organization, then review currency, time zone, units, trip approvals and driver requirements. Add your first vehicle; new workspaces contain no Fleet demo records.
+4. Open **guided setup** in Fleet, choose Personal, Team or Organization, then save currency, time zone, units, trip approvals and driver requirements. Add your first vehicle, or map and preview a vehicle CSV before importing it; new workspaces contain no Fleet demo records.
+
+بعد إضافة المركبات، يمكنك إعداد قواعد الصيانة المتكررة وتسجيل المصروفات والضمانات. يشرح [دليل المشغّل](OPERATOR-GUIDE.md) هذه العمليات. تعمل الجدولة الدورية كل خمس دقائق عندما يبقى التطبيق وخدمة المهام قيد التشغيل. / After adding vehicles, configure recurring maintenance and record expenses and warranties as described in the [operator guide](OPERATOR-GUIDE.md). The recurring scan runs every five minutes while the application and its job service remain running.
 
 رسائل التأكيد واستعادة كلمة المرور تصل إلى صندوق Mailpit المحلي، ولا تُرسل إلى البريد الخارجي في هذا الوضع. / Confirmation and password-reset messages go to the local Mailpit inbox; this mode does not deliver external email.
 

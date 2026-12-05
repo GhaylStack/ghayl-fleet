@@ -1,0 +1,64 @@
+{
+  "scope": "Local static product-site review in packed Chromium; two pages, Arabic/English,360/1440px. No production deployment claim.",
+  "passed": true,
+  "cases": [
+    {
+      "file": "index.html",
+      "language": "ar",
+      "width": 360,
+      "direction": "rtl",
+      "noHorizontalOverflow": true
+    },
+    {
+      "file": "index.html",
+      "language": "ar",
+      "width": 1440,
+      "direction": "rtl",
+      "noHorizontalOverflow": true
+    },
+    {
+      "file": "index.html",
+      "language": "en",
+      "width": 360,
+      "direction": "ltr",
+      "noHorizontalOverflow": true
+    },
+    {
+      "file": "index.html",
+      "language": "en",
+      "width": 1440,
+      "direction": "ltr",
+      "noHorizontalOverflow": true
+    },
+    {
+      "file": "docs.html",
+      "language": "ar",
+      "width": 360,
+      "direction": "rtl",
+      "noHorizontalOverflow": true
+    },
+    {
+      "file": "docs.html",
+      "language": "ar",
+      "width": 1440,
+      "direction": "rtl",
+      "noHorizontalOverflow": true
+    },
+    {
+      "file": "docs.html",
+      "language": "en",
+      "width": 360,
+      "direction": "ltr",
+      "noHorizontalOverflow": true
+    },
+    {
+      "file": "docs.html",
+      "language": "en",
+      "width": 1440,
+      "direction": "ltr",
+      "noHorizontalOverflow": true
+    }
+  ],
+  "browserErrors": [],
+  "completedAtUtc": "2026-12-05T11:58:53.768Z"
+}

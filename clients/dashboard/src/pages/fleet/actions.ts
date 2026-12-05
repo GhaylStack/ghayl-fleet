@@ -23,6 +23,10 @@ export function recordActions(
   row: FleetRecord,
 ): FleetAction[] {
   const actions: FleetAction[] = [];
+  if (resource === "maintenance-rules")
+    actions.push({ action: row.enabled ? "pause" : "resume",
+      key: row.enabled ? "action.pause" : "action.resume", permission: "Maintain", fields: [],
+      hint: row.enabled ? "maintenance.pauseHint" : "maintenance.resumeHint" });
   if (resource === "trips") {
     if (row.status === "pending-approval")
       actions.push({
@@ -82,6 +86,7 @@ export function recordActions(
         fields: [
           { name: "actualCost", type: "number", min: 0, required: true },
           odometer,
+          { name: "engineHours", type: "number", min: 0, hint: "maintenance.completionHoursHint" },
           { name: "safetyCheckPassed", type: "checkbox", default: false },
           { name: "notes", type: "textarea" },
         ],

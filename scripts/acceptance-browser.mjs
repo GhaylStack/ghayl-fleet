@@ -67,18 +67,26 @@ const check = (condition, label) => {
   checks.push({ stage, label });
   console.log('PASS ' + label);
 };
-const step = async label => {
-  stage = label;
-  console.log('STEP ' + label);
-  // A browser executes forms much faster than a human. Respect the production
-  // IP rate limiter rather than disabling it for acceptance or retrying 429s.
+const pace = async () => {
+  // Production limits are 200 requests/user/minute and 300 requests/IP/minute.
+  // Reserve headroom for a full page bootstrap, invalidation refetches, polling,
+  // and other installation services. Count requests when they start, including
+  // hub/SSE requests, so a burst cannot hide behind pending responses.
   let reported = false;
-  while (requestTimes.filter(time => Date.now() - time < 60_500).length >= 160) {
+  while (requestTimes.filter(time => Date.now() - time < 61_000).length >= 120) {
     if (!reported) console.log('PACING requests within the production rate budget');
     reported = true;
     await new Promise(resolve => setTimeout(resolve, 1000));
   }
 };
+const step = async label => {
+  stage = label;
+  console.log('STEP ' + label);
+  await pace();
+};
+// Use this only for navigation without a response listener already registered.
+// readRoute and the few navigation assertions pace before creating their listener.
+const go = async (page, href) => { await pace(); await page.goto(href); };
 const pathOf = value => new URL(value).pathname.replace(/\/$/, '');
 const apiPath = value => '/api/v1/' + value.replace(/^\//, '').replace(/\/$/, '');
 const responseFor = (page, method, path, predicate = () => true) => page.waitForResponse(response =>
@@ -111,10 +119,12 @@ async function result(pending, label, expected = 200) {
 function observe(page, surface) {
   page.setDefaultTimeout(25_000);
   page.on('pageerror', error => browserErrors.push({ surface, detail: redact(error.message) }));
+  page.on('request', request => {
+    if (new URL(request.url()).origin === apiOrigin) requestTimes.push(Date.now());
+  });
   page.on('response', response => {
     const parsed = new URL(response.url());
     if (parsed.origin !== apiOrigin || !parsed.pathname.startsWith('/api/v1/')) return;
-    requestTimes.push(Date.now());
     const request = response.request(), headers = request.headers();
     calls.push({ surface, method: request.method(), path: pathOf(response.url()), status: response.status(),
       tenant: headers.tenant ?? null, app: headers['x-fsh-app'] ?? null,
@@ -145,11 +155,13 @@ const fill = async (scope, values) => {
   for (const [key, value] of Object.entries(values)) await scope.locator('#fleet-' + key).fill(String(value));
 };
 async function lookup(page, field, option) {
+  await pace();
   const dialog = dlg(page);
   await dialog.locator('#fleet-' + field).click();
   await dialog.locator('#fleet-' + field + '-options').getByRole('button', { name: option, exact: true }).click();
 }
 async function save(page, path, label, method = 'POST', expected = 200) {
+  await pace();
   const pending = responseFor(page, method, path);
   await dlg(page).getByRole('button', { name: 'Save', exact: true }).click();
   const data = await result(pending, label, expected);
@@ -157,9 +169,11 @@ async function save(page, path, label, method = 'POST', expected = 200) {
   return data;
 }
 async function act(page, resource, record, action, label, button, configure) {
+  await pace();
   const row = page.getByRole('row').filter({ hasText: record.reference || record.title || record.name || record.purpose });
   await row.getByRole('button', { name: button, exact: true }).click();
   if (configure) await configure(dlg(page));
+  await pace();
   const pending = responseFor(page, 'POST', `fleet/${resource}/${record.id}/${action}`);
   await dlg(page).getByRole('button', { name: 'Confirm action', exact: true }).click();
   const data = await result(pending, label);
@@ -168,17 +182,19 @@ async function act(page, resource, record, action, label, button, configure) {
 }
 async function readRoute(page, route, path, label) {
   activePage = page;
+  await pace();
   const pending = responseFor(page, 'GET', path);
   await page.goto(dashboard + route);
   return result(pending, label);
 }
 async function login(page, base, selectedTenant, email, secret, label, expected = 200) {
   activePage = page;
-  await page.goto(base + '/login?culture=en-US');
+  await go(page, base + '/login?culture=en-US');
   await page.getByRole('heading', { name: 'Welcome back', exact: true }).waitFor();
   await page.getByLabel('Tenant', { exact: true }).fill(selectedTenant);
   await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByLabel('Password', { exact: true }).fill(secret);
+  await pace();
   const pending = responseFor(page, 'POST', 'identity/token/issue');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   return result(pending, label, expected);
@@ -207,13 +223,14 @@ try {
   await step('Admin UI root sign-in and first tenant provisioning');
   await login(adminPage, admin, 'root', 'admin@root.com', rootPassword, 'Root administrator signs into the actual Admin UI');
   await adminPage.waitForURL(value => !value.pathname.startsWith('/login'));
-  await adminPage.goto(admin + '/tenants?culture=en-US');
+  await go(adminPage, admin + '/tenants?culture=en-US');
   await adminPage.getByRole('button', { name: 'New tenant', exact: true }).click();
   await dlg(adminPage).locator('#ct-name').fill('Installed UI acceptance');
   await dlg(adminPage).getByRole('button', { name: 'Edit', exact: true }).click();
   await dlg(adminPage).locator('#ct-id').fill(tenant);
   await dlg(adminPage).locator('#ct-adminEmail').fill(tenantEmail);
   await dlg(adminPage).locator('#ct-adminPassword').fill(tenantPassword);
+  await pace();
   const tenantCreated = responseFor(adminPage, 'POST', 'tenants');
   await dlg(adminPage).getByRole('button', { name: 'Create tenant', exact: true }).click();
   const createdTenant = await result(tenantCreated, 'Tenant and independent administrator requested through Admin UI', 201);
@@ -237,15 +254,22 @@ try {
   await page.getByRole('heading', { name: 'Your fleet, at a glance', exact: true }).waitFor();
   check(true, 'Actual server permissions open the operational Fleet overview');
 
-  await step('Workspace settings and persistence');
-  await page.goto(dashboard + '/fleet/settings?culture=en-US');
+  await step('Guided first workspace setup and persisted preferences');
+  await page.getByRole('link', { name: 'Start guided setup', exact: true }).click();
   await fill(page, { workspaceName: 'Installed acceptance · synthetic data', currency: 'OMR', timeZone: 'Asia/Muscat' });
-  await page.locator('input[name="fleet-mode"][value="organization"]').check();
+  await page.locator('input[name="fleet-setup-mode"][value="organization"]').check();
   await page.locator('#fleet-requireTripApproval').check();
   await page.locator('#fleet-requireDriverAssignment').check();
+  await pace();
   const settingsSave = responseFor(page, 'PUT', 'fleet/settings');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await result(settingsSave, 'Workspace preferences saved from the actual settings form');
+  await page.getByRole('button', { name: 'Save and continue', exact: true }).click();
+  await result(settingsSave, 'Guided setup persists workspace preferences through the actual settings API');
+  await page.getByRole('heading', { name: 'Add the vehicles you manage', exact: true }).waitFor();
+  await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeDisabled();
+  check(true, 'First workspace setup requires an actual vehicle before the ready step');
+  await page.getByRole('link', { name: 'Continue later', exact: true }).click();
+  await go(page, dashboard + '/fleet/settings?culture=en-US');
+  await pace();
   await page.reload();
   await expect(page.locator('#fleet-workspaceName')).toHaveValue('Installed acceptance · synthetic data');
   await expect(page.locator('input[name="fleet-mode"][value="organization"]')).toBeChecked();
@@ -253,14 +277,14 @@ try {
     'Tenant choice and saved workspace preferences survive a full reload');
 
   await step('Organizational units through the actual Dashboard');
-  await page.goto(dashboard + '/organizations/types?culture=en-US');
+  await go(page, dashboard + '/organizations/types?culture=en-US');
   await page.getByRole('button', { name: 'Add unit type', exact: true }).click();
   await dlg(page).locator('#org-name').fill('Acceptance depot');
   await dlg(page).locator('#org-ar').fill('مستودع اختبار');
   const unitType = idOf(await save(page, 'organizations/types', 'Organizational unit type created through UI'));
   check(Boolean(unitType), 'Unit type has a persisted identifier');
   async function createUnit(name, code, arabicName) {
-    await page.goto(dashboard + '/organizations?culture=en-US');
+    await go(page, dashboard + '/organizations?culture=en-US');
     await page.getByRole('button', { name: 'Add unit', exact: true }).click();
     await dlg(page).locator('#org-name').fill(name);
     await dlg(page).locator('#org-ar').fill(arabicName);
@@ -274,9 +298,10 @@ try {
   recordIds.unitA = unitA; recordIds.unitB = unitB;
 
   await step('Custom read-only role, registered member and Fleet scope grant');
-  await page.goto(dashboard + '/identity/roles?culture=en-US');
+  await go(page, dashboard + '/identity/roles?culture=en-US');
   await page.getByRole('button', { name: 'New role', exact: true }).click();
   await dlg(page).locator('#role-name').fill('Acceptance Fleet Viewer');
+  await pace();
   const roleCreate = responseFor(page, 'POST', 'identity/roles');
   await dlg(page).getByRole('button', { name: 'Create role', exact: true }).click();
   const role = await result(roleCreate, 'Custom Fleet reader role created through UI');
@@ -285,31 +310,35 @@ try {
   await expect(page.getByRole('checkbox')).toHaveCount(1);
   await page.locator('label').filter({ has: page.getByRole('checkbox') }).click();
   await expect(page.getByRole('checkbox')).toBeChecked();
+  await pace();
   const roleRead = responseFor(page, 'GET', `identity/${role.id}/permissions`);
   const permissionSave = responseFor(page, 'PUT', `identity/${role.id}/permissions`);
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await result(permissionSave, 'Custom role saves only Fleet.View through the permission editor');
   const persistedRole = await result(roleRead, 'Custom role permissions read back from the server');
   check(persistedRole.permissions.length === 1 && persistedRole.permissions[0] === 'Permissions.Fleet.View', 'Read-only role has no Fleet mutation or global settings permission');
-  await page.goto(dashboard + '/identity/users?culture=en-US');
+  await go(page, dashboard + '/identity/users?culture=en-US');
   await page.getByRole('button', { name: 'Register user', exact: true }).first().click();
   for (const [id, value] of Object.entries({ 'reg-first': 'Acceptance', 'reg-last': 'Viewer', 'reg-username': 'acceptance-viewer', 'reg-email': viewerEmail, 'reg-pwd': viewerPassword, 'reg-pwd2': viewerPassword }))
     await dlg(page).locator('#' + id).fill(value);
+  await pace();
   const userCreate = responseFor(page, 'POST', 'identity/register');
   await dlg(page).getByRole('button', { name: 'Register user', exact: true }).click();
   const member = await result(userCreate, 'Read-only acceptance member registered through the actual UI', 201);
   assert(member.userId, 'Registered member identifier');
   recordIds.viewer = member.userId;
   await dlg(page).waitFor({ state: 'detached' });
-  await page.goto(dashboard + `/identity/users/${member.userId}?culture=en-US`);
+  await go(page, dashboard + `/identity/users/${member.userId}?culture=en-US`);
+  await pace();
   const confirmed = responseFor(page, 'POST', `identity/users/${member.userId}/confirm-email`);
   await page.getByRole('button', { name: 'Confirm email', exact: true }).click();
   await result(confirmed, 'Administrator confirms the test member email through UI', 204);
   await page.getByRole('switch', { name: 'Toggle Acceptance Fleet Viewer', exact: true }).check();
+  await pace();
   const roleAssignment = responseFor(page, 'POST', `identity/users/${member.userId}/roles`);
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await result(roleAssignment, 'Custom read-only role assigned to the member through UI');
-  await page.goto(dashboard + `/organizations/units/${unitA}/grants?culture=en-US`);
+  await go(page, dashboard + `/organizations/units/${unitA}/grants?culture=en-US`);
   await page.getByRole('button', { name: 'Grant scope', exact: true }).click();
   await page.getByPlaceholder('Find an existing user', { exact: true }).fill(viewerEmail);
   await page.getByRole('option').filter({ hasText: viewerEmail }).click();
@@ -318,6 +347,7 @@ try {
   // The organization form uses the browser timezone (UTC in this context),
   // unlike Fleet forms which explicitly display the configured workspace zone.
   await page.locator('#org-from').fill(new Date(Date.now() - 300000).toISOString().slice(0, 16));
+  await pace();
   const granted = responseFor(page, 'POST', `organizations/units/${unitA}/grants`);
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await result(granted, 'Fleet.View scope granted for depot A using the real organization UI');
@@ -326,7 +356,7 @@ try {
   await step('Vehicle and driver registration');
   const futureDate = dateInput(new Date(Date.now() + 366 * 86400000));
   async function createVehicle(code, registration, unitName) {
-    await page.goto(dashboard + '/fleet/vehicles?culture=en-US');
+    await go(page, dashboard + '/fleet/vehicles?culture=en-US');
     await page.getByRole('button', { name: 'Add vehicle', exact: true }).first().click();
     await fill(dlg(page), { code, registration, make: 'Test', model: 'Acceptance', year: new Date().getUTCFullYear(), odometerKm: 1000 });
     await dlg(page).locator('summary').click();
@@ -339,12 +369,25 @@ try {
   const outsideVehicle = await createVehicle('UI-002', 'TEST-UI-002', 'Acceptance depot B');
   recordIds.vehicle = vehicle.id; recordIds.outsideVehicle = outsideVehicle.id;
   vehicle = await readRoute(page, `/fleet/vehicles/${vehicle.id}?culture=en-US`, `fleet/vehicles/${vehicle.id}`, 'Vehicle detail fetched after navigation');
+  await pace();
   const vehicleReload = responseFor(page, 'GET', `fleet/vehicles/${vehicle.id}`);
   await page.reload();
   const persistedVehicle = await result(vehicleReload, 'Vehicle survives a full page reload');
   check(persistedVehicle.code === 'UI-001' && persistedVehicle.odometerKm === 1000 && persistedVehicle.unitId === unitA,
     'Persisted vehicle fields and owning unit match the submitted form');
-  await page.goto(dashboard + '/fleet/drivers?culture=en-US');
+  await go(page, dashboard + '/fleet/setup?culture=en-US');
+  await page.getByRole('heading', { name: 'Add the vehicles you manage', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByRole('heading', { name: 'Your workspace is ready to use', exact: true }).waitFor();
+  await capture(page, 'dashboard-guided-setup-en');
+  await page.getByRole('button', { name: 'Open Fleet overview', exact: true }).click();
+  const setupPreference = await page.evaluate(() => Object.entries(localStorage)
+    .filter(([key]) => key.startsWith('fleet.preference.v1:') && key.endsWith(':setup'))
+    .map(([key, value]) => ({ key, progress: JSON.parse(value) })));
+  check(setupPreference.length === 1 && setupPreference[0].key.startsWith(`fleet.preference.v1:${encodeURIComponent(tenant)}:`) &&
+    setupPreference[0].progress.complete && setupPreference[0].progress.saved,
+    'Guided setup resumes from browser-local account/workspace progress and completes using persisted vehicles');
+  await go(page, dashboard + '/fleet/drivers?culture=en-US');
   await page.getByRole('button', { name: 'Add driver', exact: true }).first().click();
   await fill(dlg(page), { name: 'Acceptance Driver', licenseNumber: 'TEST-LIC-001', licenseCategories: 'B', licenseExpiry: futureDate });
   await dlg(page).locator('summary').click();
@@ -354,7 +397,7 @@ try {
 
   await step('Trip approval, schedule, start and completion');
   async function createTrip(title, start, end) {
-    await page.goto(dashboard + '/fleet/trips?culture=en-US');
+    await go(page, dashboard + '/fleet/trips?culture=en-US');
     await page.getByRole('button', { name: 'Request a trip', exact: true }).first().click();
     await fill(dlg(page), { title, origin: 'Test depot A', destination: 'Test workshop', startUtc: timeInput(start), endUtc: timeInput(end) });
     await dlg(page).locator('summary').click();
@@ -376,7 +419,7 @@ try {
   recordIds.trip = trip.id;
 
   await step('Fuel quick action and persisted history');
-  await page.goto(dashboard + `/fleet/vehicles/${vehicle.id}?culture=en-US`);
+  await go(page, dashboard + `/fleet/vehicles/${vehicle.id}?culture=en-US`);
   await page.getByRole('button', { name: 'Log fuel', exact: true }).click();
   await fill(dlg(page), { odometerKm: 1025, litres: 10.5, totalCost: '2.100', station: 'Acceptance station' });
   const fuel = await save(page, 'fleet/fuel-entries', 'Vehicle quick action persists a liquid-fuel entry');
@@ -385,7 +428,7 @@ try {
   await page.getByText('OMR 2.100', { exact: true }).waitFor();
 
   await step('Failed inspection and operational safety block');
-  await page.goto(dashboard + `/fleet/vehicles/${vehicle.id}?culture=en-US`);
+  await go(page, dashboard + `/fleet/vehicles/${vehicle.id}?culture=en-US`);
   await page.getByRole('button', { name: 'Record inspection', exact: true }).click();
   await fill(dlg(page), { odometerKm: 1025 });
   const inspectionResults = dlg(page).locator('fieldset select');
@@ -403,6 +446,7 @@ try {
   await page.getByRole('row').filter({ hasText: blockedTrip.reference }).getByRole('button', { name: 'Schedule', exact: true }).click();
   await selectResources();
   allowError('dashboard', 'POST', `fleet/trips/${blockedTrip.id}/schedule`, 409);
+  await pace();
   const blockedSchedule = responseFor(page, 'POST', `fleet/trips/${blockedTrip.id}/schedule`);
   await dlg(page).getByRole('button', { name: 'Confirm action', exact: true }).click();
   await result(blockedSchedule, 'Real server rejects scheduling a vehicle with an unresolved safety defect', 409);
@@ -417,7 +461,7 @@ try {
   recordIds.inspection = inspection.id; recordIds.workOrder = order.id;
 
   await step('Inventory receipt, work-order issue and return');
-  await page.goto(dashboard + '/fleet/parts?culture=en-US');
+  await go(page, dashboard + '/fleet/parts?culture=en-US');
   await page.getByRole('button', { name: 'Add part', exact: true }).first().click();
   await fill(dlg(page), { sku: 'UI-BRAKE-001', name: 'Acceptance brake part', reorderPoint: 2, unitCost: 2, location: 'Test shelf A' });
   await dlg(page).locator('summary').click();
@@ -437,6 +481,7 @@ try {
   await movement('issue', 2, 3);
   await movement('return', 1, 4);
   recordIds.part = part.id;
+  await pace();
   const movementRead = responseFor(page, 'GET', `fleet/parts/${part.id}/movements`);
   await page.getByRole('row').filter({ hasText: part.name }).getByRole('button', { name: 'Movement history', exact: true }).click();
   const movements = await result(movementRead, 'Persisted stock movement history is available from the part row');
@@ -446,7 +491,7 @@ try {
   await page.keyboard.press('Escape');
 
   await step('Repair completion, safety clearance and reminder');
-  await page.goto(dashboard + '/fleet/work-orders?culture=en-US');
+  await go(page, dashboard + '/fleet/work-orders?culture=en-US');
   order = await act(page, 'work-orders', order, 'complete', 'Work order completed with explicit safety verification and recorded total cost', 'Complete', async dialog => {
     await fill(dialog, { actualCost: '12.500', odometerKm: 1025, notes: 'Synthetic defect repaired; total includes issued parts.' });
     await dialog.locator('#fleet-safetyCheckPassed').check();
@@ -454,19 +499,19 @@ try {
   check(order.status === 'completed' && order.actualCost === 12.5, 'Completed repair preserves the operator-entered total cost');
   const repaired = await readRoute(page, `/fleet/vehicles/${vehicle.id}?culture=en-US`, `fleet/vehicles/${vehicle.id}`, 'Vehicle reloaded after maintenance completion');
   check(repaired.technicalStatus === 'ready', 'Completed linked repair clears the operational safety block');
-  await page.goto(dashboard + '/fleet/service-plans?culture=en-US');
+  await go(page, dashboard + '/fleet/service-plans?culture=en-US');
   await page.getByRole('button', { name: 'Add reminder', exact: true }).first().click();
   await lookup(page, 'vehicleId', 'UI-001 · TEST-UI-001 · Test Acceptance');
   await fill(dlg(page), { name: 'Acceptance service due', dueOdometerKm: 1025 });
   let reminder = await save(page, 'fleet/service-plans', 'Preventive service reminder recorded at the reached meter');
   const dueSummary = await readRoute(page, '/?culture=en-US', 'fleet/summary', 'Overview reads the service-due aggregate');
   check(dueSummary.overdueServices === 1, 'Reached maintenance threshold appears as one service due');
-  await page.goto(dashboard + '/fleet/service-plans?culture=en-US');
+  await go(page, dashboard + '/fleet/service-plans?culture=en-US');
   reminder = await act(page, 'service-plans', reminder, 'complete', 'Service reminder marked serviced through UI', 'Mark serviced');
   check(reminder.completed, 'Service completion persists');
 
   await step('Temporary vehicle assignment and recorded return');
-  await page.goto(dashboard + '/fleet/assignments?culture=en-US');
+  await go(page, dashboard + '/fleet/assignments?culture=en-US');
   await page.getByRole('button', { name: 'Assign vehicle', exact: true }).first().click();
   await lookup(page, 'vehicleId', 'UI-001 · TEST-UI-001 · Test Acceptance');
   await lookup(page, 'beneficiaryUnitId', 'Acceptance depot B');
@@ -481,13 +526,15 @@ try {
   async function previewCsv(name, csv) {
     await page.getByRole('button', { name: 'Import vehicles', exact: true }).click();
     await dlg(page).locator('#fleet-import-file').setInputFiles({ name, mimeType: 'text/csv', buffer: Buffer.from(csv, 'utf8') });
+    await pace();
     const pending = responseFor(page, 'POST', 'fleet/vehicles/import', response => JSON.parse(response.request().postData()).validateOnly === true);
     await dlg(page).getByRole('button', { name: 'Validate rows', exact: true }).click();
     return result(pending, name + ' validated by the real import endpoint');
   }
-  await page.goto(dashboard + '/fleet/vehicles?culture=en-US');
+  await go(page, dashboard + '/fleet/vehicles?culture=en-US');
   const validPreview = await previewCsv('valid-vehicles.csv', `code,registration,make,model,year\nUI-IMPORT,TEST-IMPORT,Test,Imported,${year}\n`);
   check(validPreview.valid && !validPreview.imported && validPreview.count === 1, 'Valid CSV preview confirms no writes before explicit import');
+  await pace();
   const importedResponse = responseFor(page, 'POST', 'fleet/vehicles/import', response => JSON.parse(response.request().postData()).validateOnly === false);
   await dlg(page).getByRole('button', { name: 'Import 1 vehicles', exact: true }).click();
   const imported = await result(importedResponse, 'Valid CSV imported only after explicit UI confirmation');
@@ -526,19 +573,166 @@ try {
     'Scoped report includes the granted unit and workspace-shared records while excluding depot B');
   await capture(viewerPage, 'dashboard-scoped-report-en');
   allowError('viewer', 'GET', `fleet/vehicles/${outsideVehicle.id}`, 404);
+  await pace();
   const forbiddenRead = responseFor(viewerPage, 'GET', `fleet/vehicles/${outsideVehicle.id}`);
   await viewerPage.goto(dashboard + `/fleet/vehicles/${outsideVehicle.id}?culture=en-US`);
   await result(forbiddenRead, 'Direct vehicle URL outside the granted unit is rejected by the real server', 404);
   await viewerPage.getByRole('alert').waitFor();
   check(!(await viewerPage.locator('body').innerText()).includes('TEST-UI-002'), 'Out-of-scope vehicle detail does not disclose its registration');
+  await step('Custom CSV mapping, explicit import and reusable browser-local mapping');
+  activePage = page;
+  await go(page, dashboard + '/fleet/vehicles?culture=en-US');
+  await page.getByRole('button', { name: 'Import vehicles', exact: true }).click();
+  const customHeaders = 'Asset reference,Plate reference,Builder,Product line,Build year';
+  await dlg(page).locator('#fleet-import-file').setInputFiles({ name: 'custom-columns.csv', mimeType: 'text/csv',
+    buffer: Buffer.from(`${customHeaders}\nUI-MAPPED,TEST-MAPPED,Test,Mapped,${year}\n`, 'utf8') });
+  for (const [field, index] of Object.entries({ code: 0, registration: 1, make: 2, model: 3, year: 4 }))
+    await dlg(page).locator('#fleet-map-' + field).selectOption(String(index));
+  await dlg(page).locator('#fleet-remember-mapping').check();
+  await pace();
+  const mappedPreviewResponse = responseFor(page, 'POST', 'fleet/vehicles/import', response => JSON.parse(response.request().postData()).validateOnly === true);
+  await dlg(page).getByRole('button', { name: 'Validate rows', exact: true }).click();
+  const mappedPreview = await result(mappedPreviewResponse, 'Custom column mapping validated through the real import API');
+  check(mappedPreview.valid && !mappedPreview.imported, 'Mapped preview still requires an explicit import');
+  await page.getByText('Column mapping saved in this browser.', { exact: true }).waitFor();
+  const mappingPreference = await page.evaluate(() => Object.entries(localStorage)
+    .filter(([key]) => key.startsWith('fleet.preference.v1:') && key.endsWith(':vehicle-import-columns'))
+    .map(([key, value]) => ({ key, value })));
+  check(mappingPreference.length === 1 && mappingPreference[0].key.startsWith(`fleet.preference.v1:${encodeURIComponent(tenant)}:`) &&
+    mappingPreference[0].key.replace(/:vehicle-import-columns$/, '') === setupPreference[0].key.replace(/:setup$/, '') && !mappingPreference[0].value.includes('UI-MAPPED') &&
+    !mappingPreference[0].value.includes('TEST-MAPPED'), 'Reusable mapping stores column names and indices without CSV row data');
+  await pace();
+  const mappedImportResponse = responseFor(page, 'POST', 'fleet/vehicles/import', response => JSON.parse(response.request().postData()).validateOnly === false);
+  await dlg(page).getByRole('button', { name: 'Import 1 vehicles', exact: true }).click();
+  const mappedImport = await result(mappedImportResponse, 'Custom mapped vehicle imported through explicit UI confirmation');
+  check(mappedImport.imported && mappedImport.count === 1, 'Mapped import persists exactly one vehicle');
+  await dlg(page).waitFor({ state: 'detached' });
+  await page.getByRole('button', { name: 'Import vehicles', exact: true }).click();
+  await dlg(page).locator('#fleet-import-file').setInputFiles({ name: 'reused-columns.csv', mimeType: 'text/csv',
+    buffer: Buffer.from(`${customHeaders}\nUI-NOT-IMPORTED,TEST-NOT-IMPORTED,Test,PreviewOnly,${year}\n`, 'utf8') });
+  await page.getByText('Your saved mapping was applied.', { exact: true }).waitFor();
+  await expect(dlg(page).locator('#fleet-map-registration')).toHaveValue('1');
+  check(true, 'A later file with the same columns reuses the account/workspace mapping');
+  await dlg(page).getByRole('button', { name: 'Cancel', exact: true }).click();
+  const mappedVehicles = await readRoute(page, '/fleet/vehicles?culture=en-US', 'fleet/vehicles', 'Mapped vehicle list reloaded from persistence');
+  check(mappedVehicles.totalCount === 4 && mappedVehicles.items.some(item => item.code === 'UI-MAPPED') &&
+    !mappedVehicles.items.some(item => item.code === 'UI-NOT-IMPORTED'), 'Reusing a saved mapping does not import unconfirmed rows');
+  recordIds.mappedVehicle = mappedVehicles.items.find(item => item.code === 'UI-MAPPED').id;
+
+  await step('Recurring maintenance creation, idempotent due checks and paused-rule completion');
+  await go(page, dashboard + `/fleet/maintenance-rules?culture=en-US&add=1&vehicleId=${vehicle.id}`);
+  await fill(dlg(page), { name: 'Acceptance recurring engine service', intervalEngineHours: 10 });
+  await dlg(page).locator('summary').click();
+  await fill(dlg(page), { nextDueEngineHours: 0 });
+  let rule = await save(page, 'fleet/maintenance-rules', 'Recurring engine-hour rule persisted through UI');
+  check(rule.enabled && rule.intervalEngineHours === 10 && rule.nextDueEngineHours === 0 && rule.dueReasons.includes('engine-hours'),
+    'Recurring rule preserves the explicit first threshold and actual due reason');
+  recordIds.maintenanceRule = rule.id;
+  async function runDue(label) {
+    await pace();
+    const pending = responseFor(page, 'POST', 'fleet/maintenance-rules/run-due');
+    await page.getByRole('button', { name: 'Run due checks', exact: true }).click();
+    return result(pending, label);
+  }
+  await runDue('Operator runs due maintenance checks through UI');
+  let rules = await readRoute(page, `/fleet/maintenance-rules?culture=en-US&vehicleId=${vehicle.id}`, 'fleet/maintenance-rules', 'Recurring rule reloaded after due evaluation');
+  rule = rules.items.find(item => item.id === rule.id);
+  check(Boolean(rule.activeWorkOrderId) && rule.generatedCount === 1, 'Due rule has exactly one persistent generated work order');
+  const repeated = await runDue('Repeated due check completed through UI');
+  check(repeated.createdCount === 0 && repeated.skippedActiveCount === 1, 'A repeated check does not duplicate an open maintenance order');
+  rule = await act(page, 'maintenance-rules', rule, 'pause', 'Recurring rule paused through UI', 'Pause rule');
+  check(!rule.enabled && Boolean(rule.activeWorkOrderId), 'Pause preserves the existing generated work order');
+  const recurringOrders = await readRoute(page, `/fleet/work-orders?culture=en-US&vehicleId=${vehicle.id}`, 'fleet/work-orders', 'Generated maintenance order loaded through actual API');
+  let recurringOrder = recurringOrders.items.find(item => item.id === rule.activeWorkOrderId);
+  check(Boolean(recurringOrder), 'The generated work order is accessible in the vehicle maintenance history');
+  await pace();
+  const ruleLookup = responseFor(page, 'GET', 'fleet/maintenance-rules', response => {
+    const query = new URL(response.url()).searchParams;
+    return query.get('activeWorkOrderId') === recurringOrder.id && query.get('permission') === 'Permissions.Fleet.Maintain';
+  });
+  await page.getByRole('row').filter({ hasText: recurringOrder.reference }).getByRole('button', { name: 'Complete', exact: true }).click();
+  const linkedRules = await result(ruleLookup, 'Work-order completion resolves its paused rule using the Maintain scope');
+  check(linkedRules.items.length === 1 && !linkedRules.items[0].enabled, 'Paused linked rule remains visible to the completion workflow');
+  await expect(dlg(page).locator('#fleet-engineHours')).toHaveValue('');
+  await expect(dlg(page).locator('#fleet-engineHours')).toHaveAttribute('required', '');
+  check(true, 'Actual engine-hours reading is required and is never inferred by the UI');
+  await fill(dlg(page), { actualCost: '5.000', odometerKm: 1025, engineHours: 10, notes: 'Synthetic recurring service completed at the actual reading.' });
+  await pace();
+  const recurringCompleted = responseFor(page, 'POST', `fleet/work-orders/${recurringOrder.id}/complete`);
+  await dlg(page).getByRole('button', { name: 'Confirm action', exact: true }).click();
+  recurringOrder = await result(recurringCompleted, 'Recurring work order completed with explicit engine hours and cost');
+  await dlg(page).waitFor({ state: 'detached' });
+  check(recurringOrder.status === 'completed' && recurringOrder.actualCost === 5, 'Recurring completion persists its actual cost');
+  rules = await readRoute(page, `/fleet/maintenance-rules?culture=en-US&vehicleId=${vehicle.id}`, 'fleet/maintenance-rules', 'Next maintenance threshold fetched after completion');
+  rule = rules.items.find(item => item.id === rule.id);
+  check(rule.nextDueEngineHours === 20 && rule.lastCompletedEngineHours === 10 && !rule.activeWorkOrderId && rule.dueReasons.length === 0,
+    'Next service threshold advances from the actual completed reading');
+  rule = await act(page, 'maintenance-rules', rule, 'resume', 'Recurring maintenance rule resumed through UI', 'Resume rule');
+  check(rule.enabled, 'Resumed rule is enabled for the real recurring scheduler');
+  await capture(page, 'dashboard-recurring-maintenance-en');
+
+  await step('Vehicle expense and vehicle/part warranties');
+  await go(page, dashboard + `/fleet/expenses?culture=en-US&add=1&vehicleId=${vehicle.id}`);
+  await dlg(page).locator('#fleet-category').selectOption('parking');
+  await fill(dlg(page), { incurredOn: timeInput(new Date()).slice(0, 10), amount: '3.250', vendor: 'Acceptance parking', reference: 'UI-EXPENSE-1' });
+  await expect(dlg(page).locator('#fleet-currency')).toHaveValue('OMR');
+  const expense = await save(page, 'fleet/expenses', 'Final actual vehicle expense persisted through UI');
+  check(expense.amount === 3.25 && expense.category === 'parking' && expense.vehicleId === vehicle.id && expense.currency === 'OMR',
+    'Expense retains the actual amount, category, vehicle and workspace currency');
+  recordIds.expense = expense.id;
+  await go(page, dashboard + `/fleet/warranties?culture=en-US&add=1&vehicleId=${vehicle.id}`);
+  await fill(dlg(page), { title: 'Acceptance vehicle warranty', provider: 'Acceptance provider', startsOn: timeInput(new Date()).slice(0, 10),
+    expiresOn: futureDate, odometerLimitKm: 1050 });
+  await dlg(page).locator('summary').click();
+  await fill(dlg(page), { warningKm: 100, policyReference: 'UI-WARRANTY-1' });
+  const warranty = await save(page, 'fleet/warranties', 'Vehicle warranty persisted with date and odometer bounds');
+  check(warranty.status === 'expiring' && warranty.remainingKm === 25 && warranty.warnings.includes('odometer-near-limit'),
+    'Warranty proximity is calculated from the actual persisted vehicle odometer');
+  recordIds.warranty = warranty.id;
+  await page.getByRole('button', { name: 'Add warranty', exact: true }).first().click();
+  await dlg(page).locator('#fleet-scope').selectOption('part');
+  await lookup(page, 'partId', 'UI-BRAKE-001 · Acceptance brake part');
+  await fill(dlg(page), { title: 'Acceptance part warranty', provider: 'Acceptance parts provider',
+    startsOn: timeInput(new Date()).slice(0, 10), expiresOn: futureDate });
+  const partWarranty = await save(page, 'fleet/warranties', 'Part warranty persisted through a Maintain-scoped inventory lookup');
+  check(partWarranty.partId === part.id && partWarranty.partSku === 'UI-BRAKE-001' && partWarranty.partName === 'Acceptance brake part',
+    'Part warranty returns readable part identity from the permission-checked server record');
+  recordIds.partWarranty = partWarranty.id;
+  await capture(page, 'dashboard-warranties-en');
+
+  await step('Actual operating cost reconciliation and competitive feature scope');
+  await pace();
+  const costRead = responseFor(page, 'GET', 'fleet/cost-summary');
+  await page.goto(dashboard + '/fleet/reports?culture=en-US');
+  const costs = await result(costRead, 'Operating cost summary loaded from actual persisted expenses and work');
+  check(costs.fuelCost === 2.1 && costs.maintenanceCost === 17.5 && costs.additionalExpenseCost === 3.25 &&
+    costs.totalCost === 22.85 && costs.distanceKm === 25 && Math.abs(costs.costPerKm - 0.914) < 0.000001,
+    'Operating costs reconcile OMR 2.100 fuel + 17.500 maintenance + 3.250 expense over 25 recorded km');
+  check(costs.categories.some(item => item.category === 'parking' && item.amount === 3.25), 'Cost categories retain the actual parking expense');
+  await expect(page.getByRole('heading', { name: 'Recorded operating costs', exact: true })).toBeVisible();
+  await capture(page, 'dashboard-operating-costs-en');
+  await pace();
+  const scopedCostsRead = responseFor(viewerPage, 'GET', 'fleet/cost-summary');
+  await viewerPage.goto(dashboard + '/fleet/reports?culture=en-US');
+  const scopedCosts = await result(scopedCostsRead, 'New cost summary read through the real scoped member session');
+  check(scopedCosts.vehicles.length === 3 && !scopedCosts.vehicles.some(item => item.vehicleId === outsideVehicle.id) &&
+    scopedCosts.totalCost === 22.85 && scopedCosts.additionalExpenseCost === 3.25,
+    'Cost summary includes authorized and workspace-shared records while excluding depot B');
+  for (const [route, action] of [['maintenance-rules', 'Add maintenance rule'], ['expenses', 'Add expense'], ['warranties', 'Add warranty']]) {
+    await readRoute(viewerPage, `/fleet/${route}?culture=en-US&add=1`, `fleet/${route}`, 'Scoped member reads ' + route + ' without write privileges');
+    await expect(viewerPage.getByRole('button', { name: action, exact: true })).toHaveCount(0);
+    await expect(dlg(viewerPage)).toHaveCount(0);
+  }
+  check(true, 'New recurring, expense and warranty pages respect the real member’s read-only role');
   await viewerContext.close();
 
   await step('Arabic, English, mobile layout and final real-data evidence');
   activePage = page;
   const finalSummary = await readRoute(page, '/?culture=en-US', 'fleet/summary', 'Final administrator overview reads persisted aggregates');
-  check(finalSummary.totalVehicles === 3 && finalSummary.openWorkOrders === 0 && finalSummary.activeTrips === 0 && finalSummary.overdueServices === 0,
+  check(finalSummary.totalVehicles === 4 && finalSummary.openWorkOrders === 0 && finalSummary.activeTrips === 0 && finalSummary.overdueServices === 0,
     'Completed operations leave no active trip, open repair or uncompleted service reminder');
   await page.getByRole('button', { name: /open profile menu/i }).click();
+  await pace();
   const languageSave = responseFor(page, 'PUT', 'identity/profile');
   await page.getByRole('menuitem', { name: /العربية/ }).click();
   await result(languageSave, 'Arabic language preference saved through the real profile endpoint');
@@ -546,19 +740,29 @@ try {
   await page.getByRole('heading', { name: 'أسطولك في لمحة', exact: true }).waitFor();
   check(await page.locator('html').getAttribute('dir') === 'rtl', 'Authenticated interface switches to Arabic RTL');
   await capture(page, 'dashboard-overview-ar-desktop');
-  await page.goto(dashboard + `/fleet/vehicles/${vehicle.id}`);
+  await go(page, dashboard + `/fleet/vehicles/${vehicle.id}`);
   await page.getByRole('heading', { name: 'UI-001 · TEST-UI-001', exact: true }).waitFor();
   await capture(page, 'dashboard-vehicle-ar-desktop');
   await page.setViewportSize({ width: 360, height: 800 });
   await page.emulateMedia({ colorScheme: 'light' });
-  await page.goto(dashboard + '/');
+  await go(page, dashboard + '/');
   await page.getByRole('heading', { name: 'أسطولك في لمحة', exact: true }).waitFor();
   check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'Arabic phone overview has no horizontal overflow at 360 px');
   await capture(page, 'dashboard-overview-ar-mobile');
-  await page.goto(dashboard + `/fleet/vehicles/${vehicle.id}`);
+  await go(page, dashboard + `/fleet/vehicles/${vehicle.id}`);
   await page.getByRole('heading', { name: 'UI-001 · TEST-UI-001', exact: true }).waitFor();
   check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'Arabic phone vehicle record has no horizontal overflow at 360 px');
   await capture(page, 'dashboard-vehicle-ar-mobile');
+  for (const [route, heading, name] of [
+    ['/fleet/maintenance-rules', 'الصيانة الدورية', 'dashboard-recurring-ar-mobile'],
+    ['/fleet/warranties', 'الضمانات', 'dashboard-warranties-ar-mobile'],
+    ['/fleet/expenses', 'مصروفات المركبات', 'dashboard-expenses-ar-mobile'],
+  ]) {
+    await go(page, dashboard + route);
+    await page.getByRole('heading', { name: heading, exact: true }).first().waitFor();
+    check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), heading + ' fits the Arabic 360 px phone viewport');
+    await capture(page, name);
+  }
   const fleetCalls = calls.filter(call => call.path.startsWith('/api/v1/fleet/'));
   check(fleetCalls.length > 0 && fleetCalls.every(call => call.tenant === tenant && call.authenticated), 'Every observed Fleet request uses the selected tenant and real authenticated session');
   check(calls.some(call => call.surface === 'viewer' && call.path === '/api/v1/identity/permissions' && call.status === 200), 'Scoped member permissions are hydrated from the real server');

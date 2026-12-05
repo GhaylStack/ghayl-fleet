@@ -72,6 +72,20 @@ export const EMPTY_SUMMARY = {
   alerts: [],
   recentActivity: [],
 };
+export const EMPTY_COST_SUMMARY = {
+  from: "2026-12-01",
+  to: "2026-12-05",
+  currency: "OMR",
+  completedTrips: 0,
+  distanceKm: 0,
+  fuelCost: 0,
+  maintenanceCost: 0,
+  additionalExpenseCost: 0,
+  totalCost: 0,
+  costPerKm: null,
+  categories: [],
+  vehicles: [],
+};
 export async function installFleetMocks(
   page: Page,
   options: {
@@ -115,6 +129,8 @@ export async function installFleetMocks(
         ? []
         : path === "settings"
           ? settings
+          : path === "cost-summary"
+            ? EMPTY_COST_SUMMARY
           : path === "summary"
             ? EMPTY_SUMMARY
             : path === `vehicles/${VEHICLE.id}`

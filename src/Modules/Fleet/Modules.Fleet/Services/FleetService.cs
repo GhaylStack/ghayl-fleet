@@ -84,7 +84,8 @@ public sealed partial class FleetService(FleetDbContext db, FleetAccess access, 
             var settings = await SettingsAsync(ct).ConfigureAwait(false);
             FleetRules.Revision(settings.Revision, request.Revision);
             if (settings.Currency != currency && (await db.FuelEntries.AnyAsync(ct).ConfigureAwait(false) ||
-                await db.WorkOrders.AnyAsync(ct).ConfigureAwait(false) || await db.StockMovements.AnyAsync(ct).ConfigureAwait(false)))
+                await db.WorkOrders.AnyAsync(ct).ConfigureAwait(false) || await db.StockMovements.AnyAsync(ct).ConfigureAwait(false) ||
+                await db.Expenses.AnyAsync(ct).ConfigureAwait(false)))
                 throw FleetRules.Conflict("Currency cannot change after financial entries exist. Export and migrate monetary data explicitly.");
             if (settings.Revision == 0) db.Settings.Add(writer.New(settings));
             else writer.Changed(settings);

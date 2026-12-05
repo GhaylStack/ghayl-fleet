@@ -102,12 +102,10 @@ export function FleetOverview() {
             </p>
           </div>
           {can("Manage") && (
-            <Button asChild>
-              <Link to="/fleet/vehicles?add=1">
-                <Plus className="size-4" />
-                {t("vehicles.add")}
-              </Link>
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild><Link to="/fleet/setup">{t("setup.start")}</Link></Button>
+              <Button asChild variant="outline"><Link to="/fleet/vehicles?add=1"><Plus className="size-4" />{t("vehicles.add")}</Link></Button>
+            </div>
           )}
         </section>
       )}

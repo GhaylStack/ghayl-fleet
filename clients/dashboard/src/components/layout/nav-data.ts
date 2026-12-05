@@ -59,14 +59,18 @@ export const sections: NavSection[] = [
   { id: "care", captionKey: "nav.fleetCare", icon: Wrench, items: [
     { to: "/fleet/work-orders", labelKey: "nav.fleetMaintenance", icon: Wrench, perm: "Permissions.Fleet.View" },
     { to: "/fleet/service-plans", labelKey: "nav.fleetService", icon: CalendarClock, perm: "Permissions.Fleet.View" },
+    { to: "/fleet/maintenance-rules", labelKey: "nav.fleetRecurring", icon: CalendarClock, perm: "Permissions.Fleet.View" },
     { to: "/fleet/inspections", labelKey: "nav.fleetInspections", icon: ClipboardCheck, perm: "Permissions.Fleet.View" },
     { to: "/fleet/fuel-entries", labelKey: "nav.fleetFuel", icon: Fuel, perm: "Permissions.Fleet.View" },
     { to: "/fleet/parts", labelKey: "nav.fleetParts", icon: Package, perm: "Permissions.Fleet.View" },
+    { to: "/fleet/warranties", labelKey: "nav.fleetWarranties", icon: ShieldCheck, perm: "Permissions.Fleet.View" },
+    { to: "/fleet/expenses", labelKey: "nav.fleetExpenses", icon: ScrollText, perm: "Permissions.Fleet.View" },
   ] },
   { id: "insights", captionKey: "nav.fleetInsights", icon: ChartNoAxesCombined, items: [
     { to: "/fleet/reports", labelKey: "nav.fleetReports", icon: ChartNoAxesCombined, perm: "Permissions.Fleet.View" },
     { to: "/fleet/activity", labelKey: "nav.fleetActivity", icon: Activity, perm: "Permissions.Fleet.View" },
     { to: "/fleet/settings", labelKey: "nav.fleetSettings", icon: Settings, perm: "Permissions.Fleet.View" },
+    { to: "/fleet/setup", labelKey: "nav.fleetSetup", icon: ClipboardCheck, perm: "Permissions.Fleet.View", anyPerm: ["Permissions.Fleet.Manage", "Permissions.Fleet.Settings"] },
   ] },
   { id: "organizations", captionKey: "nav.organizations", icon: FolderTree, items: [
     { to: "/organizations", labelKey: "nav.structure", icon: FolderTree, perm: "Permissions.Organizations.View" },

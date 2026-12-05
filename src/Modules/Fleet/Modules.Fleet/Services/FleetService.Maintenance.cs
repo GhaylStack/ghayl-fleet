@@ -94,6 +94,7 @@ public sealed partial class FleetService
             if (notes is not null) order.Notes = notes;
             if (order.BlocksOperation && request.SafetyCheckPassed && vehicle.TechnicalStatus != "retired" &&
                 !await HasSafetyBlockAsync(vehicle.Id, order.Id, ct).ConfigureAwait(false)) vehicle.TechnicalStatus = "ready";
+            await AdvanceAutomationAfterCompletionAsync(order, vehicle, request.EngineHours, ct).ConfigureAwait(false);
             writer.Changed(vehicle); writer.Changed(order);
             writer.Record(order, "work-order", "completed", order.Reference);
             return FleetProjection.WorkOrder(order);

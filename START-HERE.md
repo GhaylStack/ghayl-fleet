@@ -1,8 +1,8 @@
 # Start here · ابدأ هنا
 
-Ghayl Fleet serves individuals, teams and organizations. Choose an operating profile in Fleet settings; permissions and tenant boundaries remain enforced in every profile.
+Ghayl Fleet serves individuals, teams and organizations. Start with guided setup, add or import your vehicles, and configure recurring maintenance, expenses and warranties. Permissions and tenant boundaries remain enforced in every profile.
 
-غيل فليت لإدارة المركبات والصيانة والتشغيل للأفراد والفرق والمؤسسات. ابدأ ببياناتك الفعلية؛ لا يضيف النظام مركبات أو رحلات تجريبية تلقائيًا.
+غيل فليت لإدارة المركبات والصيانة والتشغيل للأفراد والفرق والمؤسسات. ابدأ بالإعداد الموجّه، وأضف مركباتك أو استوردها، ثم اضبط الصيانة المتكررة والمصروفات والضمانات. لا يضيف النظام مركبات أو رحلات تجريبية تلقائيًا.
 
 | Need | Guide |
 | --- | --- |
