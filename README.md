@@ -36,15 +36,23 @@ The server enforces tenant boundaries, operation permissions, organizational sco
 
 ## Run the downloaded application
 
-Install and start Docker Desktop (Linux containers), or Docker Engine with the Compose plugin. Download the complete ZIP from this private repository, extract it, and run these commands from its top-level folder:
+Install and start Docker Desktop (Linux containers), or Docker Engine with the Compose plugin. Download the complete ZIP from this private repository and extract it. **On Windows**, use one command from the extracted top-level folder:
+
+```cmd
+run-local.cmd
+```
+
+Or use `powershell -NoProfile -File run-local.ps1` in PowerShell. The Windows launcher discovers common Docker Desktop install locations when its CLI is missing from the current PATH, checks the Linux Docker daemon, creates or validates the private `.env`, builds and starts the Compose services, and displays the configured local URLs. Reuse built images with `run-local.cmd -NoBuild`. The launcher refuses non-loopback HTTP configuration; use the operations guide for a remote/production deployment. It never deletes existing data or replaces the saved credentials.
+
+**On Linux/macOS**, run from the extracted top-level folder:
 
 ```sh
-bash deploy/docker/setup.sh --non-interactive
+sh deploy/docker/setup.sh --non-interactive
 cd deploy/docker
 docker compose up -d --build
 ```
 
-On Windows, run `powershell -NoProfile -File deploy/docker/setup.ps1 -NonInteractive` for the first command. The application builds inside Docker; a host .NET SDK or Node.js installation is not needed for this path. The first build downloads its dependencies and can take several minutes.
+Both paths build the application inside Docker; no host .NET SDK or Node.js installation is required. The first build downloads dependencies and can take several minutes. Check `docker compose ps -a` and the API readiness endpoint before signing in.
 
 Open [Admin](http://localhost:8081), sign in to tenant `root` as `admin@root.com` using the generated `SEED_ADMIN_PASSWORD` in your private `deploy/docker/.env`, and create your first workspace. Then open [Dashboard](http://localhost:8082) with that workspace's identifier and administrator. Setup preserves an existing `.env` and never deletes data. Read the [Arabic/English first-run guide](docs/FIRST-RUN.md) for the complete sequence and troubleshooting.
 

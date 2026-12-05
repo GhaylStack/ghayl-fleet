@@ -1,0 +1,95 @@
+#requires -Version 5.1
+<#
+.SYNOPSIS
+Starts an isolated, loopback-only Ghayl Fleet Docker evaluation on Windows.
+.DESCRIPTION
+Requires Docker Desktop in Linux-container mode. Generates a private .env on
+first run using the shipped installer, preserves it on subsequent runs, builds
+images locally and starts services. Never deletes volumes, data or credentials.
+No host .NET SDK or Node.js installation is required.
+#>
+[CmdletBinding()]
+param(
+    [switch]$NoBuild,
+    [Alias('h')][switch]$Help
+)
+
+Set-PSDebug -Off
+$ErrorActionPreference = 'Stop'
+
+if ($Help) {
+    Write-Output 'Usage: powershell -NoProfile -File run-local.ps1 [-NoBuild]'
+    Write-Output 'From the extracted source directory, prepare and start the loopback-only Docker installation.'
+    Write-Output '-NoBuild reuses existing local images. Existing credentials and data are preserved.'
+    exit 0
+}
+
+try {
+    if ($env:OS -ne 'Windows_NT') {
+        throw 'This command is for Windows. Use deploy/docker/setup.sh and docker compose on Linux/macOS.'
+    }
+    $fleetRoot = $PSScriptRoot
+    $fleetDirectory = Join-Path $fleetRoot 'deploy\docker'
+    $fleetSetup = Join-Path $fleetDirectory 'setup.ps1'
+    $fleetCompose = Join-Path $fleetDirectory 'docker-compose.yml'
+    $fleetEnvironment = Join-Path $fleetDirectory '.env'
+    if (-not (Test-Path -LiteralPath $fleetSetup -PathType Leaf) -or -not (Test-Path -LiteralPath $fleetCompose -PathType Leaf)) {
+        throw 'The downloaded source is incomplete: deploy/docker/setup.ps1 or docker-compose.yml is missing.'
+    }
+
+    # Run the installer in this PowerShell process. If Docker Desktop's executable
+    # was not on PATH, the installer adds a known install directory for this
+    # process only, so the Compose startup below can find the same Docker CLI.
+    & $fleetSetup -NonInteractive
+    if ($LASTEXITCODE -ne 0) {
+        throw 'Local configuration was not accepted. No container startup was attempted.'
+    }
+    if (-not (Test-Path -LiteralPath $fleetEnvironment -PathType Leaf)) {
+        throw 'Local .env was not found after setup. No container startup was attempted.'
+    }
+
+    # This convenience command is strictly a localhost evaluation launcher.
+    # Do not accidentally expose an existing operator-modified configuration
+    # through its published ports: remote deployment uses docs/OPERATIONS.md.
+    $fleetSettings = @{}
+    foreach ($fleetLine in [System.IO.File]::ReadAllLines($fleetEnvironment)) {
+        if ($fleetLine -match '^([A-Za-z_][A-Za-z0-9_]*)=(.*)$') {
+            $fleetSettings[$Matches[1]] = $Matches[2]
+        }
+    }
+    if ($fleetSettings['FSH_BIND_HOST'] -cne '127.0.0.1') {
+        throw 'run-local requires FSH_BIND_HOST=127.0.0.1; use the operator deployment guide for other hosts.'
+    }
+    foreach ($fleetKey in @('FSH_API_URL', 'FSH_ADMIN_URL', 'FSH_DASHBOARD_URL', 'FSH_S3_PUBLIC_URL')) {
+        $fleetOrigin = $null
+        if (-not $fleetSettings.ContainsKey($fleetKey) -or
+            -not [Uri]::TryCreate($fleetSettings[$fleetKey], [UriKind]::Absolute, [ref]$fleetOrigin) -or
+            $fleetOrigin.Scheme -cne 'http' -or -not $fleetOrigin.IsLoopback) {
+            throw ('run-local requires a loopback HTTP origin for ' + $fleetKey + '; no containers were started.')
+        }
+    }
+
+    $fleetDocker = Get-Command docker -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $fleetDocker) { throw 'Docker CLI unavailable after setup. No containers were started.' }
+    $fleetArguments = @('compose', '--project-directory', $fleetDirectory,
+                        '--env-file', $fleetEnvironment, '-f', $fleetCompose, 'up', '-d')
+    if ($NoBuild) { $fleetArguments += '--no-build' } else { $fleetArguments += '--build' }
+    Write-Output '[Fleet] Starting loopback-only Docker services. Existing volumes and .env are preserved.'
+    & $fleetDocker.Source @fleetArguments
+    if ($LASTEXITCODE -ne 0) {
+        throw 'Docker Compose startup failed. Inspect docker compose ps/logs in deploy/docker; no volumes were deleted.'
+    }
+    & $fleetDocker.Source compose --project-directory $fleetDirectory --env-file $fleetEnvironment -f $fleetCompose ps -a
+    if ($LASTEXITCODE -ne 0) { throw 'Containers started, but docker compose ps failed. Inspect them manually.' }
+
+    Write-Output ''
+    Write-Output '[Fleet] Docker startup command completed. Verify the service health before using the application.'
+    Write-Output ('Admin:     ' + $fleetSettings['FSH_ADMIN_URL'])
+    Write-Output ('Dashboard: ' + $fleetSettings['FSH_DASHBOARD_URL'])
+    Write-Output 'Admin sign-in: root / admin@root.com; see SEED_ADMIN_PASSWORD in private deploy/docker/.env.'
+    Write-Output 'For the actual first-run sequence, open docs/FIRST-RUN.md.'
+}
+catch {
+    Write-Error ('[Fleet] ' + $_.Exception.Message) -ErrorAction Continue
+    exit 1
+}
