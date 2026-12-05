@@ -29,7 +29,7 @@ export function recordActions(
         action: "approve",
         key: "action.approve",
         permission: "Approve",
-        fields: [reason],
+        fields: [],
       });
     if (["approved", "scheduled"].includes(String(row.status)))
       actions.push({
@@ -72,7 +72,7 @@ export function recordActions(
         action: "start",
         key: "action.start",
         permission: "Maintain",
-        fields: [reason],
+        fields: [],
       });
     if (["open", "in-progress"].includes(String(row.status))) {
       actions.push({
@@ -100,14 +100,14 @@ export function recordActions(
       action: "complete",
       key: "action.completeReminder",
       permission: "Maintain",
-      fields: [reason],
+      fields: [],
     });
   if (resource === "assignments" && !row.returnedOnUtc)
     actions.push({
       action: "return",
       key: "action.return",
       permission: "Manage",
-      fields: [reason],
+      fields: [],
     });
   if (resource === "parts")
     actions.push({

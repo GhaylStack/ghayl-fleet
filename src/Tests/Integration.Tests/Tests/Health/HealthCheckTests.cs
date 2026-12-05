@@ -1,4 +1,5 @@
 using Integration.Tests.Infrastructure;
+using System.Text.Json;
 
 namespace Integration.Tests.Tests.Health;
 
@@ -33,14 +34,18 @@ public sealed class HealthCheckTests
     }
 
     [Fact]
-    public async Task RootEndpoint_Should_ReturnHelloWorld_When_AppIsRunning()
+    public async Task RootEndpoint_Should_ReturnFleetMetadata_When_AppIsRunning()
     {
         using var client = _factory.CreateClient();
 
         var response = await client.GetAsync("/");
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        var content = await response.Content.ReadAsStringAsync();
-        content.ShouldContain("hello world");
+        response.Content.Headers.ContentType.ShouldNotBeNull();
+        response.Content.Headers.ContentType.MediaType.ShouldBe("application/json");
+        var content = await response.Content.ReadFromJsonAsync<JsonElement>();
+        content.GetProperty("product").GetString().ShouldBe("Ghayl Fleet");
+        content.GetProperty("status").GetString().ShouldBe("available");
+        content.GetProperty("api").GetString().ShouldBe("/api/v1/fleet");
     }
 }

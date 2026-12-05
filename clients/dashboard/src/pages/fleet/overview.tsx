@@ -270,25 +270,28 @@ export function FleetOverview() {
         <Metric
           title={t("metric.fuelCostThisMonth")}
           value={
-            <span className="text-xl">
+            <bdi className="text-xl">
               {format.money(data.fuelCostThisMonth, data.currency)}
-            </span>
+            </bdi>
           }
           to="/fleet/fuel-entries"
         />
         <Metric
           title={t("metric.maintenanceCostThisMonth")}
           value={
-            <span className="text-xl">
+            <bdi className="text-xl">
               {format.money(data.maintenanceCostThisMonth, data.currency)}
-            </span>
+            </bdi>
           }
           to="/fleet/reports"
         />
         <Metric
           title={t("metric.readinessPercent")}
           value={`${format.number(data.readinessPercent)}%`}
-          detail={`${format.number(data.readyVehicles)} / ${format.number(data.totalVehicles)} · ${t("metric.readyVehicles")}`}
+          detail={t("metric.readyDetail", {
+            ready: format.number(data.readyVehicles),
+            total: format.number(data.totalVehicles),
+          })}
           to="/fleet/vehicles?status=ready"
         />
       </div>

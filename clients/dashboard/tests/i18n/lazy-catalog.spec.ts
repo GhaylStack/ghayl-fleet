@@ -14,33 +14,48 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe("lazy pt-BR catalog", () => {
-  test("a pt-BR catalog that fails at boot leaves every language signal on English", async ({ page }) => {
+  test("a pt-BR catalog that fails at boot leaves every language signal on English", async ({
+    page,
+  }) => {
     await seedAuthedSession(page, TEST_USER);
     await installShellMocks(page);
     await page.route(PT_BR_CATALOG, (route) => route.abort());
 
     const profileReq = page.waitForRequest(
-      (r) => r.url().includes("/api/v1/identity/profile") && r.method() === "GET",
+      (r) =>
+        r.url().includes("/api/v1/identity/profile") && r.method() === "GET",
     );
     await page.goto("/?culture=pt-BR");
 
     // The text falls back to English, so the document, the API and the switcher must say so too:
     // a pt-BR lang over English text misleads screen readers and asks the API for Portuguese.
-    await expect(page.getByRole("button", { name: /open profile menu/i })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /open profile menu/i }),
+    ).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("lang", "en-US");
     expect((await profileReq).headers()["accept-language"]).toBe("en-US");
   });
 
-  test("a pt-BR visitor gets Portuguese on the first render, never English first", async ({ page }) => {
+  test("a pt-BR visitor gets Portuguese on the first render, never English first", async ({
+    page,
+  }) => {
     // Record every state the app root goes through, from before the app's own scripts run.
     await page.addInitScript(() => {
       const w = window as unknown as { __sawEnglish: boolean };
       w.__sawEnglish = false;
       new MutationObserver(() => {
-        if (document.getElementById("root")?.textContent?.includes("ghaylfleet Administration")) {
+        if (
+          document
+            .getElementById("root")
+            ?.textContent?.includes("Ghayl Fleet · Workspace access")
+        ) {
           w.__sawEnglish = true;
         }
-      }).observe(document, { childList: true, subtree: true, characterData: true });
+      }).observe(document, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+      });
     });
     // A slow catalog is what turns a missing await into a visible English first paint; on a fast
     // local dev server the lazy route chunk alone can hide it.
@@ -51,11 +66,19 @@ test.describe("lazy pt-BR catalog", () => {
 
     await page.goto("/login?culture=pt-BR");
 
-    await expect(page.getByText("Administração ghaylfleet").first()).toBeVisible();
-    expect(await page.evaluate(() => (window as unknown as { __sawEnglish: boolean }).__sawEnglish)).toBe(false);
+    await expect(
+      page.getByText("Ghayl Fleet · Acesso ao espaço de trabalho").first(),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { __sawEnglish: boolean }).__sawEnglish,
+      ),
+    ).toBe(false);
   });
 
-  test("a switch whose catalog fails to load stays in English and saves nothing", async ({ page }) => {
+  test("a switch whose catalog fails to load stays in English and saves nothing", async ({
+    page,
+  }) => {
     await seedAuthedSession(page, TEST_USER);
     await installShellMocks(page);
 
@@ -85,7 +108,9 @@ test.describe("lazy pt-BR catalog", () => {
 
     await expect(page.getByText("Language not changed")).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("lang", "en-US");
-    expect(await page.evaluate(() => localStorage.getItem("fsh.dashboard.lng"))).toBe("en-US");
+    expect(
+      await page.evaluate(() => localStorage.getItem("fsh.dashboard.lng")),
+    ).toBe("en-US");
     expect(profilePuts).toBe(0);
   });
 });

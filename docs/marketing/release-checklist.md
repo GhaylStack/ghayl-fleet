@@ -1,66 +1,63 @@
 # Release readiness / جاهزية الإطلاق
 
-**Current publication state: private preparation.** Checkboxes below are acceptance gates to be filled from evidence. They are not a record that tests have passed. The project owner controls the final visibility and publication step.
+**Checkpoint: 2026-12-05. State: private release candidate.** Checked items below describe recorded local evidence. Unchecked items remain open. The final full hosted CI run and target-environment acceptance are pending; there is no public release.
 
-**الحالة الحالية:** تجهيز خاص. تُحدَّث البنود بنتائج فعلية مرتبطة بالإصدار؛ وجود هذه القائمة لا يعني اجتيازها.
+**الحالة الحالية:** نسخة مرشحة خاصة. البنود المحددة تستند إلى نتائج محلية فعلية. لا يزال CI المستضاف النهائي والنشر والاستعادة والبريد والتخزين في البيئة المستهدفة بحاجة إلى تحقق.
 
 ## Product and claim review
 
-- [ ] Record the exact release commit/tag and reconcile it with [feature status](feature-status.md).
-- [ ] Confirm all named landing-page workflows against the real server.
-- [ ] Confirm the product serves personal, team and organization modes without a mandatory TMS-only process.
-- [ ] Keep AI, live telematics, native mobile and other pending integrations labelled with their real status.
-- [ ] Replace sample illustrations only with authentic sample-workspace screenshots, with no customer data, personal information or secrets visible.
-- [ ] Remove invented or unsupported performance, adoption, certification and savings claims if any appear in subsequent edits.
+- [x] Review the product for individuals, teams and organizations without imposing a mandatory TMS-only process; personal settings persisted through the live API.
+- [x] Keep AI, live telematics, native mobile, offline sync and other pending capabilities labelled with their real status.
+- [x] State that electric vehicles support core records/tasks/maintenance while fuel entries are liquid only and charging kWh is unsupported.
+- [x] Review marketing text against source and recorded acceptance; remove unsupported VIN, direct file/notification integration, full TCO and automatic recurrence implications.
+- [x] Label site illustrations and application fixture screenshots as synthetic; use no invented customers, savings, performance guarantees or certifications.
+- [ ] Record the final candidate commit/tag and reconcile the final hosted result with [feature status](feature-status.md) before a public release decision.
 
-## Application acceptance evidence
+## Recorded local application evidence
 
-- [ ] Build the solution and both web clients using the declared toolchain; retain relevant results.
-- [ ] Test authentication, permissions, tenant isolation and organizational scope through the server.
-- [ ] Exercise task create → optional approval → schedule → start → complete, plus cancellation and invalid transitions.
-- [ ] Exercise conflict detection for vehicles/drivers, expiry/eligibility restrictions and concurrent revisions.
-- [ ] Exercise failed inspection → linked work order → parts/cost → completion and review of vehicle readiness.
-- [ ] Verify service plans at date, odometer and engine-hour thresholds, including overdue cases.
-- [ ] Verify fuel entries, stock balances, reports and CSV export against source records and selected periods.
-- [ ] Validate CSV review, row errors, duplicates and final import against a real database.
-- [ ] Confirm fresh workspaces remain empty until users add data.
+- [x] API and DbMigrator Release builds succeeded with 0 warnings / 0 errors.
+- [x] Fleet suite completed in the real PostgreSQL test environment: **46 passed, 0 failed, 0 skipped** (16 persistence, 27 rules/localization, 2 model, 1 authorization).
+- [x] Real HTTP API acceptance completed **27 checks**, including fresh migrations, actual authentication, vehicle persistence, stale revisions and Arabic conflict responses.
+- [x] Verify concurrent overlapping bookings and stock issues through the real API; the invalid second mutation is rejected.
+- [x] Verify a persisted schedule/start/complete trip, failed-inspection work-order linkage and unsafe allocation rejection through the real API.
+- [x] Verify invalid import preview/no partial records, scoped CSV export, actual-record summary and completed-trip distance through the real API.
+- [x] Provision a second tenant and verify independent login, list/detail isolation and JWT tenant precedence over a conflicting request header, including write isolation.
+- [x] Cover organization scopes, driver conflicts, revisions, safety completion, temporary assignments, service thresholds, fuel history, report date boundaries and EV rejection in the Fleet suite.
+- [x] Admin full browser invocation: **262 passed**; subsequently **2 new focused tests passed**. Final build succeeded; lint has **0 errors / 8 inherited warnings**.
+- [x] Dashboard full local invocation: **398/403**, followed by investigation and targeted passes for all five failures. Final build succeeded; lint has **0 errors / 12 inherited warnings**. Preserve the exact history in [Dashboard verification](dashboard-verification.md); do not label this one 403/403 invocation.
+- [x] Both web clients report **0 runtime vulnerabilities** with `npm audit --omit=dev` at this checkpoint.
+- [ ] Obtain a successful **full hosted candidate CI run** for the frozen candidate and record its commit, URL and result. Targeted/local results do not complete this gate.
 
-## Web and site acceptance
+## Web and static-site evidence
 
-- [ ] Check Arabic RTL and English LTR on small phone, tablet and desktop widths.
-- [ ] Check dark and light themes, long text, loading/empty/error states and keyboard focus.
-- [ ] Check tab controls, navigation, language persistence, real guide links and local assets.
-- [ ] Check reduced motion, browser zoom, readable contrast and screen-reader labels.
-- [ ] Check that product pages do not call analytics, online fonts, AI providers or undisclosed third parties.
-- [ ] Record known browser/device limitations explicitly; do not describe partial coverage as complete certification.
+- [x] Record Arabic/English, dark/light and responsive browser coverage with the fixture and invocation limits stated explicitly.
+- [x] Product site: **24 layout cases** passed across two pages, two languages, two themes and 360/768/1440px; additional **320px** checks passed.
+- [x] Exercise site language/theme switching, local links, keyboard tabs, audience selection, mobile-menu Escape behavior and reduced motion.
+- [x] Check local assets/translation keys/links and observe no external requests from the product pages.
+- [x] Retain labelled review screenshots and distinguish real React components with API fixtures from the static illustration and from live API evidence.
+- [ ] Complete target-device/printed-QR checks and any required screen-reader/browser acceptance. Existing checks are not complete WCAG or cross-browser certification.
 
-## Operational preparation
+## Target-environment operational gates
 
-- [ ] Verify production configuration, secret delivery, TLS, allowed origins and authentication settings.
-- [ ] Remove or disable development credentials/data before public operational use.
-- [ ] Verify database migrations, backup restoration and retention expectations in the actual target environment.
-- [ ] Confirm operator documentation for deployment, recovery, monitoring and upgrades.
-- [ ] Review licenses, attribution and actual service/legal/contact details for the chosen distribution model.
+- [ ] Deploy the reviewed candidate and repeat relevant real-server client and operational journeys in the target environment.
+- [ ] Configure production secrets, TLS, exact allowed origins, authentication and initial-account rotation; exclude development credentials/data.
+- [ ] Configure real SMTP and verify a message reaches a test recipient. Local Mailpit is not evidence of external delivery.
+- [ ] Configure storage credentials, persistence and access policies; verify private-file behavior.
+- [ ] Verify target migrations and rehearse a coordinated database/object-storage restore into an isolated environment, including tenant boundaries and data-protection material.
+- [ ] Confirm retention, monitoring, recovery and upgrade procedures for the actual environment against [OPERATIONS.md](../OPERATIONS.md).
+- [ ] Complete distribution-specific licenses/attribution review and establish real service/legal/contact details where required by the chosen distribution model.
 
-## Final visibility step
+## Visibility and publication
 
-- [ ] Verify the repository remains **private** while preparation is private.
-- [ ] Verify any preview deployment also has access control; `noindex` alone is not a privacy boundary.
-- [ ] Record the approved real public destination before adding canonical/OG URLs, download links or invitations.
-- [ ] Reconcile setup commands with current `global.json`, client engines, AppHost and release documentation.
-- [ ] Update website status and indexing only when the actual release is approved for publication.
-- [ ] Publish only the reviewed release and approved material; do not automatically post to social/email channels.
+- [x] Repository remains **private** at this delivery checkpoint; no public release has occurred.
+- [x] Keep product-site noindex and truthful private-preview language; no public deployment URL or signup service is invented.
+- [x] Reconcile setup commands with current `global.json`, client engines, AppHost and root setup instructions.
+- [ ] Require access control for any private preview deployment; noindex alone is not access control.
+- [ ] Record any approved real public destination before adding canonical/OG URLs, public downloads or invitations.
+- [ ] Update site/indexing/release status only after the hosted and operational gates and the owner's publication decision.
 
-## Evidence record template
+## Evidence and next update
 
-| Field | Value to record |
-|---|---|
-| Commit/tag | Exact identifier |
-| Environment | OS, SDK, Node, database and browser/device used |
-| Checks | Commands and meaningful workflows exercised |
-| Results | Passed, failed, blocked and known limitations |
-| Artifacts | Build logs, screenshots or reports without secrets |
-| Visibility | Repository and preview access state |
-| Release decision | Owner decision and date |
+The live API's [sanitized machine-readable result](../acceptance/live-api.json) records the run (`passed: true`, 27 checks, no failure, completed 2026-12-05). [Delivery status](../DELIVERY-STATUS.md) consolidates the backend, client and runtime-audit results. [Claims review](claims-review.md) records site verification and the independent review; [Dashboard verification](dashboard-verification.md) preserves its full/targeted invocation history.
 
-The release evidence belongs alongside technical release documentation. Marketing copy should summarize the outcome truthfully and point readers to the relevant guide.
+The project owner will append the final hosted CI outcome and target-environment evidence. Keep commit, environment, commands, results, artifact locations, limitations and publication decision together; do not convert a polished page or a passing local run into an unsupported production-readiness claim.

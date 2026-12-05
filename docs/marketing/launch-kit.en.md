@@ -4,10 +4,10 @@
 
 ## Positioning
 
-**Name:** Ghayl Fleet  
-**Tagline:** Every vehicle. Every task. One clear view.  
-**Category:** Vehicle operations and maintenance workspace.  
-**Foundation:** GhaylStack.  
+- **Name:** Ghayl Fleet
+- **Tagline:** Every vehicle. Every task. One clear view.
+- **Category:** Vehicle operations and maintenance workspace.
+- **Foundation:** GhaylStack.
 **Audience:** Individual owners, small teams, service businesses, operations teams and larger organizations.
 
 Ghayl Fleet brings vehicle records, drivers, tasks, maintenance, inspections, fuel and parts into a connected workspace. Its working modes and approval settings accommodate different team sizes. It is intended to be useful to a small owner without requiring that owner to adopt a large transport department's process.

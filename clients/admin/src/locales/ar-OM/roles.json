@@ -134,5 +134,13 @@
   "perm.entry.Permissions.Webhooks.View": "عرض اشتراكات الربط البرمجي وعمليات الإرسال",
   "perm.entry.Permissions.Webhooks.Create": "إنشاء اشتراكات الربط البرمجي",
   "perm.entry.Permissions.Webhooks.Delete": "حذف اشتراكات الربط البرمجي",
-  "perm.entry.Permissions.Webhooks.Test": "إرسال إشعارات ربط تجريبية"
+  "perm.entry.Permissions.Webhooks.Test": "إرسال إشعارات ربط تجريبية",
+  "perm.group.fleet": "المركبات والتشغيل",
+  "perm.blurb.fleet": "حدد الوصول إلى سجلات المركبات والتشغيل والصيانة وإعدادات مساحة العمل.",
+  "perm.entry.Permissions.Fleet.View": "عرض سجلات المركبات والتشغيل",
+  "perm.entry.Permissions.Fleet.Manage": "إدارة المركبات والأفراد",
+  "perm.entry.Permissions.Fleet.Dispatch": "إسناد المهام وتسجيل الوقود",
+  "perm.entry.Permissions.Fleet.Maintain": "إدارة الصيانة والمخزون",
+  "perm.entry.Permissions.Fleet.Approve": "اعتماد المهام",
+  "perm.entry.Permissions.Fleet.Settings": "إعدادات مساحة العمل"
 }

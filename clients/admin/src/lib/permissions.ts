@@ -63,6 +63,15 @@ export const BillingPermissions = Object.freeze({
   Manage: "Permissions.Billing.Manage",
 } as const);
 
+export const FleetPermissions = Object.freeze({
+  View: "Permissions.Fleet.View",
+  Manage: "Permissions.Fleet.Manage",
+  Dispatch: "Permissions.Fleet.Dispatch",
+  Maintain: "Permissions.Fleet.Maintain",
+  Approve: "Permissions.Fleet.Approve",
+  Settings: "Permissions.Fleet.Settings",
+} as const);
+
 export const AuditingPermissions = Object.freeze({
   AuditTrails: {
     View: "Permissions.AuditTrails.View",
@@ -102,6 +111,19 @@ export type PermissionGroup = {
 };
 
 export const PERMISSION_CATALOG: readonly PermissionGroup[] = [
+  {
+    key: "fleet",
+    category: "Fleet",
+    blurb: "Grant access to vehicle records, operations, maintenance and workspace policies.",
+    entries: [
+      { name: FleetPermissions.View, description: "View fleet records" },
+      { name: FleetPermissions.Manage, description: "Manage vehicles and people" },
+      { name: FleetPermissions.Dispatch, description: "Dispatch trips and record fuel" },
+      { name: FleetPermissions.Maintain, description: "Manage maintenance and inventory" },
+      { name: FleetPermissions.Approve, description: "Approve trips" },
+      { name: FleetPermissions.Settings, description: "Configure workspace policies" },
+    ],
+  },
   {
     key: "tenants",
     category: "Tenants",

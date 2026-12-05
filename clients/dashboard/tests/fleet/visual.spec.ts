@@ -96,6 +96,8 @@ test("Arabic dark overview and vehicle record visual review", async ({
   await expect(
     page.getByRole("heading", { name: "أسطولك في لمحة" }),
   ).toBeVisible();
+  await expect(page.getByText("OMR 215.350", { exact: true })).toBeVisible();
+  await expect(page.getByText("OMR 480.000", { exact: true })).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({
     path: info.outputPath("overview-ar-dark-synthetic.png"),

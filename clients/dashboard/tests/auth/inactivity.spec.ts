@@ -1,14 +1,15 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { seedAuthedSession, TEST_USER } from "../helpers/auth-seed";
 import { installShellMocks } from "../helpers/shell-mocks";
 
-// Drive the inactivity feature with tiny durations injected via /config.json:
-// idle 2s → a 3s warning countdown → auto sign-out. The guard mounts in the
-// authenticated AppShell, so any protected page exercises it.
-const IDLE_MS = 2_000;
-const WARNING_MS = 3_000;
+// Control the browser clock instead of racing a short warning window against
+// page loading on a busy CI worker. These are test-only runtime settings; the
+// production inactivity policy is unchanged.
+const IDLE_MS = 60_000;
+const WARNING_MS = 30_000;
 
 test.beforeEach(async ({ page }) => {
+  await page.clock.install();
   await page.route("**/config.json", (route) =>
     route.fulfill({
       status: 200,
@@ -26,24 +27,42 @@ test.beforeEach(async ({ page }) => {
   // Defensive catch-all so a stray protected call can't 401→logout and race the
   // idle timer; the specific shell mocks register after this and win.
   await page.route("**/api/v1/**", (route) =>
-    route.fulfill({ status: 200, headers: { "Content-Type": "application/json" }, body: "[]" }),
+    route.fulfill({
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+      body: "[]",
+    }),
   );
   await installShellMocks(page);
 });
 
+async function openWarning(page: Page) {
+  await page.goto("/settings/security");
+  await expect(
+    page.getByRole("button", { name: /change password/i }),
+  ).toBeVisible();
+  const lastActivity = await page.evaluate(() =>
+    Number(localStorage.getItem("fsh.lastActivity")),
+  );
+  expect(lastActivity).toBeGreaterThan(0);
+  await page.clock.pauseAt(lastActivity + IDLE_MS + 1_000);
+  await expect(
+    page.getByRole("dialog").getByText("Still there?"),
+  ).toBeVisible();
+}
+
 test.describe("inactivity auto-logout", () => {
   test("shows the warning modal after the idle threshold", async ({ page }) => {
-    await page.goto("/settings/security");
-    await expect(page.getByRole("dialog").getByText("Still there?")).toBeVisible({
-      timeout: 9_000,
-    });
+    await openWarning(page);
     await expect(page.getByRole("button", { name: "I'm here" })).toBeVisible();
   });
 
-  test("'I'm here' dismisses the warning and keeps the session", async ({ page }) => {
-    await page.goto("/settings/security");
+  test("'I'm here' dismisses the warning and keeps the session", async ({
+    page,
+  }) => {
+    await openWarning(page);
     const stay = page.getByRole("button", { name: "I'm here" });
-    await expect(stay).toBeVisible({ timeout: 9_000 });
+    await expect(stay).toBeVisible();
 
     await stay.click();
 
@@ -51,11 +70,16 @@ test.describe("inactivity auto-logout", () => {
     await expect(page).not.toHaveURL(/\/login$/);
   });
 
-  test("signs out to /login with a notice when the countdown elapses", async ({ page }) => {
-    await page.goto("/settings/security");
-    await expect(page.getByRole("button", { name: "I'm here" })).toBeVisible({ timeout: 9_000 });
+  test("signs out to /login with a notice when the countdown elapses", async ({
+    page,
+  }) => {
+    await openWarning(page);
+    await expect(page.getByRole("button", { name: "I'm here" })).toBeVisible();
 
-    await expect(page).toHaveURL(/\/login$/, { timeout: WARNING_MS + 6_000 });
+    await page.clock.fastForward(WARNING_MS + 1_000);
+    await expect(page).toHaveURL(/\/login$/);
+    // Expiry has been observed; let the lazy login route finish its timers.
+    await page.clock.resume();
     await expect(page.getByText(/signed out due to inactivity/i)).toBeVisible();
   });
 });

@@ -15,8 +15,36 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    name: Changed source
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      backend: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.backend == 'true' }}
+      frontend: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.frontend == 'true' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        with:
+          filters: |
+            backend:
+              - 'src/**'
+              - 'global.json'
+              - 'scripts/**'
+              - '.github/scripts/**'
+              - '.github/workflows/ci.yml'
+            frontend:
+              - 'clients/admin/**'
+              - 'clients/dashboard/**'
+              - '.github/workflows/ci.yml'
+
   backend:
     name: Backend and PostgreSQL
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     services:
@@ -33,6 +61,7 @@ jobs:
     env:
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true
+      AWS_EC2_METADATA_DISABLED: true
       FLEET_TEST_CONNECTION: Host=127.0.0.1;Port=5432;Database=fleet_ci;Username=fleet;Password=fleet_disposable_ci_only
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -63,10 +92,13 @@ jobs:
           path: |
             TestResults/**/*.trx
             .artifacts/api-acceptance/evidence.json
+          include-hidden-files: true
           retention-days: 7
 
   frontend:
     name: Web ${{ matrix.app }}
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:

@@ -39,8 +39,7 @@ public sealed class FleetDatabaseFixture : IAsyncLifetime
     internal FleetTestSession Open(string tenant, Guid[]? units = null, string[]? permissions = null, string? callerTenant = null)
     {
         string connection = Environment.GetEnvironmentVariable("FLEET_TEST_CONNECTION") ?? "Host=127.0.0.1;Database=fleet_model;Username=fleet";
-        var accessor = Substitute.For<IMultiTenantContextAccessor<AppTenantInfo>>();
-        accessor.MultiTenantContext.Returns(new MultiTenantContext<AppTenantInfo>(new AppTenantInfo(tenant, tenant)));
+        var accessor = new FleetTenantAccessor(tenant);
         var options = new DbContextOptionsBuilder<FleetDbContext>()
             .UseNpgsql(connection, options => options.MigrationsAssembly("GhaylFleet.Migrations.PostgreSQL")).Options;
         var environment = Substitute.For<IHostEnvironment>();
@@ -85,4 +84,11 @@ internal sealed class FleetTestSession(FleetDbContext db, FleetService service) 
 internal sealed class FleetTestClock : TimeProvider
 {
     public override DateTimeOffset GetUtcNow() => new(2026, 12, 5, 9, 0, 0, TimeSpan.Zero);
+}
+
+internal sealed class FleetTenantAccessor(string tenant) : IMultiTenantContextAccessor<AppTenantInfo>
+{
+    public IMultiTenantContext<AppTenantInfo> MultiTenantContext { get; } =
+        new MultiTenantContext<AppTenantInfo>(new AppTenantInfo(tenant, tenant));
+    IMultiTenantContext IMultiTenantContextAccessor.MultiTenantContext => MultiTenantContext;
 }

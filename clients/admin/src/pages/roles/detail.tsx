@@ -358,14 +358,14 @@ function PermissionEditor({ role, disabled }: { role: RoleDto; disabled: boolean
           const someOn = groupCount > 0 && groupCount < group.entries.length;
           return (
             <div
-              key={t(`perm.group.${group.key}`, { defaultValue: group.category })}
+              key={group.key}
               className="overflow-hidden rounded-lg border border-[var(--color-border)] bg-[var(--color-card)]"
             >
               <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-[var(--color-border)] bg-[var(--color-muted)]/40 px-4 py-3">
                 <div className="min-w-0">
                   <div className="flex items-baseline gap-3">
                     <h3 className="text-[13px] font-semibold tracking-tight text-[var(--color-foreground)]">
-                      {group.category}
+                      {t(`perm.group.${group.key}`, { defaultValue: group.category })}
                     </h3>
                     <span className="font-mono text-[11px] tabular-nums text-[var(--color-muted-foreground)]">
                       {String(groupCount).padStart(2, "0")} / {String(group.entries.length).padStart(2, "0")}

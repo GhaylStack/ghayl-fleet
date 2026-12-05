@@ -9,6 +9,7 @@ Ghayl Fleet is in private acceptance. Consult [delivery evidence](docs/DELIVERY-
 - Ghayl AI is an optional, separate integration opportunity. Unconfigured AI does not generate recommendations or block operations.
 - The Expo mobile foundation is inherited and experimental. Web acceptance does not establish Android/iOS readiness, store signing, push delivery or offline synchronization.
 - Date, distance and engine-hour service thresholds are operational records. They do not imply sensor ingestion or autonomous maintenance execution.
+- Electric vehicles are supported as vehicle, journey and maintenance records. Liquid-fuel entry is rejected for electric vehicles; charging sessions, kWh consumption and charging-provider integrations are not implemented.
 - Reports summarize recorded costs in the workspace currency. They do not perform exchange-rate conversion, tax accounting or unsupported savings estimates.
 - Workspace-level records and records assigned to an organizational unit have distinct visibility rules. Grant workspace-wide access only where needed.
 

@@ -126,5 +126,13 @@
   "perm.entry.Permissions.Webhooks.View": "View webhook subscriptions & deliveries",
   "perm.entry.Permissions.Webhooks.Create": "Create webhook subscriptions",
   "perm.entry.Permissions.Webhooks.Delete": "Delete webhook subscriptions",
-  "perm.entry.Permissions.Webhooks.Test": "Send test webhook deliveries"
+  "perm.entry.Permissions.Webhooks.Test": "Send test webhook deliveries",
+  "perm.group.fleet": "Fleet",
+  "perm.blurb.fleet": "Grant access to vehicle records, operations, maintenance and workspace policies.",
+  "perm.entry.Permissions.Fleet.View": "View fleet records",
+  "perm.entry.Permissions.Fleet.Manage": "Manage vehicles and people",
+  "perm.entry.Permissions.Fleet.Dispatch": "Dispatch trips and record fuel",
+  "perm.entry.Permissions.Fleet.Maintain": "Manage maintenance and inventory",
+  "perm.entry.Permissions.Fleet.Approve": "Approve trips",
+  "perm.entry.Permissions.Fleet.Settings": "Configure workspace policies"
 }

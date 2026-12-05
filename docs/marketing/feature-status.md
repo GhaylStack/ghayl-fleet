@@ -1,28 +1,40 @@
 # Feature status / حالة المزايا
 
-**Snapshot: 2026-12-05. Visibility: private.** This document records release scope and claim boundaries. It is not a substitute for build, integration or acceptance-test results.
+**Snapshot: 2026-12-05. Visibility: private.** The implementation has local acceptance evidence. The final hosted candidate CI run, target deployment, restore drill, SMTP and storage acceptance remain pending. No public release has occurred.
 
-**الحالة:** المستودع خاص مؤقتًا، والتجهيز للإطلاق مستمر. وجود واجهة أو عقد API لا يعني اجتياز التحقق مع الخادم أو جاهزية التشغيل الإنتاجي.
+**الحالة:** المستودع خاص مؤقتًا. نجحت اختبارات محلية فعلية للخادم وقاعدة البيانات والواجهات، مع بقاء CI المستضاف النهائي والتحقق من بيئة النشر والاستعادة والبريد والتخزين معلّقًا. هذه النتائج لا تعني إتاحة تشغيل إنتاجي للعامة.
 
-## Scope to validate
+## Acceptance evidence at this checkpoint
 
-| Area / المجال | Current release scope / نطاق النسخة | Required evidence before “released” |
+- API and DbMigrator Release builds: **0 warnings / 0 errors**.
+- Fleet suite in the real PostgreSQL test environment: **46 passed, zero skipped** — 16 persistence, 27 rules/localization, 2 model and 1 authorization.
+- Real HTTP API: **27 checks passed** with explicit migrations, authentication and synthetic records in disposable PostgreSQL; the [sanitized acceptance result](../acceptance/live-api.json) records the exact run.
+- Admin: full **262 passed**, then **2 new focused passes**; build succeeded and lint has 0 errors / 8 inherited warnings.
+- Dashboard: full local **398/403**, followed by investigation and targeted passes for all five failures. This is not a single 403/403 invocation. Build succeeded; lint has 0 errors / 12 inherited warnings. [Exact Dashboard record](dashboard-verification.md).
+- Both clients: `npm audit --omit=dev` reports **0 runtime vulnerabilities** at this checkpoint.
+- Static product site: **24 passing layout cases plus 320px checks**. [Review and limits](claims-review.md).
+
+[Delivery status](../DELIVERY-STATUS.md) distinguishes the completed local evidence from the pending hosted and operational gates. Dashboard tests use API fixtures; the live HTTP and PostgreSQL evidence is separate.
+
+## Implemented scope and evidence boundaries
+
+| Area / المجال | Current release scope / نطاق النسخة | Recorded evidence / remaining acceptance focus |
 |---|---|---|
-| Workspace / مساحة العمل | Personal, team and organization modes; configurable approval and driver requirements; currency, time zone and unit preferences | Authorized settings save/reload, tenant isolation, permissions and correct unit conversion/labels |
-| Vehicles / المركبات | Vehicle identity, kind, ownership, readings, technical state, expiry dates, organizational ownership | Validation, unique identifiers, scoped access, revision handling and persistence |
-| Drivers / السائقون | Driver details, license categories/expiry and active status | Scope and permission checks, expired/ineligible driver behavior |
-| Trips / المهام | Create, approve when required, schedule, start, complete and cancel | State transitions, revision conflicts, booking conflicts, readings, authorization and clear error messages |
-| Assignments / التخصيصات | Organizational vehicle assignments and returns | Ownership versus beneficiary distinction, validity dates and access scope |
-| Work orders / أوامر العمل | Create/start/complete/cancel; blocking status, estimated/actual costs, readings | Blocking allocation, completion behavior, concurrent edits and linked records |
-| Inspections / الفحوص | Vehicle checklist results, failure follow-up and related work orders | Failed-item persistence, safety restriction behavior, traceability and permissions |
-| Service plans / خطط الصيانة | Date, odometer or engine-hour due thresholds, completion | Due/overdue edge cases and consistent units; automatic recurrence is not a current claim |
-| Fuel / الوقود | Dated fuel entries, volume, cost and odometer readings | Monotonic/valid readings, currency/units, scoped totals and clear electric-vehicle boundaries |
-| Parts / القطع | Parts and stock movements including receipts, issue, return and adjustment | Stock balance, permission checks, reason and work-order link, concurrent mutations |
-| Reports / التقارير | Recorded costs and completed-trip distance in a date range | Totals reconciled with source rows, dates/time zones, empty-data behavior and no cross-currency assumptions |
-| CSV / تبادل البيانات | Vehicle review/validation before import, row errors and scoped export | Duplicate/error cases, no unintended partial import, formula escaping and round-trip sample |
-| QR / رمز المركبة | Shortcut to an authenticated vehicle record | Scan/deep-link behavior and access checks; QR does not grant record access |
-| Web UX / تجربة الويب | Arabic/English, RTL/LTR, light/dark and responsive layouts | Real server flow, keyboard/focus, small screens, long text, loading/errors and accessible contrast |
-| Product site / الصفحة | Static bilingual landing, local assets, illustrative tour, setup guide | Translation completeness, links/assets, theme, tabs, mobile navigation, reduced motion and deployment access |
+| Workspace / مساحة العمل | Personal, team and organization modes; configurable approval/driver requirements; currency, time zone and units | Live personal-settings persistence and independent-tenant checks passed; source, browser and suite coverage support the other settings. Validate deployed roles/configuration. |
+| Vehicles / المركبات | Identity, kind, ownership, readings, technical state, expiry dates and organizational ownership | Live persistence, stale-revision rejection and tenant isolation passed; persistence tests cover scoped access and concurrent edits. |
+| Drivers / السائقون | Details, license categories/expiry and active status | Rules/persistence coverage includes eligibility and cross-vehicle driver conflicts; targeted browser checks cover eligible selectors. |
+| Trips / المهام | Create, approve when required, schedule, start, complete and cancel | Live schedule/start/complete and concurrent booking exclusion passed; rules/persistence tests cover configurable approval, eligibility and state/revision safeguards. |
+| Assignments / التخصيصات | Organizational vehicle assignments and returns | Persistence coverage verifies ownership versus beneficiary access and limits temporary access to the assignment period. |
+| Work orders / أوامر العمل | Create/start/complete/cancel; blocking state, costs and readings | Live failed-inspection linkage and unsafe allocation rejection passed; persistence cases cover safety confirmation and multiple blocking orders. |
+| Inspections / الفحوص | Checklist results, failure follow-up and linked work orders | Live failed inspection creates a linked work order; rules/persistence cases cover failure notes and safety restrictions. |
+| Service plans / خطط الصيانة | Date, odometer or engine-hour due thresholds and completion | Persistence coverage exercises all three threshold types and separates readiness from availability. Automatic recurrence remains outside the claim. |
+| Fuel / الوقود | Dated liquid-fuel entries, volume, cost and odometer readings | Persistence cases cover reading order, cost reports, currency restrictions and rejection of electric-vehicle fuel records. Charging kWh is unsupported. |
+| Parts / القطع | Parts and receipts, issue, return and adjustment | Real HTTP and persistence concurrency checks reject stock overdraw. Validate deployed permissions and actual operational inputs. |
+| Reports / التقارير | Recorded fuel/work-order costs and completed-trip distance | Live journey/distance reconciliation passed; persistence cases cover scoped reports, financial entries and repeated local midnight. No full TCO claim. |
+| CSV / تبادل البيانات | Vehicle review/validation before import, row errors and scoped export | Live invalid preview/no partial records and scoped export passed; suite coverage includes import batch validation and formula escaping. |
+| QR / رمز المركبة | Shortcut to an authenticated vehicle record | Protected route/source and browser coverage; QR grants no access. Actual printed-label/device scan acceptance is a target-environment step. |
+| Web UX / تجربة الويب | Arabic/English, RTL/LTR, light/dark and responsive layouts | Admin and Dashboard results are recorded above, with fixture and rerun boundaries. Repeat relevant client journeys against the target deployment. |
+| Product site / الصفحة | Static bilingual landing, illustrative tour and setup guide | 24 layout cases plus 320px checks passed, including local assets and interactions. No public site deployment or accessibility certification is implied. |
 
 ## Explicitly separate capabilities
 

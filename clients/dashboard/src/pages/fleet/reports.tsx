@@ -165,9 +165,9 @@ export function FleetReports() {
               <Metric
                 title={t("metric.distanceKm")}
                 value={
-                  <span className="text-xl">
+                  <bdi className="text-xl">
                     {format.distance(data.distanceKm)}
-                  </span>
+                  </bdi>
                 }
               />
               <Metric

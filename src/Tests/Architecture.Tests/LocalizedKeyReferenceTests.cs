@@ -29,6 +29,8 @@ public sealed partial class LocalizedKeyReferenceTests
     private static readonly string[] NonLiteralKeySites =
     [
         "src/BuildingBlocks/Core/Exceptions/CustomException.cs: string key",
+        // The finite map, its callers and both Fleet catalogs are checked below.
+        "src/Modules/Fleet/Modules.Fleet/Domain/FleetRules.cs: FleetMessages.Key(message)",
         "src/Modules/Identity/Modules.Identity/Features/v1/Roles/RoleService.cs: messageKey",
     ];
 
@@ -58,6 +60,96 @@ public sealed partial class LocalizedKeyReferenceTests
             "Every key must exist in the neutral (English) resx of the catalog it targets, and that " +
             "entry's {n} placeholders must fit the arguments passed with it. Violations:\n  " +
             string.Join("\n  ", scan.Violations));
+    }
+
+    [Fact]
+    public void Fleet_Message_Map_Covers_Error_Callers_And_Both_Languages()
+    {
+        const string fleetRoot = "src/Modules/Fleet/Modules.Fleet/";
+        const string rulesPath = fleetRoot + "Domain/FleetRules.cs";
+        var files = SourceFiles().Where(file => file.Path.StartsWith(fleetRoot, StringComparison.Ordinal)).ToArray();
+        var messages = files.Single(file => file.Path == fleetRoot + "Localization/FleetMessages.cs").Source;
+        var mapDeclaration = FleetMessageMapRegex().Match(messages);
+        mapDeclaration.Success.ShouldBeTrue("FleetMessages.Key must remain a finite, reviewable switch map");
+        var map = new Dictionary<string, string>(StringComparer.Ordinal);
+        var keys = new List<(string Key, int ArgumentCount)>();
+        var fallbackCount = 0;
+        foreach (var arm in SplitArguments(messages, mapDeclaration.Index + mapDeclaration.Length - 1))
+        {
+            var match = FleetMessageArmRegex().Match(arm);
+            match.Success.ShouldBeTrue($"FleetMessages.Key contains a nonliteral or unreviewed switch arm: {arm}");
+            var key = match.Groups["key"].Value;
+            keys.Add((key, 0));
+            if (match.Groups["message"].Success)
+            {
+                map.TryAdd(match.Groups["message"].Value, key).ShouldBeTrue("each error message must have one mapping");
+            }
+            else
+            {
+                fallbackCount++;
+            }
+        }
+
+        map.Count.ShouldBeGreaterThan(70, "the finite-map scan must not silently stop matching");
+        fallbackCount.ShouldBe(1, "the fallback must itself be a literal catalog key");
+
+        var errorCallCount = 0;
+        var formatCallCount = 0;
+        foreach (var (path, source) in files)
+        {
+            foreach (var call in Code(FleetErrorCallRegex(), source))
+            {
+                // Unqualified calls belong to FleetRules itself; other types may have unrelated helpers.
+                if (!call.Groups["owner"].Success && path != rulesPath) continue;
+                var open = call.Index + call.Length - 1;
+                var args = SplitArguments(source, open);
+                if (path == rulesPath && args.SequenceEqual(["string message"])) continue; // Helper declarations.
+                args.Count.ShouldBe(1, Where(path, source, call.Index));
+                errorCallCount++;
+                if (TryReadLiteral(args[0], out var message))
+                {
+                    map.ContainsKey(message).ShouldBeTrue($"{Where(path, source, call.Index)}: error has no FleetMessages.Key mapping: {message}");
+                }
+                else
+                {
+                    // Parameterized validation messages replace the map's fallback immediately.
+                    // The general literal-key scan above checks that replacement and its arguments.
+                    var next = source[(MatchingClose(source, open) + 1)..].TrimStart();
+                    next.StartsWith(".Localized<FleetResources>(", StringComparison.Ordinal).ShouldBeTrue(
+                        $"{Where(path, source, call.Index)}: a dynamic error must immediately supply a literal Fleet key");
+                    TryReadLiteral(SplitArguments(next, next.IndexOf('('))[0], out _).ShouldBeTrue(
+                        $"{Where(path, source, call.Index)}: a dynamic error cannot supply another dynamic key");
+                }
+            }
+
+            foreach (var call in Code(FleetFormatCallRegex(), source))
+            {
+                var args = SplitArguments(source, call.Index + call.Length - 1);
+                TryReadLiteral(args[0], out var key).ShouldBeTrue($"{Where(path, source, call.Index)}: FleetMessages.Format requires a literal key");
+                keys.Add((key, args.Count - 1));
+                formatCallCount++;
+            }
+        }
+
+        errorCallCount.ShouldBeGreaterThan(70, "the error-caller scan must not silently stop matching");
+        formatCallCount.ShouldBeGreaterThanOrEqualTo(2, "the format-caller scan must not silently stop matching");
+        var marker = CatalogParityTests.DiscoverCatalogMarkers().Single(type => type.Name == "FleetResources");
+        var fieldType = marker.Assembly.GetType("GhaylFleet.Modules.Fleet.Localization.FleetField", throwOnError: true)!;
+        keys.AddRange(Enum.GetNames(fieldType).Select(field => ($"FleetField.{field}", 0)));
+        var manager = new ResourceManager(marker);
+        foreach (var culture in new[] { CultureInfo.InvariantCulture, CultureInfo.GetCultureInfo("ar") })
+        {
+            var entries = CatalogParityTests.OwnEntries(manager, culture);
+            entries.ShouldNotBeNull($"Fleet must ship its own {culture.Name} resource catalog without fallback");
+            foreach (var (key, argumentCount) in keys)
+            {
+                entries.TryGetValue(key, out var value).ShouldBeTrue($"{key} is missing from FleetResources [{culture.Name}]");
+                value.ShouldNotBeNullOrWhiteSpace($"{key} is empty in FleetResources [{culture.Name}]");
+                var indexes = CatalogParityTests.PlaceholderIndexes(value);
+                (indexes.Count == 0 ? 0 : indexes.Max + 1).ShouldBeLessThanOrEqualTo(argumentCount,
+                    $"{key} in FleetResources [{culture.Name}] needs more arguments than its caller supplies");
+            }
+        }
     }
 
     // The argument count drives the placeholder check, so a comma inside a literal or a comment must
@@ -343,4 +435,16 @@ public sealed partial class LocalizedKeyReferenceTests
 
     [GeneratedRegex(@"^""(?<value>[^""\\]*)""$")]
     private static partial Regex PlainLiteralRegex();
+
+    [GeneratedRegex(@"\bKey\s*\(\s*string\s+message\s*\)\s*=>\s*message\s+switch\s*\{")]
+    private static partial Regex FleetMessageMapRegex();
+
+    [GeneratedRegex(@"^(?:""(?<message>[^""\\]*)""|_)\s*=>\s*""(?<key>[^""\\]*)""$")]
+    private static partial Regex FleetMessageArmRegex();
+
+    [GeneratedRegex(@"(?<![\w.])(?:(?<owner>FleetRules)\.)?(?:Invalid|Conflict)\s*\(")]
+    private static partial Regex FleetErrorCallRegex();
+
+    [GeneratedRegex(@"\bFleetMessages\.Format\s*\(")]
+    private static partial Regex FleetFormatCallRegex();
 }

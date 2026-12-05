@@ -56,6 +56,7 @@ def main() -> int:
     }
     checks: list[str] = []
     failure: str | None = None
+    completed = False
     process: subprocess.Popen | None = None
 
     def check(condition: bool, label: str) -> None:
@@ -64,8 +65,8 @@ def main() -> int:
         checks.append(label)
         print("PASS " + label, flush=True)
 
-    def request(method: str, path: str, body=None, *, token="", tenant="root"):
-        headers = {"tenant": tenant, "Accept": "application/json", "Accept-Language": "en-US"}
+    def request(method: str, path: str, body=None, *, token="", tenant="root", language="en-US"):
+        headers = {"tenant": tenant, "Accept": "application/json", "Accept-Language": language}
         if token:
             headers["Authorization"] = "Bearer " + token
         data = None
@@ -132,9 +133,11 @@ def main() -> int:
                         "model": "Acceptance", "year": 2026, "odometerKm": 1000}
         vehicle = fleet("POST", "/vehicles", vehicle_body)
         check(fleet("GET", "/vehicles/" + vehicle["id"])["code"] == "ACCEPT-001", "Vehicle persisted and retrieved")
-        status, _ = request("PUT", "/api/v1/fleet/vehicles/" + vehicle["id"],
-                            {**vehicle_body, "revision": 0}, token=token)
+        status, conflict = request("PUT", "/api/v1/fleet/vehicles/" + vehicle["id"],
+                                   {**vehicle_body, "revision": 0}, token=token, language="ar-OM")
         check(status == 409, "Stale vehicle revision rejected")
+        detail = conflict.get("detail", "") if isinstance(conflict, dict) else ""
+        check(any("\u0600" <= char <= "\u06ff" for char in detail), "API conflict is localized in Arabic")
         now = datetime.now(timezone.utc)
         trip_body = {"title": "Acceptance journey", "origin": "Depot", "destination": "Workshop",
                      "startUtc": (now - timedelta(minutes=1)).isoformat(),
@@ -206,10 +209,28 @@ def main() -> int:
         check(status == 200 and other_rows["totalCount"] == 0, "New tenant cannot list another tenant's vehicles")
         status, _ = request("GET", "/api/v1/fleet/vehicles/" + vehicle["id"], token=other_token, tenant="fleet-acceptance-other")
         check(status == 404, "Cross-tenant vehicle identifier is inaccessible")
-        status, _ = request("GET", "/api/v1/fleet/vehicles", token=other_token, tenant="root")
-        check(status in (401, 403), "JWT tenant cannot be changed by a request header")
-    except (AssertionError, RuntimeError, subprocess.SubprocessError, urllib.error.URLError) as error:
-        failure = str(error)
+        # GhaylStack deliberately resolves authenticated callers by the verified
+        # tenant claim before considering the anonymous/login tenant header.
+        status, header_rows = request("GET", "/api/v1/fleet/vehicles", token=other_token, tenant="root")
+        check(status == 200 and header_rows["totalCount"] == 0,
+              "JWT tenant claim takes precedence over a conflicting request header")
+        status, _ = request("GET", "/api/v1/fleet/vehicles/" + vehicle["id"], token=other_token, tenant="root")
+        check(status == 404, "Conflicting tenant header cannot disclose a cross-tenant record")
+        status, other_vehicle = request("POST", "/api/v1/fleet/vehicles",
+            {**vehicle_body, "code": "ACCEPT-OTHER", "registration": "TEST-OTHER"}, token=other_token, tenant="root")
+        check(status == 200 and fleet("GET", "/vehicles")["totalCount"] == 1,
+              "Conflicting tenant header cannot write into the other workspace")
+        status, _ = request("GET", "/api/v1/fleet/vehicles/" + other_vehicle["id"],
+                            token=other_token, tenant="fleet-acceptance-other")
+        check(status == 200, "Header-conflict write remains in the authenticated tenant")
+        completed = True
+    except Exception as error:
+        if isinstance(error, (AssertionError, RuntimeError, subprocess.SubprocessError, urllib.error.URLError)):
+            failure = str(error)
+        else:
+            # Unexpected payloads may contain sensitive information. Record the
+            # failure type without printing their content or generated credentials.
+            failure = type(error).__name__ + " during acceptance; inspect local logs."
         print("FAIL " + failure, flush=True)
     finally:
         if process is not None and process.poll() is None:
@@ -219,8 +240,10 @@ def main() -> int:
             except subprocess.TimeoutExpired:
                 process.kill()
                 process.wait()
+        if not completed and failure is None:
+            failure = "Acceptance interrupted before completion."
         record = {"completedAtUtc": datetime.now(timezone.utc).isoformat(),
-                  "passed": failure is None, "checks": checks, "failure": failure,
+                  "passed": completed and failure is None, "checks": checks, "failure": failure,
                   "scope": "Real HTTP API, explicit migrations and disposable PostgreSQL; synthetic records."}
         (evidence_dir / "evidence.json").write_text(json.dumps(record, indent=2), encoding="utf-8")
     return 0 if failure is None else 1

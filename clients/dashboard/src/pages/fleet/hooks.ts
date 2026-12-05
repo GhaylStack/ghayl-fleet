@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { ApiRequestError } from "@/lib/api-client";
+import { regionalMoney } from "@/lib/regional";
 import { fleetKey, fromCanonical } from "./model";
 import { useFleet } from "./context";
 export function useFleetError() {
@@ -25,12 +26,7 @@ export function useFleetFormat() {
       maximumFractionDigits,
     }).format(value);
   const money = (value: number, currency = settings.currency) =>
-    new Intl.NumberFormat(i18n.language, {
-      style: "currency",
-      currency,
-      numberingSystem: "latn",
-      maximumFractionDigits: 3,
-    }).format(value);
+    regionalMoney(value, currency, i18n.language);
   const date = (value: unknown, time = false) => {
     if (typeof value !== "string" || !value) return t("common.none");
     const parsed = new Date(time ? value : `${value.slice(0, 10)}T12:00:00Z`);
