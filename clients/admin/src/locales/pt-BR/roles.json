@@ -126,5 +126,13 @@
   "perm.entry.Permissions.Webhooks.View": "Ver assinaturas e entregas de webhook",
   "perm.entry.Permissions.Webhooks.Create": "Criar assinaturas de webhook",
   "perm.entry.Permissions.Webhooks.Delete": "Excluir assinaturas de webhook",
-  "perm.entry.Permissions.Webhooks.Test": "Enviar entregas de teste de webhook"
+  "perm.entry.Permissions.Webhooks.Test": "Enviar entregas de teste de webhook",
+  "perm.group.fleet": "Frota",
+  "perm.blurb.fleet": "Concede acesso aos registros de veículos, operações, manutenção e políticas do espaço de trabalho.",
+  "perm.entry.Permissions.Fleet.View": "Ver registros da frota",
+  "perm.entry.Permissions.Fleet.Manage": "Gerenciar veículos e pessoas",
+  "perm.entry.Permissions.Fleet.Dispatch": "Designar viagens e registrar abastecimentos",
+  "perm.entry.Permissions.Fleet.Maintain": "Gerenciar manutenção e estoque",
+  "perm.entry.Permissions.Fleet.Approve": "Aprovar viagens",
+  "perm.entry.Permissions.Fleet.Settings": "Configurar políticas do espaço de trabalho"
 }
