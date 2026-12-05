@@ -159,7 +159,7 @@ class Recovery:
             "Enumerate application databases", restored=restored, capture=True)
         names = result.stdout.decode("utf-8").splitlines()
         if ("ghaylfleet-db" not in names or len(names) != len(set(names))
-                or any(not name or "\\x00" in name or "\\n" in name for name in names)):
+                or any(not name or chr(0) in name or chr(10) in name for name in names)):
             raise RecoveryFailure("Application database inventory is inconsistent")
         return names
 
