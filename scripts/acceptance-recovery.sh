@@ -103,6 +103,9 @@ class Recovery:
         self.override_path = self.work / "restore-images.json"
         self.restore_values = {}
         self.restore_volumes = {}
+        self.databases = []
+        self.probe_database = "fleet_recovery_probe_" + secrets.token_hex(6)
+        self.probe_created = False
 
     def step(self, label: str):
         self.checks.append(label)
@@ -141,6 +144,53 @@ class Recovery:
         result = self.run(["docker", "volume", "inspect", name], "Inspect acceptance volume",
                           capture=True, allow_failure=not required)
         return json.loads(result.stdout)[0] if result.returncode == 0 else None
+
+    def database_names(self, *, restored=False):
+        # The acceptance PostgreSQL container is exclusively owned by this
+        # disposable Compose project. Back up EVERY non-template database, not
+        # merely the default catalog DB. Separate external database servers
+        # remain an independent operator acceptance gate.
+        sql = ("SELECT datname FROM pg_database WHERE datallowconn "
+               "AND NOT datistemplate AND datname <> 'postgres' ORDER BY datname")
+        result = self.dc(["exec", "-T", "postgres", "sh", "-ec",
+            'export PGPASSWORD="$POSTGRES_PASSWORD"; exec psql -X -qAt -v ON_ERROR_STOP=1 '
+            '-U ghaylfleet -d ghaylfleet-db -c "$1"',
+            "fleet-database-enumeration", sql],
+            "Enumerate application databases", restored=restored, capture=True)
+        names = result.stdout.decode("utf-8").splitlines()
+        if ("ghaylfleet-db" not in names or len(names) != len(set(names))
+                or any(not name or "\\x00" in name or "\\n" in name for name in names)):
+            raise RecoveryFailure("Application database inventory is inconsistent")
+        return names
+
+    def create_secondary_probe(self):
+        # A second physical database makes the backup/restore test substantive.
+        # Its synthetic row is never registered as a product tenant or user.
+        self.dc(["exec", "-T", "postgres", "sh", "-ec",
+            'export PGPASSWORD="$POSTGRES_PASSWORD"; exec createdb -U ghaylfleet '
+            '--template=template0 "$1"',
+            "fleet-probe-creation", self.probe_database],
+            "Create disposable secondary recovery-probe database")
+        self.probe_created = True
+        sql = ("CREATE TABLE fleet_recovery_probe(marker text PRIMARY KEY); "
+               "INSERT INTO fleet_recovery_probe VALUES ('synthetic-fleet-recovery');")
+        self.dc(["exec", "-T", "postgres", "sh", "-ec",
+            'export PGPASSWORD="$POSTGRES_PASSWORD"; exec psql -X -v ON_ERROR_STOP=1 '
+            '-U ghaylfleet -d "$1" -c "$2"',
+            "fleet-probe-creation", self.probe_database, sql],
+            "Write synthetic secondary database recovery marker")
+        self.step("Disposable second PostgreSQL database contains a synthetic recovery marker")
+
+    def verify_secondary_probe(self, *, restored=False):
+        sql = "SELECT marker FROM fleet_recovery_probe"
+        result = self.dc(["exec", "-T", "postgres", "sh", "-ec",
+            'export PGPASSWORD="$POSTGRES_PASSWORD"; exec psql -X -qAt -v ON_ERROR_STOP=1 '
+            '-U ghaylfleet -d "$1" -c "$2"',
+            "fleet-probe-verification", self.probe_database, sql],
+            "Verify independent PostgreSQL database restoration",
+            restored=restored, capture=True)
+        if result.stdout.decode("utf-8").strip() != "synthetic-fleet-recovery":
+            raise RecoveryFailure("Secondary database marker did not survive recovery")
 
     def api_check(self, phase, *, restored=False):
         values = self.restore_values if restored else self.source_values
@@ -195,6 +245,7 @@ class Recovery:
         self.step("Source is a disposable Production project with private volumes and local SMTP")
         self.api_check("verify")
         self.step("Source operational records, credentials and object bytes verified before backup")
+        self.create_secondary_probe()
         images = {}
         for service, definition in config["services"].items():
             if not definition.get("image"):
@@ -240,11 +291,21 @@ class Recovery:
     def backup(self):
         self.source_stopped = True  # Even a partial stop must be repaired on exit.
         self.dc(["stop", "--timeout", "30", "api"], "Quiesce source API")
-        with (self.work / "database.dump").open("wb") as dump:
-            self.dc(["exec", "-T", "postgres", "sh", "-ec",
-                'export PGPASSWORD="$POSTGRES_PASSWORD"; exec pg_dump --format=custom --no-owner --no-privileges -U ghaylfleet -d ghaylfleet-db'],
-                "Create PostgreSQL logical backup", destination=dump)
-        self.step("PostgreSQL pg_dump completed while application writes were stopped")
+        self.databases = self.database_names()
+        if self.probe_database not in self.databases:
+            raise RecoveryFailure("Secondary database was omitted from the backup inventory")
+        for index, database in enumerate(self.databases):
+            dump_path = self.work / ("database-" + str(index) + ".dump")
+            with dump_path.open("wb") as dump:
+                self.dc(["exec", "-T", "postgres", "sh", "-ec",
+                    'export PGPASSWORD="$POSTGRES_PASSWORD"; exec pg_dump '
+                    '--format=custom --no-owner --no-privileges -U ghaylfleet -d "$1"',
+                    "fleet-backup", database],
+                    "Create isolated PostgreSQL logical backup", destination=dump)
+            if dump_path.stat().st_size < 50:
+                raise RecoveryFailure("PostgreSQL logical dump is unexpectedly empty")
+        self.step("Logical backups cover all " + str(len(self.databases)) +
+                  " local application databases, including the second physical database")
         prefix = self.source_values.get("FSH_REDIS_KEY_PREFIX", "").rstrip(":")
         key = (prefix + ":" if prefix else "") + "DataProtection-Keys"
         result = self.dc(["exec", "-T", "-e", "FLEET_DP_KEY=" + key, "redis", "sh", "-ec",
@@ -294,11 +355,23 @@ class Recovery:
         self.dc(["up", "-d", "--no-build", "--wait", "--wait-timeout", str(self.args.timeout),
                  "postgres", "redis", "rustfs", "mailpit"], "Start restored data services", restored=True,
                  timeout=self.args.timeout + 60)
-        with (self.work / "database.dump").open("rb") as dump:
-            self.dc(["exec", "-T", "postgres", "sh", "-ec",
-                'export PGPASSWORD="$POSTGRES_PASSWORD"; exec pg_restore --exit-on-error --no-owner --no-privileges -U ghaylfleet -d ghaylfleet-db'],
-                "Restore PostgreSQL into fresh database", restored=True, source=dump)
-        self.step("Database, object-store data and Valkey restored into isolated fresh volumes")
+        for index, database in enumerate(self.databases):
+            if database != "ghaylfleet-db":
+                self.dc(["exec", "-T", "postgres", "sh", "-ec",
+                    'export PGPASSWORD="$POSTGRES_PASSWORD"; exec createdb '
+                    '-U ghaylfleet --template=template0 "$1"',
+                    "fleet-db-restore", database],
+                    "Create independent restored PostgreSQL database", restored=True)
+            with (self.work / ("database-" + str(index) + ".dump")).open("rb") as dump:
+                self.dc(["exec", "-T", "postgres", "sh", "-ec",
+                    'export PGPASSWORD="$POSTGRES_PASSWORD"; exec pg_restore '
+                    '--exit-on-error --no-owner --no-privileges -U ghaylfleet -d "$1"',
+                    "fleet-db-restore", database],
+                    "Restore independent PostgreSQL database", restored=True, source=dump)
+        if self.database_names(restored=True) != self.databases:
+            raise RecoveryFailure("Recovered application database inventory differs from source")
+        self.verify_secondary_probe(restored=True)
+        self.step("All local application DBs and independent synthetic data restored with RustFS and Valkey")
         self.dc(["run", "--rm", "--no-deps", "migrator", "apply", "--seed"],
                 "Migrate restored database", restored=True, timeout=self.args.timeout + 60)
         self.dc(["up", "-d", "--no-build", "api"], "Start restored Production API", restored=True,
@@ -310,6 +383,7 @@ class Recovery:
                 "Repeat current-version migrator", restored=True, timeout=self.args.timeout + 60)
         self.dc(["start", "api"], "Restart restored API", restored=True)
         self.api_check("verify", restored=True)
+        self.verify_secondary_probe(restored=True)
         self.step("Current-version migrator is repeatable and restart preserves recovered records, credentials and files")
 
     def cleanup(self):
@@ -318,6 +392,18 @@ class Recovery:
             self.resume_source()
         except (Exception, KeyboardInterrupt):
             failures.append("Could not confirm source installation resumed")
+        if self.probe_created:
+            try:
+                # Restore the test source to its original DB inventory. Never
+                # remove a non-synthetic database or another Compose project.
+                self.dc(["exec", "-T", "postgres", "sh", "-ec",
+                    'export PGPASSWORD="$POSTGRES_PASSWORD"; exec dropdb '
+                    '-U ghaylfleet --if-exists "$1"',
+                    "fleet-probe-cleanup", self.probe_database],
+                    "Remove only acceptance-created secondary database")
+                self.step("Synthetic secondary database removed from original installation")
+            except (Exception, KeyboardInterrupt):
+                failures.append("Could not remove the acceptance-created secondary database")
         if self.restore_created:
             try:
                 # --project-name is unique and all persistent volume ownership was
@@ -379,7 +465,7 @@ def main():
         "passed": failure is None and not cleanup_failures,
         "checks": recovery.checks if recovery else [], "failure": failure,
         "cleanupFailures": cleanup_failures, "details": recovery.details if recovery else {},
-        "scope": "PostgreSQL logical backup plus stopped RustFS and Valkey volumes; isolated restore; current-version migrator and restart rehearsal. No previous-release upgrade is claimed."}
+        "scope": "All databases within the disposable PostgreSQL container, including a physical second-database sentinel, plus stopped RustFS and Valkey volumes; isolated restore and repeated current migrator. External tenant DB servers and prior-release upgrades remain untested."}
     destination = Path(args.evidence).resolve()
     if destination in {Path(args.source_env).resolve(), Path(args.state_file).resolve(), Path(args.compose_file).resolve()}:
         return 1
