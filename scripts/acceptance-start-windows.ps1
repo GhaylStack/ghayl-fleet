@@ -141,8 +141,13 @@ exit 99
         $secondTrace -match 'up -d --no-build') 'NoBuild reuses Docker images and preserves all existing configuration bytes'
     $beforeUnsafe = @($secondTrace -split '\r?\n' | Where-Object { $_ -match 'up -d' }).Count
 
-    [IO.File]::WriteAllText($privateEnv,
-        ([IO.File]::ReadAllText($privateEnv) -replace '(?m)^FSH_BIND_HOST=127\.0\.0\.1$', 'FSH_BIND_HOST=0.0.0.0'), $encoding)
+    # PowerShell's WriteAllLines produces CRLF on Windows; a bare "$" would
+    # match before LF but *after* CR, silently leaving the original binding.
+    $unsafeContents = [IO.File]::ReadAllText($privateEnv) -replace '(?m)^FSH_BIND_HOST=127\.0\.0\.1(?=\r?$)', 'FSH_BIND_HOST=0.0.0.0'
+    if ($unsafeContents -notmatch '(?m)^FSH_BIND_HOST=0\.0\.0\.0(?=\r?$)') {
+        throw 'Test fixture did not establish a non-loopback bind host'
+    }
+    [IO.File]::WriteAllText($privateEnv, $unsafeContents, $encoding)
     $unsafe = Invoke-FleetStart $project '-NoBuild'
     $afterUnsafe = @(([IO.File]::ReadAllText($trace)) -split '\r?\n' | Where-Object { $_ -match 'up -d' }).Count
     Confirm-FleetStart ($unsafe.ExitCode -ne 0 -and $beforeUnsafe -eq $afterUnsafe) 'Launcher refuses public bind host before starting any Compose service'
