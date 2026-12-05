@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "checkpointDate": "2026-12-05",
+  "title": "Ghayl Fleet private full source-archive installation acceptance",
+  "verification": {
+    "runId": 47525768732,
+    "runUrl": "https://github.com/GhaylStack/ghayl-fleet/actions/runs/47525768732",
+    "jobId": 145691865210,
+    "headCommit": "dac53892e34201d61b6c10d7f15d750c5890a830",
+    "downloadedSourceCommit": "d77f22ca51f1e832b05b8c3b26abc04c57076777",
+    "event": "pull_request",
+    "conclusion": "success",
+    "runAttempt": 1,
+    "sourceFiles": 3103
+  },
+  "results": {
+    "sourceZipClean": true,
+    "productionComposeBuildAndStartup": true,
+    "installedRealApiChecks": 76,
+    "realAdminDashboardBrowserChecks": 150,
+    "realBrowserJourneys": 20,
+    "isolatedRecoveryChecks": 10,
+    "recoveredDatabase": "ghaylfleet-db",
+    "valkeyDataProtectionRestored": true,
+    "rustfsPrivateAndPublicFilesRestored": true,
+    "restoredAuthResetTokenAndRecordsVerified": true,
+    "repeatedCurrentVersionMigrationPassed": true,
+    "failureCount": 0
+  },
+  "artifact": {
+    "name": "downloaded-installation-evidence",
+    "artifactId": 15935309798,
+    "sizeBytes": 1231474,
+    "expiresAt": "2026-12-12T14:00:47Z",
+    "runUrl": "https://github.com/GhaylStack/ghayl-fleet/actions/runs/47525768732"
+  },
+  "isolation": "GitHub disposable Linux runner; full private repository source ZIP; Production Docker Compose; fresh PostgreSQL, Valkey and RustFS; Mailpit local test SMTP; synthetic tenant/user/vehicle data.",
+  "limitations": [
+    "One local PostgreSQL database verified in this run; multi-database recovery has a separate PR and test.",
+    "The SMTP sink is local Mailpit, not an external email delivery service.",
+    "No target-environment TLS, DNS, production secrets, external object storage or monitoring validation is claimed.",
+    "Windows setup contract is simulated and does not verify a complete application install on a Windows Docker Desktop machine.",
+    "No native iOS/Android device acceptance or real GPS/telematics/fuel-card provider integration is implied.",
+    "This is a private acceptance run, not public release or production certification."
+  ]
+}
