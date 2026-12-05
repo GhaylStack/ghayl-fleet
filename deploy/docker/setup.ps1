@@ -92,7 +92,28 @@ try {
     }
     $fleetDocker = Get-Command docker -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if (-not $fleetDocker) {
-        throw 'Docker is not installed or is not on PATH. Install/start Docker Desktop, then open a new PowerShell window and run setup again.'
+        # Docker Desktop can be installed successfully while its CLI directory
+        # is absent from PATH in an existing Windows session. Check only known
+        # installer locations; do not recurse arbitrary directories.
+        $fleetDockerCandidates = @()
+        if ($env:ProgramFiles) {
+            $fleetDockerCandidates += (Join-Path $env:ProgramFiles 'Docker\Docker\resources\bin\docker.exe')
+            $fleetDockerCandidates += (Join-Path $env:ProgramFiles 'Docker\Docker\resources\docker.exe')
+        }
+        if ($env:LOCALAPPDATA) {
+            $fleetDockerCandidates += (Join-Path $env:LOCALAPPDATA 'Programs\DockerDesktop\resources\bin\docker.exe')
+        }
+        foreach ($fleetDockerCandidate in $fleetDockerCandidates) {
+            if (Test-Path -LiteralPath $fleetDockerCandidate -PathType Leaf) {
+                $fleetDockerDirectory = Split-Path -Parent $fleetDockerCandidate
+                $env:PATH = $fleetDockerDirectory + [IO.Path]::PathSeparator + $env:PATH
+                $fleetDocker = Get-Command docker -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+                if ($fleetDocker) { break }
+            }
+        }
+    }
+    if (-not $fleetDocker) {
+        throw 'Docker CLI not found. Install/start Docker Desktop, or make docker.exe available on PATH, then retry.'
     }
     try {
         & $fleetDocker.Source compose version *> $null
