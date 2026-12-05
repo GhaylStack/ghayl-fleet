@@ -36,21 +36,23 @@
 
 ## التشغيل الأول
 
-ثبّت وشغّل Docker Desktop بوضع حاويات Linux، أو Docker Engine مع إضافة Compose. نزّل ZIP كاملًا من المستودع الخاص، وفك الضغط، ثم نفّذ من المجلد الرئيسي:
+ثبّت وشغّل Docker Desktop بوضع حاويات Linux، أو Docker Engine مع إضافة Compose، ثم نزّل ZIP كاملًا من المستودع الخاص وفك الضغط. **في Windows** يمكنك التجهيز والتشغيل بأمر واحد من مجلد المشروع الرئيسي:
+
+```cmd
+run-local.cmd
+```
+
+ويمكن تشغيل `powershell -NoProfile -File run-local.ps1` من PowerShell، أو إعادة استخدام الصور المبنية بالأمر `run-local.cmd -NoBuild`. يفحص المشغّل Docker والخدمة ووضع حاويات Linux، ويكتشف مسارات Docker Desktop المعروفة إن لم يكن `docker` ظاهرًا في PATH، ويحافظ على ملف `.env` وبيانات التثبيت السابق. يرفض التشغيل الموجّه إلى منافذ عامة؛ للنشر الإنتاجي استخدم دليل العمليات.
+
+**في Linux أو macOS** نفّذ من المجلد الرئيسي:
 
 ```sh
-bash deploy/docker/setup.sh --non-interactive
+sh deploy/docker/setup.sh --non-interactive
 cd deploy/docker
 docker compose up -d --build
 ```
 
-في Windows استبدل الأمر الأول بـ:
-
-```powershell
-powershell -NoProfile -File deploy/docker/setup.ps1 -NonInteractive
-```
-
-يبني Docker التطبيق والخدمات، فلا تحتاج لتثبيت .NET أو Node.js على جهازك لهذا المسار. يحتاج البناء الأول إلى اتصال بالإنترنت لتنزيل الاعتماديات وقد يستغرق عدة دقائق.
+يبني Docker التطبيق والخدمات، فلا تحتاج لتثبيت .NET أو Node.js على جهازك لهذا المسار. يحتاج البناء الأول إلى اتصال بالإنترنت لتنزيل الاعتماديات وقد يستغرق عدة دقائق. تحقّق من حالة الخدمات قبل تسجيل الدخول.
 
 افتح [الإدارة](http://localhost:8081)، واستخدم معرّف `root` والبريد `admin@root.com` وكلمة المرور المولّدة في قيمة `SEED_ADMIN_PASSWORD` داخل ملفك الخاص `deploy/docker/.env`. أنشئ مساحة عمل، ثم افتح [لوحة التشغيل](http://localhost:8082) بمعرّف المساحة وحساب مسؤولها. يحافظ المُثبّت على ملف الإعدادات الموجود ولا يحذف بياناتك. يشرح [دليل البداية بالعربية والإنجليزية](docs/FIRST-RUN.md) الخطوات ومعالجة مشاكل التشغيل.
 
