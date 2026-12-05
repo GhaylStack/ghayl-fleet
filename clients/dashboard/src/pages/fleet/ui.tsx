@@ -1,0 +1,145 @@
+import { createContext, useContext, useDeferredValue, useState, type ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { AlertCircle, ArrowRight, Check, ChevronLeft, ChevronRight, LoaderCircle, LockKeyhole, Search, X } from "lucide-react";
+import { useAuth } from "@/auth/use-auth";
+import { fleetList, fleetSettings, fleetVehicle, type FleetRecord, type FleetSettings } from "@/api/fleet";
+import { readOrganization, type UnitPage } from "@/api/organizations";
+import { ApiRequestError } from "@/lib/api-client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Field } from "@/components/list/field";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/cn";
+import { fleetKey, fromCanonical, type ColumnSpec, type FieldSpec, type FleetKey, type FormValues } from "./model";
+import "./fleet.css";
+
+const FleetContext = createContext<{ settings: FleetSettings; tenant: string; can: (permission: string) => boolean } | null>(null);
+export function useFleet() { const value = useContext(FleetContext); if (!value) throw new Error("FleetProvider is required"); return value; }
+export function FleetProvider({ children }: { children: ReactNode }) {
+  const { user, permissionsHydrated } = useAuth();
+  const { t } = useTranslation("fleet");
+  const can = (permission: string) => Boolean(user?.permissions.includes(`Permissions.Fleet.${permission}`));
+  const tenant = user?.tenant ?? "";
+  const settings = useQuery({ queryKey: ["fleet", tenant, "settings"], queryFn: fleetSettings, enabled: can("View"), staleTime: 60_000 });
+  if (!permissionsHydrated) return <FleetLoading />;
+  if (!can("View")) return <div className="fleet-empty"><LockKeyhole aria-hidden /><h1>{t("common.permissionTitle")}</h1><p>{t("common.permissionBody")}</p></div>;
+  if (settings.isPending) return <FleetLoading />;
+  if (settings.isError) return <FleetError error={settings.error} retry={() => void settings.refetch()} />;
+  return <FleetContext.Provider value={{ settings: settings.data, tenant, can }}>{children}</FleetContext.Provider>;
+}
+export function FleetLoading() {
+  const { t } = useTranslation("fleet");
+  return <div className="space-y-5" role="status" aria-busy="true"><span className="sr-only">{t("common.loading")}</span><Skeleton className="h-12 w-64" /><div className="grid grid-cols-2 gap-4 lg:grid-cols-4">{[1,2,3,4].map(n => <Skeleton key={n} className="h-28 rounded-xl" />)}</div><Skeleton className="h-64 rounded-xl" /></div>;
+}
+export function useFleetError() {
+  const { t } = useTranslation("fleet");
+  return (error: unknown) => {
+    if (error instanceof ApiRequestError) {
+      if (error.problem?.code?.startsWith("Fleet.") && error.problem.detail) return error.problem.detail;
+      if (error.status === 409) return t("common.conflict");
+      if (error.status === 403) return t("common.forbidden");
+      if (error.status === 404) return t("common.notFound");
+      if (error.status === 400) return t("common.validation");
+    }
+    return t("common.networkError");
+  };
+}
+export function FleetError({ error, retry }: { error: unknown; retry?: () => void }) {
+  const { t } = useTranslation("fleet"); const describe = useFleetError();
+  return <div className="fleet-error" role="alert"><AlertCircle className="size-5 shrink-0" aria-hidden /><div className="min-w-0 flex-1"><p className="font-semibold">{t("common.errorTitle")}</p><p className="mt-1 text-sm">{typeof error === "string" ? error : describe(error)}</p></div>{retry && <Button variant="outline" size="sm" onClick={retry}>{t("common.retry")}</Button>}</div>;
+}
+export function FleetEmpty({ filtered = false, children }: { filtered?: boolean; children?: ReactNode }) {
+  const { t } = useTranslation("fleet");
+  return <div className="fleet-empty"><Search className="size-8" aria-hidden /><h2>{t(filtered ? "common.noMatches" : "common.empty")}</h2><p>{t(filtered ? "common.noMatchesBody" : "common.emptyBody")}</p>{children}</div>;
+}
+export function ValueLabel({ value }: { value: unknown }) {
+  const { t, i18n } = useTranslation("fleet");
+  if (value === null || value === undefined || value === "") return <span className="text-[var(--color-muted-foreground)]">{t("common.none")}</span>;
+  const key = `value.${String(value)}`;
+  return <>{i18n.exists(key, { ns: "fleet" }) ? t(fleetKey(key)) : String(value)}</>;
+}
+export function StatusBadge({ value }: { value: unknown }) {
+  const text = String(value ?? "");
+  const tone = ["ready", "pass", "completed", "approved", "active"].includes(text) ? "success" : ["fail", "critical", "out-of-service", "cancelled", "retired"].includes(text) ? "danger" : ["pending-approval", "maintenance", "high", "open"].includes(text) ? "warning" : "info";
+  return <span className={`fleet-badge fleet-badge-${tone}`}><span aria-hidden className="size-1.5 rounded-full bg-current" /><ValueLabel value={value} /></span>;
+}
+export function useFleetFormat() {
+  const { settings } = useFleet(); const { i18n, t } = useTranslation("fleet");
+  const number = (value: number, maximumFractionDigits = 1) => new Intl.NumberFormat(i18n.language, { numberingSystem: "latn", maximumFractionDigits }).format(value);
+  const money = (value: number, currency = settings.currency) => new Intl.NumberFormat(i18n.language, { style: "currency", currency, numberingSystem: "latn", maximumFractionDigits: 3 }).format(value);
+  const date = (value: unknown, time = false) => {
+    if (typeof value !== "string" || !value) return t("common.none");
+    const parsed = new Date(time ? value : `${value.slice(0, 10)}T12:00:00Z`);
+    if (Number.isNaN(parsed.getTime())) return t("common.none");
+    return new Intl.DateTimeFormat(i18n.language, { numberingSystem: "latn", timeZone: time ? settings.timeZone : "UTC", dateStyle: "medium", ...(time ? { timeStyle: "short" as const } : {}) }).format(parsed);
+  };
+  const distance = (value: number) => `${number(fromCanonical(value, "odometerKm", settings))} ${t(fleetKey(`unit.${settings.distanceUnit}`))}`;
+  const volume = (value: number) => `${number(fromCanonical(value, "litres", settings))} ${t(fleetKey(`unit.${settings.volumeUnit}`))}`;
+  return { number, money, date, distance, volume };
+}
+export function VehicleLink({ id }: { id: string }) {
+  const { tenant } = useFleet(); const { t } = useTranslation("fleet");
+  const vehicle = useQuery({ queryKey: ["fleet", tenant, "vehicle", id], queryFn: () => fleetVehicle(id), staleTime: 60_000 });
+  return <Link className="fleet-link" to={`/fleet/vehicles/${id}`} title={t("common.view")}>{vehicle.data ? `${vehicle.data.code} · ${vehicle.data.registration}` : vehicle.isPending ? t("common.loading") : id.slice(0, 8)}</Link>;
+}
+export function FieldValue({ value, column }: { value: unknown; column: ColumnSpec }) {
+  const { t } = useTranslation("fleet"); const format = useFleetFormat();
+  if (value === null || value === undefined || value === "") return <span className="text-[var(--color-muted-foreground)]">{t("common.none")}</span>;
+  switch (column.type) {
+    case "status": return <StatusBadge value={value} />;
+    case "enum": return <ValueLabel value={value} />;
+    case "boolean": return column.name === "active" ? <ValueLabel value={value ? "active" : "inactive"} /> : <>{t(value ? "common.yes" : "common.no")}</>;
+    case "date": return <>{format.date(value)}</>;
+    case "datetime": return <>{format.date(value, true)}</>;
+    case "money": return <bdi className="tabular-nums">{format.money(Number(value))}</bdi>;
+    case "distance": return <bdi className="tabular-nums">{format.distance(Number(value))}</bdi>;
+    case "volume": return <bdi className="tabular-nums">{format.volume(Number(value))}</bdi>;
+    case "vehicle": return <VehicleLink id={String(value)} />;
+    default: return <>{typeof value === "number" ? format.number(value) : String(value)}</>;
+  }
+}
+export function FleetTable({ rows, columns, caption, actions, onOpen }: { rows: FleetRecord[]; columns: ColumnSpec[]; caption: string; actions?: (row: FleetRecord) => ReactNode; onOpen?: (row: FleetRecord) => void }) {
+  const { t } = useTranslation("fleet"); const { settings } = useFleet();
+  const label = (name: string) => t(fleetKey(`field.${name}`), { unit: name === "litres" ? t(fleetKey(`unit.${settings.volumeUnit}`)) : t(fleetKey(`unit.${settings.distanceUnit}`)) });
+  return <div className="fleet-table-wrap"><table className="fleet-table"><caption className="sr-only">{caption}</caption><thead><tr>{columns.map(col => <th key={col.name} scope="col">{label(col.name)}</th>)}{actions && <th scope="col">{t("common.actions")}</th>}</tr></thead><tbody>{rows.map(row => <tr key={row.id}>{columns.map((col, index) => <td key={col.name} data-label={label(col.name)}><div className="min-w-0">{index === 0 && onOpen && col.type !== "vehicle" ? <button type="button" className="fleet-link text-start font-semibold" onClick={() => onOpen(row)}><FieldValue value={row[col.name]} column={col} /></button> : <FieldValue value={row[col.name]} column={col} />}{col.secondary && row[col.secondary] !== null && row[col.secondary] !== undefined && <div className="mt-1 truncate text-xs text-[var(--color-muted-foreground)]">{String(row[col.secondary])}</div>}</div></td>)}{actions && <td data-label={t("common.actions")}><div className="flex flex-wrap items-center gap-1.5">{actions(row)}</div></td>}</tr>)}</tbody></table></div>;
+}
+export function FleetPager({ page, total, pageSize, onPage }: { page: number; total: number; pageSize: number; onPage: (page: number) => void }) {
+  const { t } = useTranslation("fleet"); const pages = Math.max(1, Math.ceil(total / pageSize));
+  return <div className="flex flex-wrap items-center justify-between gap-3 pt-2"><p className="text-xs text-[var(--color-muted-foreground)]">{t("common.page", { page, pages, count: total })}</p><div className="flex gap-2"><Button variant="outline" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)}><ChevronLeft className="size-4 rtl:rotate-180" />{t("common.previous")}</Button><Button variant="outline" size="sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>{t("common.next")}<ChevronRight className="size-4 rtl:rotate-180" /></Button></div></div>;
+}
+
+function LookupField({ id, field, value, onChange }: { id: string; field: FieldSpec; value: string; onChange: (value: string) => void }) {
+  const { tenant } = useFleet(); const { t, i18n } = useTranslation("fleet");
+  const [search, setSearch] = useState(""); const [open, setOpen] = useState(false); const [selected, setSelected] = useState<{ value: string; label: string } | null>(null);
+  const deferred = useDeferredValue(search);
+  const results = useQuery({ queryKey: ["fleet", tenant, "lookup", field.type, deferred], enabled: open,
+    queryFn: async () => {
+      if (field.type === "organization") {
+        const data = await readOrganization<UnitPage>(`units?${new URLSearchParams({ pageNumber: "1", pageSize: "50", search: deferred, isActive: "true" })}`);
+        return data.items.map(unit => ({ value: unit.id, label: i18n.language.startsWith("ar") && unit.arabicName ? unit.arabicName : unit.name }));
+      }
+      if (field.type === "driver") { const data = await fleetList("drivers", { page: 1, pageSize: 50, search: deferred }); return data.items.filter(driver => driver.active).map(driver => ({ value: driver.id, label: `${driver.name} · ${driver.licenseNumber}` })); }
+      const data = await fleetList("vehicles", { page: 1, pageSize: 50, search: deferred }); return data.items.map(vehicle => ({ value: vehicle.id, label: `${vehicle.code} · ${vehicle.registration} · ${vehicle.make} ${vehicle.model}` }));
+    }, staleTime: 15_000 });
+  const selectedVehicle = useQuery({ queryKey: ["fleet", tenant, "vehicle", value], queryFn: () => fleetVehicle(value), enabled: Boolean(value) && field.type === "vehicle" && !selected, staleTime: 60_000 });
+  const label = selected?.value === value ? selected.label : selectedVehicle.data ? `${selectedVehicle.data.code} · ${selectedVehicle.data.registration}` : value ? t("common.selected") : t("common.selectSearch");
+  return <div className="relative"><div className="flex gap-1"><Button id={id} type="button" variant="outline" className="w-full justify-between overflow-hidden text-start font-normal" aria-expanded={open} aria-controls={`${id}-options`} onClick={() => setOpen(!open)}><span className="truncate">{label}</span><Search className="size-4 shrink-0" /></Button>{value && !field.required && <Button type="button" variant="ghost" size="icon-sm" aria-label={t("common.clear")} onClick={() => { onChange(""); setSelected(null); }}><X className="size-4" /></Button>}</div>{open && <div id={`${id}-options`} className="mt-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-2 shadow-sm"><Input autoFocus aria-label={t("common.search")} value={search} onChange={e => setSearch(e.target.value)} placeholder={t("common.search")} />{results.isPending && <p className="py-3 text-sm">{t("common.loading")}</p>}{results.isError && <FleetError error={results.error} retry={() => void results.refetch()} />}<ul className="mt-1 max-h-44 overflow-y-auto">{results.data?.map(option => <li key={option.value}><button type="button" className="flex w-full items-center gap-2 rounded-md p-2 text-start text-sm hover:bg-[var(--color-accent)]" onClick={() => { onChange(option.value); setSelected(option); setOpen(false); }}><span className="flex-1">{option.label}</span>{option.value === value && <Check className="size-4" />}</button></li>)}</ul>{results.data?.length === 0 && <p className="py-3 text-sm text-[var(--color-muted-foreground)]">{t("common.noMatches")}</p>}</div>}</div>;
+}
+export function FleetFields({ fields, values, onChange, disabled = false }: { fields: FieldSpec[]; values: FormValues; onChange: (key: string, value: string | boolean) => void; disabled?: boolean }) {
+  const { t } = useTranslation("fleet"); const { settings } = useFleet();
+  return <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">{fields.map(field => {
+    const id = `fleet-${field.name}`;
+    const label = t(fleetKey(`field.${field.name}`), { unit: t(fleetKey(`unit.${field.name === "litres" ? settings.volumeUnit : settings.distanceUnit}`)) });
+    const value = values[field.name] ?? "";
+    if (field.type === "checkbox") return <label key={id} htmlFor={id} className="fleet-check"><input id={id} type="checkbox" checked={Boolean(value)} disabled={disabled} onChange={e => onChange(field.name, e.target.checked)} /><span>{label}{field.hint && <span className="mt-1 block text-xs font-normal text-[var(--color-muted-foreground)]">{t(field.hint)}</span>}</span></label>;
+    return <div key={id} className={field.type === "textarea" ? "sm:col-span-2" : undefined}><Field id={id} label={label} required={field.required} hint={field.hint ? t(field.hint) : undefined}>{["vehicle", "driver", "organization"].includes(field.type ?? "") ? <LookupField id={id} field={field} value={String(value)} onChange={v => onChange(field.name, v)} /> : field.type === "select" ? <select id={id} className="fleet-input" required={field.required} disabled={disabled} value={String(value)} onChange={e => onChange(field.name, e.target.value)}>{!field.default && <option value="">{t("common.select")}</option>}{field.options?.map(option => <option key={option} value={option}>{t(fleetKey(`value.${option}`))}</option>)}</select> : field.type === "textarea" ? <textarea id={id} rows={3} className="fleet-input h-auto" maxLength={4000} disabled={disabled} value={String(value)} onChange={e => onChange(field.name, e.target.value)} /> : <Input id={id} type={field.type ?? "text"} required={field.required} min={field.min} max={field.max} step={field.type === "number" ? ["year", "seats", "dueSoonDays"].includes(field.name) ? "1" : "any" : undefined} maxLength={field.type === "number" ? undefined : 500} disabled={disabled} value={String(value)} onChange={e => onChange(field.name, e.target.value)} />}</Field></div>;
+  })}</div>;
+}
+export function Metric({ title, value, detail, to }: { title: string; value: ReactNode; detail?: string; to?: string }) {
+  const content = <><div className="flex items-start justify-between gap-2"><p className="text-xs font-medium text-[var(--color-muted-foreground)]">{title}</p>{to && <ArrowRight aria-hidden className="size-3.5 text-[var(--color-muted-foreground)] rtl:rotate-180" />}</div><p className="mt-3 text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">{value}</p>{detail && <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">{detail}</p>}</>;
+  return to ? <Link className="fleet-metric transition-colors hover:border-[var(--color-primary)]" to={to}>{content}</Link> : <div className="fleet-metric">{content}</div>;
+}
+export function SavingButton({ pending, label }: { pending: boolean; label?: FleetKey }) { const { t } = useTranslation("fleet"); return <Button type="submit" disabled={pending}>{pending && <LoaderCircle className="size-4 animate-spin" />}{t(pending ? "common.saving" : label ?? "common.save")}</Button>; }
+export function FleetSection({ title, children, className }: { title?: string; children: ReactNode; className?: string }) { return <section className={cn("fleet-section", className)}>{title && <h2 className="mb-4 text-base font-semibold">{title}</h2>}{children}</section>; }

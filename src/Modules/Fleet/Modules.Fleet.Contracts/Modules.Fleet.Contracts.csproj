@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>GhaylFleet.Modules.Fleet.Contracts</RootNamespace>
+    <AssemblyName>GhaylFleet.Modules.Fleet.Contracts</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/Shared/Shared.csproj" />
+  </ItemGroup>
+</Project>

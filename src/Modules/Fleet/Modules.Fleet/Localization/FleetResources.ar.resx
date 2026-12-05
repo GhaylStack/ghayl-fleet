@@ -1,0 +1,393 @@
+<?xml version='1.0' encoding='utf-8'?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms</value>
+  </resheader>
+  <data name="Fleet.RecordMissing" xml:space="preserve">
+    <value>السجل غير متاح أو خارج نطاق صلاحياتك.</value>
+  </data>
+  <data name="Fleet.PeriodInvalid" xml:space="preserve">
+    <value>يجب أن تكون النهاية بعد البداية وألا تتجاوز المدة 366 يومًا.</value>
+  </data>
+  <data name="Fleet.StaleRevision" xml:space="preserve">
+    <value>تغيّر هذا السجل. حدّث الصفحة قبل المحاولة مجددًا.</value>
+  </data>
+  <data name="Fleet.OdometerDecrease" xml:space="preserve">
+    <value>لا يمكن خفض قراءة عداد المسافة.</value>
+  </data>
+  <data name="Fleet.InvalidState" xml:space="preserve">
+    <value>هذا الإجراء غير متاح في الحالة الحالية للسجل.</value>
+  </data>
+  <data name="Fleet.VehicleNotReady" xml:space="preserve">
+    <value>يجب أن تكون المركبة جاهزة فنيًا قبل إسناد الرحلة.</value>
+  </data>
+  <data name="Fleet.DocumentsExpired" xml:space="preserve">
+    <value>يجب أن تظل وثائق المركبة سارية طوال الرحلة.</value>
+  </data>
+  <data name="Fleet.DriverUnavailable" xml:space="preserve">
+    <value>يجب أن يكون السائق نشطًا ورخصته سارية طوال الرحلة.</value>
+  </data>
+  <data name="Fleet.AdjustmentInvalid" xml:space="preserve">
+    <value>يجب أن تكون كمية تسوية المخزون غير صفرية وضمن النطاق المسموح.</value>
+  </data>
+  <data name="Fleet.InsufficientStock" xml:space="preserve">
+    <value>المخزون غير كافٍ لتسجيل هذه الحركة.</value>
+  </data>
+  <data name="Fleet.VehicleYearInvalid" xml:space="preserve">
+    <value>سنة صنع المركبة خارج النطاق المسموح.</value>
+  </data>
+  <data name="Fleet.SeatsInvalid" xml:space="preserve">
+    <value>عدد المقاعد خارج النطاق المسموح.</value>
+  </data>
+  <data name="Fleet.InspectionItemsInvalid" xml:space="preserve">
+    <value>يجب أن يحتوي الفحص على بند واحد إلى 100 بند.</value>
+  </data>
+  <data name="Fleet.InspectionItemMissing" xml:space="preserve">
+    <value>لا يمكن ترك بند الفحص فارغًا.</value>
+  </data>
+  <data name="Fleet.InspectionDefectNotesRequired" xml:space="preserve">
+    <value>أضف وصفًا لكل بند فحص غير مجتاز.</value>
+  </data>
+  <data name="Fleet.InspectionUnchecked" xml:space="preserve">
+    <value>يجب فحص بند واحد على الأقل.</value>
+  </data>
+  <data name="Fleet.RetiredWorkOrder" xml:space="preserve">
+    <value>لا يمكن إنشاء أمر صيانة لمركبة مستبعدة من الخدمة.</value>
+  </data>
+  <data name="Fleet.TripBlocksServiceStart" xml:space="preserve">
+    <value>أكمل الرحلة الجارية قبل بدء أعمال الورشة.</value>
+  </data>
+  <data name="Fleet.SafetyCheckRequired" xml:space="preserve">
+    <value>يلزم اجتياز فحص السلامة لإغلاق الصيانة المانعة للتشغيل.</value>
+  </data>
+  <data name="Fleet.TripBlocksServiceComplete" xml:space="preserve">
+    <value>أكمل الرحلة الجارية قبل إنهاء أعمال الورشة.</value>
+  </data>
+  <data name="Fleet.SafetyOrderCannotCancel" xml:space="preserve">
+    <value>أصلح عيوب الفحص وتحقق من السلامة قبل إغلاق أمر الصيانة.</value>
+  </data>
+  <data name="Fleet.IssuedPartsRequireCompletion" xml:space="preserve">
+    <value>يجب إكمال أمر الصيانة الذي صُرفت له قطع للحفاظ على سجل التكلفة.</value>
+  </data>
+  <data name="Fleet.BlockingDefectRequiresWorkOrder" xml:space="preserve">
+    <value>يتطلب العيب المانع للتشغيل أمر صيانة لتوثيق الإصلاح والتحقق منه.</value>
+  </data>
+  <data name="Fleet.RetiredInspection" xml:space="preserve">
+    <value>لا يمكن تسجيل فحص تشغيلي لمركبة مستبعدة من الخدمة.</value>
+  </data>
+  <data name="Fleet.ServiceThresholdRequired" xml:space="preserve">
+    <value>حدد موعدًا أو قراءة عداد أو ساعات تشغيل لاستحقاق هذه الصيانة.</value>
+  </data>
+  <data name="Fleet.RetiredServicePlan" xml:space="preserve">
+    <value>لا يمكن إنشاء خطة صيانة لمركبة مستبعدة من الخدمة.</value>
+  </data>
+  <data name="Fleet.ServiceAlreadyCompleted" xml:space="preserve">
+    <value>تم إكمال تذكير الصيانة مسبقًا.</value>
+  </data>
+  <data name="Fleet.AssignmentDoesNotCoverTrip" xml:space="preserve">
+    <value>يجب أن يغطي التخصيص المؤقت كامل مدة الرحلة.</value>
+  </data>
+  <data name="Fleet.PageInvalid" xml:space="preserve">
+    <value>يجب أن يكون رقم الصفحة موجبًا وحجم الصفحة من 1 إلى 200.</value>
+  </data>
+  <data name="Fleet.CurrencyInvalid" xml:space="preserve">
+    <value>استخدم رمز عملة من ثلاثة أحرف لاتينية.</value>
+  </data>
+  <data name="Fleet.TimeZoneInvalid" xml:space="preserve">
+    <value>المنطقة الزمنية غير مدعومة.</value>
+  </data>
+  <data name="Fleet.ReminderDaysInvalid" xml:space="preserve">
+    <value>يجب أن تكون فترة التنبيه من يوم واحد إلى 365 يومًا.</value>
+  </data>
+  <data name="Fleet.CurrencyLocked" xml:space="preserve">
+    <value>لا يمكن تغيير العملة بعد تسجيل بيانات مالية. يلزم تصدير البيانات المالية وترحيلها بوضوح.</value>
+  </data>
+  <data name="Fleet.TripEndPast" xml:space="preserve">
+    <value>يجب أن تنتهي الرحلة الجديدة في وقت لاحق من الآن.</value>
+  </data>
+  <data name="Fleet.RequestPeriodEnded" xml:space="preserve">
+    <value>انتهت الفترة المطلوبة للرحلة.</value>
+  </data>
+  <data name="Fleet.TripPeriodEnded" xml:space="preserve">
+    <value>انتهت الفترة المحددة للرحلة.</value>
+  </data>
+  <data name="Fleet.ScheduleConflict" xml:space="preserve">
+    <value>المركبة أو السائق محجوزان في رحلة تتداخل مع هذه الفترة.</value>
+  </data>
+  <data name="Fleet.TripTooEarly" xml:space="preserve">
+    <value>لم يحن موعد بدء الرحلة بعد.</value>
+  </data>
+  <data name="Fleet.TripExpired" xml:space="preserve">
+    <value>انتهت فترة الرحلة المجدولة. أنشئ رحلة جديدة بالوقت الصحيح.</value>
+  </data>
+  <data name="Fleet.VehicleRequired" xml:space="preserve">
+    <value>أسند مركبة أولًا.</value>
+  </data>
+  <data name="Fleet.ResourceInProgress" xml:space="preserve">
+    <value>المركبة أو السائق ما زالا في رحلة أخرى.</value>
+  </data>
+  <data name="Fleet.VehicleSafetyBlocked" xml:space="preserve">
+    <value>على المركبة قيد سلامة لم يُعالج بعد.</value>
+  </data>
+  <data name="Fleet.AssignmentConflict" xml:space="preserve">
+    <value>المركبة مخصصة لوحدة أخرى خلال هذه الرحلة.</value>
+  </data>
+  <data name="Fleet.DriverRequired" xml:space="preserve">
+    <value>أسند سائقًا قبل جدولة هذه الرحلة.</value>
+  </data>
+  <data name="Fleet.EngineHoursDecrease" xml:space="preserve">
+    <value>لا يمكن خفض ساعات تشغيل المحرك.</value>
+  </data>
+  <data name="Fleet.SafetyBlocksReady" xml:space="preserve">
+    <value>عالج الصيانة المانعة للتشغيل وعيوب السلامة قبل اعتبار المركبة جاهزة.</value>
+  </data>
+  <data name="Fleet.OwnerChangeBlocked" xml:space="preserve">
+    <value>أنه التخصيصات النشطة وأكمل الرحلات المجدولة أو ألغها قبل تغيير المالك.</value>
+  </data>
+  <data name="Fleet.RetirementBlocked" xml:space="preserve">
+    <value>يجب إكمال الرحلة الجارية قبل استبعاد المركبة من الخدمة.</value>
+  </data>
+  <data name="Fleet.VehicleDuplicate" xml:space="preserve">
+    <value>رمز المركبة أو رقم تسجيلها موجود مسبقًا في مساحة العمل.</value>
+  </data>
+  <data name="Fleet.EmailInvalid" xml:space="preserve">
+    <value>عنوان البريد الإلكتروني غير صالح.</value>
+  </data>
+  <data name="Fleet.LicenceExpiryInvalid" xml:space="preserve">
+    <value>تاريخ انتهاء الرخصة خارج النطاق المسموح.</value>
+  </data>
+  <data name="Fleet.LicenceDuplicate" xml:space="preserve">
+    <value>رقم الرخصة موجود مسبقًا في مساحة العمل.</value>
+  </data>
+  <data name="Fleet.DriverUnitChangeBlocked" xml:space="preserve">
+    <value>أكمل رحلات السائق المجدولة أو ألغها قبل تغيير وحدته.</value>
+  </data>
+  <data name="Fleet.BeneficiaryInvalid" xml:space="preserve">
+    <value>يجب أن يختلف المستفيد من التخصيص المؤقت عن الوحدة المالكة.</value>
+  </data>
+  <data name="Fleet.AssignmentEndPast" xml:space="preserve">
+    <value>يجب أن ينتهي التخصيص الجديد في وقت لاحق من الآن.</value>
+  </data>
+  <data name="Fleet.RetiredAssignment" xml:space="preserve">
+    <value>لا يمكن تخصيص مركبة مستبعدة من الخدمة.</value>
+  </data>
+  <data name="Fleet.AssignmentOverlap" xml:space="preserve">
+    <value>للمركبة تخصيص مؤقت آخر يتداخل مع هذه الفترة.</value>
+  </data>
+  <data name="Fleet.TripsBlockAssignment" xml:space="preserve">
+    <value>تتعارض رحلات قائمة مع فترة التخصيص المؤقت.</value>
+  </data>
+  <data name="Fleet.AssignmentAlreadyReturned" xml:space="preserve">
+    <value>أُعيدت المركبة من هذا التخصيص مسبقًا.</value>
+  </data>
+  <data name="Fleet.TripsBlockReturn" xml:space="preserve">
+    <value>أكمل رحلات المستفيد النشطة أو ألغها قبل إعادة المركبة.</value>
+  </data>
+  <data name="Fleet.ImportSizeInvalid" xml:space="preserve">
+    <value>استورد من مركبة واحدة إلى 500 مركبة في الدفعة.</value>
+  </data>
+  <data name="Fleet.ImportRowMissing" xml:space="preserve">
+    <value>صف المركبة مفقود.</value>
+  </data>
+  <data name="Fleet.ImportDuplicate" xml:space="preserve">
+    <value>يوجد رمز مركبة أو رقم تسجيل مكرر ضمن بيانات الاستيراد.</value>
+  </data>
+  <data name="Fleet.ReportRangeInvalid" xml:space="preserve">
+    <value>يجب ترتيب تاريخي التقرير وألا يتجاوز الفرق بينهما 366 يومًا.</value>
+  </data>
+  <data name="Fleet.ExportTooLarge" xml:space="preserve">
+    <value>ضيّق النطاق التنظيمي قبل تصدير أكثر من 50 ألف مركبة.</value>
+  </data>
+  <data name="Fleet.RetiredFuel" xml:space="preserve">
+    <value>لا يمكن تسجيل تعبئة وقود جديدة لمركبة مستبعدة من الخدمة.</value>
+  </data>
+  <data name="Fleet.ElectricFuelInvalid" xml:space="preserve">
+    <value>سجلات الوقود السائل لا تنطبق على المركبات الكهربائية.</value>
+  </data>
+  <data name="Fleet.FuelDateInvalid" xml:space="preserve">
+    <value>يجب أن يكون تاريخ التعبئة صحيحًا في الماضي أو الحاضر.</value>
+  </data>
+  <data name="Fleet.FuelTypeMismatch" xml:space="preserve">
+    <value>يجب أن يتطابق نوع الوقود مع المركبة.</value>
+  </data>
+  <data name="Fleet.FuelOdometerConflict" xml:space="preserve">
+    <value>تتعارض قراءة العداد مع قراءات التعبئة السابقة أو اللاحقة.</value>
+  </data>
+  <data name="Fleet.FuelDuplicate" xml:space="preserve">
+    <value>يبدو أن تعبئة الوقود هذه مسجلة مسبقًا.</value>
+  </data>
+  <data name="Fleet.PartDuplicate" xml:space="preserve">
+    <value>رمز القطعة موجود مسبقًا في مساحة العمل.</value>
+  </data>
+  <data name="Fleet.StockUnitLocked" xml:space="preserve">
+    <value>لا يمكن تغيير وحدة قياس المخزون بعد تسجيل حركات عليه.</value>
+  </data>
+  <data name="Fleet.PartScopeLocked" xml:space="preserve">
+    <value>أنشئ سجل مخزون جديدًا للوحدة الأخرى للحفاظ على صلاحيات الحركات وتاريخها.</value>
+  </data>
+  <data name="Fleet.WorkOrderMovementInvalid" xml:space="preserve">
+    <value>يمكن ربط حركات الصرف والإرجاع فقط بأمر صيانة.</value>
+  </data>
+  <data name="Fleet.ReturnExceedsIssue" xml:space="preserve">
+    <value>لا يمكن إرجاع كمية أكبر مما صُرف لأمر الصيانة.</value>
+  </data>
+  <data name="Fleet.Required" xml:space="preserve">
+    <value>الحقل {0} مطلوب ويجب ألا يتجاوز {1} حرفًا.</value>
+  </data>
+  <data name="Fleet.TextTooLong" xml:space="preserve">
+    <value>يجب ألا يتجاوز النص {0} حرفًا.</value>
+  </data>
+  <data name="Fleet.ChoiceInvalid" xml:space="preserve">
+    <value>قيمة {0} غير صالحة.</value>
+  </data>
+  <data name="Fleet.NumberRange" xml:space="preserve">
+    <value>قيمة {0} خارج النطاق المسموح.</value>
+  </data>
+  <data name="Fleet.NumberPrecision" xml:space="preserve">
+    <value>تدعم قيمة {0} ثلاث منازل عشرية كحد أقصى.</value>
+  </data>
+  <data name="Fleet.NumberPositive" xml:space="preserve">
+    <value>يجب أن تكون قيمة {0} موجبة وضمن النطاق المسموح.</value>
+  </data>
+  <data name="FleetField.VehicleCode" xml:space="preserve">
+    <value>رمز المركبة</value>
+  </data>
+  <data name="FleetField.Registration" xml:space="preserve">
+    <value>رقم التسجيل</value>
+  </data>
+  <data name="FleetField.Make" xml:space="preserve">
+    <value>الشركة الصانعة</value>
+  </data>
+  <data name="FleetField.Model" xml:space="preserve">
+    <value>الطراز</value>
+  </data>
+  <data name="FleetField.Odometer" xml:space="preserve">
+    <value>عداد المسافة</value>
+  </data>
+  <data name="FleetField.EngineHours" xml:space="preserve">
+    <value>ساعات تشغيل المحرك</value>
+  </data>
+  <data name="FleetField.Quantity" xml:space="preserve">
+    <value>الكمية</value>
+  </data>
+  <data name="FleetField.StockBalance" xml:space="preserve">
+    <value>رصيد المخزون</value>
+  </data>
+  <data name="FleetField.ChecklistLabel" xml:space="preserve">
+    <value>بند الفحص</value>
+  </data>
+  <data name="FleetField.WorkOrderTitle" xml:space="preserve">
+    <value>عنوان أمر الصيانة</value>
+  </data>
+  <data name="FleetField.Priority" xml:space="preserve">
+    <value>الأولوية</value>
+  </data>
+  <data name="FleetField.EstimatedCost" xml:space="preserve">
+    <value>التكلفة المقدرة</value>
+  </data>
+  <data name="FleetField.ActualCost" xml:space="preserve">
+    <value>التكلفة الفعلية</value>
+  </data>
+  <data name="FleetField.CancellationReason" xml:space="preserve">
+    <value>سبب الإلغاء</value>
+  </data>
+  <data name="FleetField.ServicePlanName" xml:space="preserve">
+    <value>اسم خطة الصيانة</value>
+  </data>
+  <data name="FleetField.OdometerThreshold" xml:space="preserve">
+    <value>حد عداد المسافة</value>
+  </data>
+  <data name="FleetField.EngineHourThreshold" xml:space="preserve">
+    <value>حد ساعات تشغيل المحرك</value>
+  </data>
+  <data name="FleetField.WorkspaceMode" xml:space="preserve">
+    <value>نمط مساحة العمل</value>
+  </data>
+  <data name="FleetField.Currency" xml:space="preserve">
+    <value>العملة</value>
+  </data>
+  <data name="FleetField.TimeZone" xml:space="preserve">
+    <value>المنطقة الزمنية</value>
+  </data>
+  <data name="FleetField.DistanceUnit" xml:space="preserve">
+    <value>وحدة المسافة</value>
+  </data>
+  <data name="FleetField.VolumeUnit" xml:space="preserve">
+    <value>وحدة الحجم</value>
+  </data>
+  <data name="FleetField.WorkspaceName" xml:space="preserve">
+    <value>اسم مساحة العمل</value>
+  </data>
+  <data name="FleetField.TripTitle" xml:space="preserve">
+    <value>عنوان الرحلة</value>
+  </data>
+  <data name="FleetField.Origin" xml:space="preserve">
+    <value>نقطة الانطلاق</value>
+  </data>
+  <data name="FleetField.Destination" xml:space="preserve">
+    <value>الوجهة</value>
+  </data>
+  <data name="FleetField.FuelLitres" xml:space="preserve">
+    <value>كمية الوقود باللتر</value>
+  </data>
+  <data name="FleetField.TotalCost" xml:space="preserve">
+    <value>التكلفة الإجمالية</value>
+  </data>
+  <data name="FleetField.LiquidFuelType" xml:space="preserve">
+    <value>نوع الوقود السائل</value>
+  </data>
+  <data name="FleetField.PartSku" xml:space="preserve">
+    <value>رمز القطعة</value>
+  </data>
+  <data name="FleetField.PartName" xml:space="preserve">
+    <value>اسم القطعة</value>
+  </data>
+  <data name="FleetField.StockUnit" xml:space="preserve">
+    <value>وحدة المخزون</value>
+  </data>
+  <data name="FleetField.ReorderPoint" xml:space="preserve">
+    <value>حد إعادة الطلب</value>
+  </data>
+  <data name="FleetField.UnitCost" xml:space="preserve">
+    <value>تكلفة الوحدة</value>
+  </data>
+  <data name="FleetField.StockMovement" xml:space="preserve">
+    <value>حركة المخزون</value>
+  </data>
+  <data name="FleetField.MovementReason" xml:space="preserve">
+    <value>سبب الحركة</value>
+  </data>
+  <data name="FleetField.DriverName" xml:space="preserve">
+    <value>اسم السائق</value>
+  </data>
+  <data name="FleetField.LicenceNumber" xml:space="preserve">
+    <value>رقم الرخصة</value>
+  </data>
+  <data name="FleetField.LicenceCategories" xml:space="preserve">
+    <value>فئات الرخصة</value>
+  </data>
+  <data name="FleetField.VehicleKind" xml:space="preserve">
+    <value>نوع المركبة</value>
+  </data>
+  <data name="FleetField.FuelType" xml:space="preserve">
+    <value>نوع الوقود</value>
+  </data>
+  <data name="FleetField.Ownership" xml:space="preserve">
+    <value>نوع الملكية</value>
+  </data>
+  <data name="FleetField.TechnicalStatus" xml:space="preserve">
+    <value>الحالة الفنية</value>
+  </data>
+  <data name="FleetField.InspectionResult" xml:space="preserve">
+    <value>نتيجة الفحص</value>
+  </data>
+</root>

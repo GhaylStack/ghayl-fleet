@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>GhaylFleet.Modules.Fleet</RootNamespace>
+    <AssemblyName>GhaylFleet.Modules.Fleet</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/Persistence/Persistence.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/Web/Web.csproj" />
+    <ProjectReference Include="../Modules.Fleet.Contracts/Modules.Fleet.Contracts.csproj" />
+    <ProjectReference Include="../../Identity/Modules.Identity.Contracts/Modules.Identity.Contracts.csproj" />
+    <ProjectReference Include="../../Organizations/Modules.Organizations.Contracts/Modules.Organizations.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Fleet.Tests" />
+  </ItemGroup>
+</Project>

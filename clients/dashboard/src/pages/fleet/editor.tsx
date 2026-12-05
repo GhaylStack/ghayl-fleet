@@ -1,0 +1,86 @@
+import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import { Plus, Trash2 } from "lucide-react";
+import { fleetWrite, type FleetRecord, type InspectionItem, type Resource } from "@/api/fleet";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { fleetKey, formBody, initialValues, resourceSpecs, type FieldSpec, type FleetKey } from "./model";
+import { FleetError, FleetFields, SavingButton, useFleet, useFleetError } from "./ui";
+
+type CheckRow = InspectionItem & { key: string };
+export function ResourceEditor({ resource, record, vehicleId, onClose }: { resource: Resource; record?: FleetRecord; vehicleId?: string; onClose: () => void }) {
+  const { settings, tenant } = useFleet(); const { t } = useTranslation("fleet"); const client = useQueryClient(); const describe = useFleetError();
+  const fields = resourceSpecs[resource].fields.filter(field => field.name !== "unitId" || settings.mode === "organization" || record?.unitId);
+  const [values, setValues] = useState(() => initialValues(fields, settings, record, vehicleId));
+  const [checks, setChecks] = useState<CheckRow[]>(() => ["tyres", "brakes", "lights", "fluids", "safety", "body"].map(key => ({ key, label: t(fleetKey(`inspection.${key}`)), result: "", notes: "" })));
+  const [validation, setValidation] = useState("");
+  const mutation = useMutation({ mutationFn: (body: object) => fleetWrite(record ? `${resource}/${record.id}` : resource, body, record ? "PUT" : "POST"), onSuccess: async () => { await client.invalidateQueries({ queryKey: ["fleet", tenant] }); toast.success(t("common.saved")); onClose(); } });
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault(); setValidation("");
+    try {
+      const body = formBody(fields, values, settings);
+      if (record) {
+        body.revision = record.revision;
+        const original = initialValues(fields, settings, record);
+        fields.filter(field => field.type === "number").forEach(field => {
+          if (String(values[field.name]) === String(original[field.name])) body[field.name] = record[field.name];
+        });
+      }
+      if (resource === "inspections") {
+        if (!checks.length || checks.some(check => !check.label.trim() || !check.result)) { setValidation(t("inspection.completeAll")); return; }
+        if (checks.every(check => check.result === "not-applicable") || checks.some(check => check.result === "fail" && !check.notes?.trim())) { setValidation(t("inspection.explainFailures")); return; }
+        if (checks.some(check => check.result === "fail") && body.blocksOperation && !body.createWorkOrder) { setValidation(t("inspection.failureWorkOrder")); return; }
+        body.items = checks.map(({ label, result, notes }) => ({ label: label.trim(), result, notes: notes?.trim() || null }));
+      }
+      if (typeof body.startUtc === "string" && typeof body.endUtc === "string" && body.endUtc <= body.startUtc) { setValidation(t("reports.invalidDates")); return; }
+      if (resource === "service-plans" && !body.dueDate && body.dueOdometerKm == null && body.dueEngineHours == null) { setValidation(t("common.validation")); return; }
+      mutation.mutate(body);
+    } catch { setValidation(t("common.validation")); }
+  };
+  const updateCheck = (key: string, patch: Partial<CheckRow>) => setChecks(previous => previous.map(check => check.key === key ? { ...check, ...patch } : check));
+  return <Dialog open onOpenChange={open => { if (!open && !mutation.isPending) onClose(); }}><DialogContent className="sm:max-w-2xl"><DialogHeader><DialogTitle>{t(fleetKey(`${resource}.${record ? "edit" : "add"}`))}</DialogTitle><DialogDescription>{t(fleetKey(`${resource}.description`))}</DialogDescription></DialogHeader><form onSubmit={submit}><div className="fleet-form-body space-y-5"><FleetFields fields={fields.filter(field => !field.advanced)} values={values} onChange={(key, value) => setValues(previous => ({ ...previous, [key]: value }))} disabled={mutation.isPending} />{fields.some(field => field.type === "datetime-local") && <p className="text-xs text-[var(--color-muted-foreground)]">{t("common.inWorkspaceTime", { timeZone: settings.timeZone })}</p>}{resource === "inspections" && <fieldset className="space-y-3"><legend className="mb-2 text-sm font-semibold">{t("inspection.checklist")}</legend><p className="text-xs leading-relaxed text-[var(--color-muted-foreground)]">{t("inspection.failureHint")}</p>{checks.map((check, index) => <div key={check.key} className="space-y-2 rounded-lg border border-[var(--color-border)] p-3"><div className="flex flex-wrap gap-2"><Input required className="min-w-36 flex-1" aria-label={`${t("inspection.itemLabel")} ${index + 1}`} value={check.label} maxLength={200} onChange={e => updateCheck(check.key, { label: e.target.value })} /><select required className="fleet-input w-auto" aria-label={`${check.label} ${t("field.result")}`} value={check.result} onChange={e => updateCheck(check.key, { result: e.target.value })}><option value="">{t("inspection.chooseResult")}</option>{["pass", "fail", "not-applicable"].map(result => <option key={result} value={result}>{t(fleetKey(`value.${result}`))}</option>)}</select><Button type="button" variant="ghost" size="icon" disabled={checks.length === 1} aria-label={t("inspection.removeItem")} onClick={() => setChecks(previous => previous.filter(item => item.key !== check.key))}><Trash2 className="size-4" /></Button></div><Input required={check.result === "fail"} aria-label={`${t("inspection.itemNotes")} ${index + 1}`} placeholder={t("inspection.itemNotes")} maxLength={1000} value={check.notes ?? ""} onChange={e => updateCheck(check.key, { notes: e.target.value })} /></div>)}<Button type="button" variant="outline" size="sm" disabled={checks.length >= 100} onClick={() => setChecks(previous => [...previous, { key: crypto.randomUUID(), label: "", result: "", notes: "" }])}><Plus className="size-4" />{t("inspection.addItem")}</Button></fieldset>}{fields.some(field => field.advanced) && <details className="rounded-lg border border-[var(--color-border)] p-4"><summary className="cursor-pointer text-sm font-medium">{t("common.optional")}</summary><div className="pt-4"><FleetFields fields={fields.filter(field => field.advanced)} values={values} onChange={(key, value) => setValues(previous => ({ ...previous, [key]: value }))} disabled={mutation.isPending} /></div></details>}{validation && <FleetError error={validation} />}{mutation.isError && <FleetError error={describe(mutation.error)} />}</div><DialogFooter><Button type="button" variant="outline" onClick={onClose} disabled={mutation.isPending}>{t("common.cancel")}</Button><SavingButton pending={mutation.isPending} /></DialogFooter></form></DialogContent></Dialog>;
+}
+export type FleetAction = { action: string; key: FleetKey; permission: string; fields: FieldSpec[]; hint?: FleetKey };
+const reason: FieldSpec = { name: "reason", type: "textarea", hint: "action.reasonHint" };
+const odometer: FieldSpec = { name: "odometerKm", type: "number", required: true, min: 0 };
+export function recordActions(resource: Resource, row: FleetRecord): FleetAction[] {
+  const actions: FleetAction[] = [];
+  if (resource === "trips") {
+    if (row.status === "pending-approval") actions.push({ action: "approve", key: "action.approve", permission: "Approve", fields: [reason] });
+    if (["approved", "scheduled"].includes(String(row.status))) actions.push({ action: "schedule", key: "action.schedule", permission: "Dispatch", fields: [{ name: "vehicleId", type: "vehicle", required: true }, { name: "driverId", type: "driver" }], hint: "action.scheduleHint" });
+    if (row.status === "scheduled") actions.push({ action: "start", key: "action.start", permission: "Dispatch", fields: [odometer] });
+    if (row.status === "in-progress") actions.push({ action: "complete", key: "action.complete", permission: "Dispatch", fields: [odometer, { name: "notes", type: "textarea" }] });
+    if (["pending-approval", "approved", "scheduled"].includes(String(row.status))) actions.push({ action: "cancel", key: "action.cancel", permission: "Dispatch", fields: [{ ...reason, required: true }] });
+  }
+  if (resource === "work-orders") {
+    if (row.status === "open") actions.push({ action: "start", key: "action.start", permission: "Maintain", fields: [reason] });
+    if (["open", "in-progress"].includes(String(row.status))) {
+      actions.push({ action: "complete", key: "action.complete", permission: "Maintain", fields: [{ name: "actualCost", type: "number", min: 0, required: true }, odometer, { name: "safetyCheckPassed", type: "checkbox", default: false }, { name: "notes", type: "textarea" }], hint: "action.completeMaintenanceHint" });
+      actions.push({ action: "cancel", key: "action.cancel", permission: "Maintain", fields: [{ ...reason, required: true }] });
+    }
+  }
+  if (resource === "service-plans" && !row.completed) actions.push({ action: "complete", key: "action.completeReminder", permission: "Maintain", fields: [reason] });
+  if (resource === "assignments" && !row.returnedOnUtc) actions.push({ action: "return", key: "action.return", permission: "Manage", fields: [reason] });
+  if (resource === "parts") actions.push({ action: "movements", key: "action.movement", permission: "Maintain", fields: [{ name: "type", type: "select", options: ["receipt", "issue", "return", "adjustment"], default: "receipt", required: true }, { name: "quantity", type: "number", required: true }, { name: "unitCost", type: "number", min: 0 }, { name: "reason", type: "textarea", required: true }] });
+  return actions;
+}
+export function ActionDialog({ resource, record, action, onClose }: { resource: Resource; record: FleetRecord; action: FleetAction; onClose: () => void }) {
+  const { settings, tenant } = useFleet(); const { t } = useTranslation("fleet"); const client = useQueryClient();
+  const fields = action.fields.map(field => field.name === "driverId" ? { ...field, required: settings.requireDriverAssignment } : field.name === "quantity" ? { ...field } : field);
+  const [values, setValues] = useState(() => initialValues(fields, settings, action.action === "schedule" ? record : undefined));
+  const [validation, setValidation] = useState("");
+  const mutation = useMutation({ mutationFn: (body: object) => fleetWrite(`${resource}/${record.id}/${action.action}`, body), onSuccess: async () => { await client.invalidateQueries({ queryKey: ["fleet", tenant] }); toast.success(t("common.updated")); onClose(); } });
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault(); setValidation("");
+    try {
+      const body = formBody(fields, values, settings);
+      if (resource === "parts" && body.type !== "adjustment" && Number(body.quantity) <= 0) { setValidation(t("common.validation")); return; }
+      if (resource === "work-orders" && action.action === "complete" && !body.safetyCheckPassed) { setValidation(t("action.completeMaintenanceHint")); return; }
+      mutation.mutate({ ...body, revision: record.revision });
+    } catch { setValidation(t("common.validation")); }
+  };
+  return <Dialog open onOpenChange={open => { if (!open && !mutation.isPending) onClose(); }}><DialogContent className="sm:max-w-xl"><DialogHeader><DialogTitle>{t(action.key)}</DialogTitle><DialogDescription>{action.hint ? t(action.hint) : String(record.title ?? record.name ?? record.reference ?? record.id)}</DialogDescription></DialogHeader><form onSubmit={submit}><div className="fleet-form-body space-y-4"><FleetFields fields={fields} values={values} onChange={(key, value) => setValues(previous => ({ ...previous, [key]: value }))} disabled={mutation.isPending} />{validation && <FleetError error={validation} />}{mutation.isError && <FleetError error={mutation.error} />}</div><DialogFooter><Button type="button" variant="outline" onClick={onClose} disabled={mutation.isPending}>{t("common.cancel")}</Button><SavingButton pending={mutation.isPending} label="action.confirm" /></DialogFooter></form></DialogContent></Dialog>;
+}

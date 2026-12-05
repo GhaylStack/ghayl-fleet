@@ -1,0 +1,393 @@
+<?xml version='1.0' encoding='utf-8'?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms</value>
+  </resheader>
+  <data name="Fleet.RecordMissing" xml:space="preserve">
+    <value>Fleet record is unavailable.</value>
+  </data>
+  <data name="Fleet.PeriodInvalid" xml:space="preserve">
+    <value>The end must be after the start and the period cannot exceed 366 days.</value>
+  </data>
+  <data name="Fleet.StaleRevision" xml:space="preserve">
+    <value>This record changed. Refresh it before trying again.</value>
+  </data>
+  <data name="Fleet.OdometerDecrease" xml:space="preserve">
+    <value>The odometer reading cannot decrease.</value>
+  </data>
+  <data name="Fleet.InvalidState" xml:space="preserve">
+    <value>This action is not available in the record's current state.</value>
+  </data>
+  <data name="Fleet.VehicleNotReady" xml:space="preserve">
+    <value>The vehicle must be technically ready before dispatch.</value>
+  </data>
+  <data name="Fleet.DocumentsExpired" xml:space="preserve">
+    <value>Vehicle documents must remain valid for the entire trip.</value>
+  </data>
+  <data name="Fleet.DriverUnavailable" xml:space="preserve">
+    <value>The driver must be active with a licence valid for the entire trip.</value>
+  </data>
+  <data name="Fleet.AdjustmentInvalid" xml:space="preserve">
+    <value>A stock adjustment must have a non-zero quantity.</value>
+  </data>
+  <data name="Fleet.InsufficientStock" xml:space="preserve">
+    <value>There is not enough stock for this movement.</value>
+  </data>
+  <data name="Fleet.VehicleYearInvalid" xml:space="preserve">
+    <value>Vehicle year is outside the allowed range.</value>
+  </data>
+  <data name="Fleet.SeatsInvalid" xml:space="preserve">
+    <value>Seats are outside the allowed range.</value>
+  </data>
+  <data name="Fleet.InspectionItemsInvalid" xml:space="preserve">
+    <value>An inspection requires between 1 and 100 checklist items.</value>
+  </data>
+  <data name="Fleet.InspectionItemMissing" xml:space="preserve">
+    <value>Inspection items cannot be empty.</value>
+  </data>
+  <data name="Fleet.InspectionDefectNotesRequired" xml:space="preserve">
+    <value>Explain each failed inspection item.</value>
+  </data>
+  <data name="Fleet.InspectionUnchecked" xml:space="preserve">
+    <value>At least one inspection item must be checked.</value>
+  </data>
+  <data name="Fleet.RetiredWorkOrder" xml:space="preserve">
+    <value>A retired vehicle cannot receive a new work order.</value>
+  </data>
+  <data name="Fleet.TripBlocksServiceStart" xml:space="preserve">
+    <value>Finish the in-progress trip before starting workshop service.</value>
+  </data>
+  <data name="Fleet.SafetyCheckRequired" xml:space="preserve">
+    <value>A safety check is required to close blocking maintenance.</value>
+  </data>
+  <data name="Fleet.TripBlocksServiceComplete" xml:space="preserve">
+    <value>Finish the in-progress trip before completing workshop service.</value>
+  </data>
+  <data name="Fleet.SafetyOrderCannotCancel" xml:space="preserve">
+    <value>Repair and safety-check inspection defects before closing their work order.</value>
+  </data>
+  <data name="Fleet.IssuedPartsRequireCompletion" xml:space="preserve">
+    <value>A work order with issued parts must be completed to preserve its cost history.</value>
+  </data>
+  <data name="Fleet.BlockingDefectRequiresWorkOrder" xml:space="preserve">
+    <value>A blocking inspection defect requires a work order so its repair can be verified.</value>
+  </data>
+  <data name="Fleet.RetiredInspection" xml:space="preserve">
+    <value>A retired vehicle cannot be inspected for active operation.</value>
+  </data>
+  <data name="Fleet.ServiceThresholdRequired" xml:space="preserve">
+    <value>Set a date, odometer, or engine-hour threshold for this service.</value>
+  </data>
+  <data name="Fleet.RetiredServicePlan" xml:space="preserve">
+    <value>A retired vehicle cannot receive a new service plan.</value>
+  </data>
+  <data name="Fleet.ServiceAlreadyCompleted" xml:space="preserve">
+    <value>This service reminder was already completed.</value>
+  </data>
+  <data name="Fleet.AssignmentDoesNotCoverTrip" xml:space="preserve">
+    <value>Temporary access must cover the entire trip period.</value>
+  </data>
+  <data name="Fleet.PageInvalid" xml:space="preserve">
+    <value>Page must be positive and pageSize must be between 1 and 200.</value>
+  </data>
+  <data name="Fleet.CurrencyInvalid" xml:space="preserve">
+    <value>Use a three-letter currency code.</value>
+  </data>
+  <data name="Fleet.TimeZoneInvalid" xml:space="preserve">
+    <value>Time zone is not supported.</value>
+  </data>
+  <data name="Fleet.ReminderDaysInvalid" xml:space="preserve">
+    <value>Reminder days must be between 1 and 365.</value>
+  </data>
+  <data name="Fleet.CurrencyLocked" xml:space="preserve">
+    <value>Currency cannot change after financial entries exist. Export and migrate monetary data explicitly.</value>
+  </data>
+  <data name="Fleet.TripEndPast" xml:space="preserve">
+    <value>A new trip must end in the future.</value>
+  </data>
+  <data name="Fleet.RequestPeriodEnded" xml:space="preserve">
+    <value>The requested trip period has already ended.</value>
+  </data>
+  <data name="Fleet.TripPeriodEnded" xml:space="preserve">
+    <value>The trip period has already ended.</value>
+  </data>
+  <data name="Fleet.ScheduleConflict" xml:space="preserve">
+    <value>The vehicle or driver is already scheduled during this period.</value>
+  </data>
+  <data name="Fleet.TripTooEarly" xml:space="preserve">
+    <value>The trip's scheduled start has not arrived.</value>
+  </data>
+  <data name="Fleet.TripExpired" xml:space="preserve">
+    <value>The scheduled trip period has ended. Create a new trip with the correct period.</value>
+  </data>
+  <data name="Fleet.VehicleRequired" xml:space="preserve">
+    <value>Assign a vehicle first.</value>
+  </data>
+  <data name="Fleet.ResourceInProgress" xml:space="preserve">
+    <value>The vehicle or driver is still on another trip.</value>
+  </data>
+  <data name="Fleet.VehicleSafetyBlocked" xml:space="preserve">
+    <value>The vehicle has an unresolved safety restriction.</value>
+  </data>
+  <data name="Fleet.AssignmentConflict" xml:space="preserve">
+    <value>The vehicle is assigned to another unit during this trip.</value>
+  </data>
+  <data name="Fleet.DriverRequired" xml:space="preserve">
+    <value>Assign a driver before scheduling this trip.</value>
+  </data>
+  <data name="Fleet.EngineHoursDecrease" xml:space="preserve">
+    <value>Engine hours cannot decrease.</value>
+  </data>
+  <data name="Fleet.SafetyBlocksReady" xml:space="preserve">
+    <value>Resolve blocking maintenance and failed safety inspections before marking the vehicle ready.</value>
+  </data>
+  <data name="Fleet.OwnerChangeBlocked" xml:space="preserve">
+    <value>Return active assignments and finish or cancel scheduled trips before changing the owner.</value>
+  </data>
+  <data name="Fleet.RetirementBlocked" xml:space="preserve">
+    <value>An in-progress trip must be completed before retiring its vehicle.</value>
+  </data>
+  <data name="Fleet.VehicleDuplicate" xml:space="preserve">
+    <value>The vehicle code or registration already exists in this workspace.</value>
+  </data>
+  <data name="Fleet.EmailInvalid" xml:space="preserve">
+    <value>Email address is invalid.</value>
+  </data>
+  <data name="Fleet.LicenceExpiryInvalid" xml:space="preserve">
+    <value>Licence expiry is outside the allowed range.</value>
+  </data>
+  <data name="Fleet.LicenceDuplicate" xml:space="preserve">
+    <value>The licence number already exists in this workspace.</value>
+  </data>
+  <data name="Fleet.DriverUnitChangeBlocked" xml:space="preserve">
+    <value>Finish or cancel this driver's scheduled trips before changing the unit.</value>
+  </data>
+  <data name="Fleet.BeneficiaryInvalid" xml:space="preserve">
+    <value>A temporary assignment must have a different beneficiary from the owner.</value>
+  </data>
+  <data name="Fleet.AssignmentEndPast" xml:space="preserve">
+    <value>A new assignment must end in the future.</value>
+  </data>
+  <data name="Fleet.RetiredAssignment" xml:space="preserve">
+    <value>A retired vehicle cannot be assigned.</value>
+  </data>
+  <data name="Fleet.AssignmentOverlap" xml:space="preserve">
+    <value>This vehicle already has an overlapping temporary assignment.</value>
+  </data>
+  <data name="Fleet.TripsBlockAssignment" xml:space="preserve">
+    <value>Existing trips conflict with the temporary assignment.</value>
+  </data>
+  <data name="Fleet.AssignmentAlreadyReturned" xml:space="preserve">
+    <value>The assignment was already returned.</value>
+  </data>
+  <data name="Fleet.TripsBlockReturn" xml:space="preserve">
+    <value>Finish or cancel the beneficiary's active trips before returning this assignment.</value>
+  </data>
+  <data name="Fleet.ImportSizeInvalid" xml:space="preserve">
+    <value>Import between 1 and 500 vehicles at a time.</value>
+  </data>
+  <data name="Fleet.ImportRowMissing" xml:space="preserve">
+    <value>Vehicle row is missing.</value>
+  </data>
+  <data name="Fleet.ImportDuplicate" xml:space="preserve">
+    <value>Duplicate code or registration in the import.</value>
+  </data>
+  <data name="Fleet.ReportRangeInvalid" xml:space="preserve">
+    <value>Reports require an ordered date range of at most 367 days.</value>
+  </data>
+  <data name="Fleet.ExportTooLarge" xml:space="preserve">
+    <value>Narrow the organizational scope before exporting more than 50,000 vehicles.</value>
+  </data>
+  <data name="Fleet.RetiredFuel" xml:space="preserve">
+    <value>A retired vehicle cannot receive new fuel entries.</value>
+  </data>
+  <data name="Fleet.ElectricFuelInvalid" xml:space="preserve">
+    <value>Liquid-fuel entries do not apply to electric vehicles.</value>
+  </data>
+  <data name="Fleet.FuelDateInvalid" xml:space="preserve">
+    <value>Fuel date must be a valid past or present date.</value>
+  </data>
+  <data name="Fleet.FuelTypeMismatch" xml:space="preserve">
+    <value>Fuel type must match the vehicle.</value>
+  </data>
+  <data name="Fleet.FuelOdometerConflict" xml:space="preserve">
+    <value>The odometer conflicts with adjacent fuel readings.</value>
+  </data>
+  <data name="Fleet.FuelDuplicate" xml:space="preserve">
+    <value>This fuel entry appears to have been recorded already.</value>
+  </data>
+  <data name="Fleet.PartDuplicate" xml:space="preserve">
+    <value>The part SKU already exists in this workspace.</value>
+  </data>
+  <data name="Fleet.StockUnitLocked" xml:space="preserve">
+    <value>The stock unit cannot change after movements are recorded.</value>
+  </data>
+  <data name="Fleet.PartScopeLocked" xml:space="preserve">
+    <value>Create a new stock record for another organizational unit to preserve movement access and history.</value>
+  </data>
+  <data name="Fleet.WorkOrderMovementInvalid" xml:space="preserve">
+    <value>Only issue or return movements can be linked to a work order.</value>
+  </data>
+  <data name="Fleet.ReturnExceedsIssue" xml:space="preserve">
+    <value>Cannot return more parts than this work order received.</value>
+  </data>
+  <data name="Fleet.Required" xml:space="preserve">
+    <value>{0} is required and must be at most {1} characters.</value>
+  </data>
+  <data name="Fleet.TextTooLong" xml:space="preserve">
+    <value>Text must be at most {0} characters.</value>
+  </data>
+  <data name="Fleet.ChoiceInvalid" xml:space="preserve">
+    <value>Invalid {0}.</value>
+  </data>
+  <data name="Fleet.NumberRange" xml:space="preserve">
+    <value>{0} is outside the allowed range.</value>
+  </data>
+  <data name="Fleet.NumberPrecision" xml:space="preserve">
+    <value>{0} supports at most three decimal places.</value>
+  </data>
+  <data name="Fleet.NumberPositive" xml:space="preserve">
+    <value>{0} must be positive and within the allowed range.</value>
+  </data>
+  <data name="FleetField.VehicleCode" xml:space="preserve">
+    <value>Vehicle code</value>
+  </data>
+  <data name="FleetField.Registration" xml:space="preserve">
+    <value>Registration</value>
+  </data>
+  <data name="FleetField.Make" xml:space="preserve">
+    <value>Make</value>
+  </data>
+  <data name="FleetField.Model" xml:space="preserve">
+    <value>Model</value>
+  </data>
+  <data name="FleetField.Odometer" xml:space="preserve">
+    <value>Odometer</value>
+  </data>
+  <data name="FleetField.EngineHours" xml:space="preserve">
+    <value>Engine hours</value>
+  </data>
+  <data name="FleetField.Quantity" xml:space="preserve">
+    <value>Quantity</value>
+  </data>
+  <data name="FleetField.StockBalance" xml:space="preserve">
+    <value>Stock balance</value>
+  </data>
+  <data name="FleetField.ChecklistLabel" xml:space="preserve">
+    <value>Checklist label</value>
+  </data>
+  <data name="FleetField.WorkOrderTitle" xml:space="preserve">
+    <value>Work order title</value>
+  </data>
+  <data name="FleetField.Priority" xml:space="preserve">
+    <value>priority</value>
+  </data>
+  <data name="FleetField.EstimatedCost" xml:space="preserve">
+    <value>Estimated cost</value>
+  </data>
+  <data name="FleetField.ActualCost" xml:space="preserve">
+    <value>Actual cost</value>
+  </data>
+  <data name="FleetField.CancellationReason" xml:space="preserve">
+    <value>Cancellation reason</value>
+  </data>
+  <data name="FleetField.ServicePlanName" xml:space="preserve">
+    <value>Service plan name</value>
+  </data>
+  <data name="FleetField.OdometerThreshold" xml:space="preserve">
+    <value>Odometer threshold</value>
+  </data>
+  <data name="FleetField.EngineHourThreshold" xml:space="preserve">
+    <value>Engine-hour threshold</value>
+  </data>
+  <data name="FleetField.WorkspaceMode" xml:space="preserve">
+    <value>workspace mode</value>
+  </data>
+  <data name="FleetField.Currency" xml:space="preserve">
+    <value>Currency</value>
+  </data>
+  <data name="FleetField.TimeZone" xml:space="preserve">
+    <value>Time zone</value>
+  </data>
+  <data name="FleetField.DistanceUnit" xml:space="preserve">
+    <value>distance unit</value>
+  </data>
+  <data name="FleetField.VolumeUnit" xml:space="preserve">
+    <value>volume unit</value>
+  </data>
+  <data name="FleetField.WorkspaceName" xml:space="preserve">
+    <value>Workspace name</value>
+  </data>
+  <data name="FleetField.TripTitle" xml:space="preserve">
+    <value>Trip title</value>
+  </data>
+  <data name="FleetField.Origin" xml:space="preserve">
+    <value>Origin</value>
+  </data>
+  <data name="FleetField.Destination" xml:space="preserve">
+    <value>Destination</value>
+  </data>
+  <data name="FleetField.FuelLitres" xml:space="preserve">
+    <value>Fuel litres</value>
+  </data>
+  <data name="FleetField.TotalCost" xml:space="preserve">
+    <value>Total cost</value>
+  </data>
+  <data name="FleetField.LiquidFuelType" xml:space="preserve">
+    <value>liquid fuel type</value>
+  </data>
+  <data name="FleetField.PartSku" xml:space="preserve">
+    <value>Part SKU</value>
+  </data>
+  <data name="FleetField.PartName" xml:space="preserve">
+    <value>Part name</value>
+  </data>
+  <data name="FleetField.StockUnit" xml:space="preserve">
+    <value>Stock unit</value>
+  </data>
+  <data name="FleetField.ReorderPoint" xml:space="preserve">
+    <value>Reorder point</value>
+  </data>
+  <data name="FleetField.UnitCost" xml:space="preserve">
+    <value>Unit cost</value>
+  </data>
+  <data name="FleetField.StockMovement" xml:space="preserve">
+    <value>stock movement</value>
+  </data>
+  <data name="FleetField.MovementReason" xml:space="preserve">
+    <value>Movement reason</value>
+  </data>
+  <data name="FleetField.DriverName" xml:space="preserve">
+    <value>Driver name</value>
+  </data>
+  <data name="FleetField.LicenceNumber" xml:space="preserve">
+    <value>Licence number</value>
+  </data>
+  <data name="FleetField.LicenceCategories" xml:space="preserve">
+    <value>Licence categories</value>
+  </data>
+  <data name="FleetField.VehicleKind" xml:space="preserve">
+    <value>vehicle kind</value>
+  </data>
+  <data name="FleetField.FuelType" xml:space="preserve">
+    <value>fuel type</value>
+  </data>
+  <data name="FleetField.Ownership" xml:space="preserve">
+    <value>ownership</value>
+  </data>
+  <data name="FleetField.TechnicalStatus" xml:space="preserve">
+    <value>technical status</value>
+  </data>
+  <data name="FleetField.InspectionResult" xml:space="preserve">
+    <value>inspection result</value>
+  </data>
+</root>
