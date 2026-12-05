@@ -191,7 +191,7 @@ class Acceptance:
     def install(self) -> None:
         if self.state_path.exists():
             raise AcceptanceFailure("Install state already exists; use --phase verify or a fresh disposable installation")
-        tenants = self.api("GET", "/api/v1/tenants?pageNumber=1&pageSize=200", token=self.root_token, tenant="root")
+        tenants = self.api("GET", "/api/v1/tenants?pageNumber=1&pageSize=100", token=self.root_token, tenant="root")
         tenant_ids = {item["id"] for item in tenants["items"]}
         self.check(tenants["totalCount"] == len(tenant_ids) and "root" in tenant_ids
                    and not ({"acme", "globex", TENANT} & tenant_ids),
