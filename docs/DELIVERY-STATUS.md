@@ -1,8 +1,8 @@
 # Delivery status — 2026-12-05
 
-**Status: private release candidate with the competitive operations package implemented. Its local backend build, PostgreSQL suite and live HTTP regressions passed. Final combined browser and downloaded-Compose acceptance are being completed; the earlier baseline results below remain explicitly identified. No public release has occurred.**
+**Status: private release candidate. The first complete Linux source-ZIP / Production Docker Compose installation, 150-check real-browser workflow and isolated default-database/object/Valkey restore have now passed on a verified PR candidate. The new multi-database recovery extension and final integrated main/target environment still require independent acceptance. No public release has occurred.**
 
-**الحالة:** نسخة مرشحة خاصة أضيفت إليها الصيانة الوقائية المتكررة والمصروفات والضمانات والإعداد الموجّه وربط أعمدة CSV. اجتاز الخادم الجديد البناء و75 اختبار Fleet و27 تحققًا عبر HTTP. يجري إكمال قبول الواجهة والنسخة المنزّلة مع التخزين والبريد والاستعادة؛ نتائج الأساس السابقة أدناه موضحة بنطاقها. المستودع خاص ولم يُنشر إصدار عام.
+**الحالة:** نسخة مرشحة خاصة تتضمن الصيانة المتكررة والمصروفات والضمانات والإعداد الموجّه وملفات CSV. اجتاز الإصدار المرشح اختبار التثبيت من ZIP على Linux/Docker و150 تحققًا حقيقيًا عبر المتصفح، واستعادة قاعدة البيانات الافتراضية والملفات ومفاتيح الحماية إلى بيئة معزولة. لا تزال استعادة قواعد متعددة واختبارات الإصدار النهائي وبيئة الإنتاج مستقلة وغير معتمدة. المستودع خاص ولم يُنشر إصدار عام.
 
 ## Foundation and visibility
 
@@ -20,10 +20,18 @@ The current package adds recurring preventive rules, the real five-minute schedu
 | Fleet module, migrations, test executable, API and DbMigrator | Release builds: **0 warnings, 0 errors** | Local pinned toolchain; no dependency changes |
 | Fleet suite on PostgreSQL | **75 passed, 0 failed, 0 skipped** | Previous 46 + automation 15 + finance 13 + operation-scoped picker 1; includes the explicit four-table migration and 16-entity model snapshot |
 | Live HTTP regression | **27 checks passed** after fresh migrations | Actual API and PostgreSQL in a disposable Development configuration; preserves existing operations and tenant boundaries |
-| Competitive browser acceptance | In progress | Actual UI persistence and new feature journeys must pass before this gate is complete |
-| Downloaded Production Compose, S3, SMTP and isolated restore | In progress | Builds and initial startup were established; full combined installation acceptance must finish successfully |
+| Competitive browser acceptance | **150 checks passed across 20 real UI stages** | Actual Admin/Dashboard and API/PostgreSQL persistence; verified on PR #1's installed Linux candidate; 360px Arabic RTL and role scoping included |
+| Downloaded Production Compose, S3, SMTP and isolated restore | **76 installed-API checks and 10 recovery checks passed** | Clean ZIP and real Production Compose, local Mailpit only, one default database, RustFS and Valkey/Data Protection; multi-DB and target hosting separate |
 
 [Sanitized local evidence](acceptance/competitive-backend.json) records the exact test names, result counts, HTTP check names and hashes of the tested Fleet/migration source. It is distinct from the broader historical platform totals below. Recorded costs combine fuel, completed work-order actual cost and additional expenses; they are not depreciation, residual-value modelling or full accounting.
+
+## Full downloaded-installation acceptance — first passing candidate (2026-12-05)
+
+[GitHub Actions run 47525768732](https://github.com/GhaylStack/ghayl-fleet/actions/runs/47525768732) succeeded against the private PR source `dac53892e34201d61b6c10d7f15d750c5890a830` (downloaded source-archive SHA `d77f22ca51f1e832b05b8c3b26abc04c57076777`). The checked archive contained **3,103 source files**, with no existing build/runtime data; Docker built its images and started an actual Production-configured API, Admin, Dashboard, PostgreSQL, RustFS and Valkey, with local Mailpit SMTP.
+
+**Result:** **76 installed API checks**, **150 real Admin/Dashboard browser checks across 20 stages**, and **10 isolated recovery checks**, all passed. Actual user-interface flows exercised tenant provisioning, identity and role isolation, trips, fuel, inspection safety, stock, recurring maintenance, CSV import/mapping, vehicle expenses, warranties, recorded costs and mobile-width Arabic RTL. Backup/recovery restored the default database, RustFS files and Valkey Data Protection material to new Compose volumes, verified tenant login/private files/pre-backup reset token and repeated the migrator. The disposable source and restore environments were cleaned up.
+
+[Sanitized durable acceptance manifest](acceptance/installed-zip-20261205.json) preserves the run, exact source identifiers and count breakdown after GitHub's detailed artifact expires (2026-12-12). This **does not** validate a second physical database, an external tenant-database server, real Windows Docker Desktop install, external SMTP/TLS or customer deployment; [multi-database recovery](https://github.com/GhaylStack/ghayl-fleet/pull/8) is being tested separately. The passing PR repair was merged as `dbe3a38a53a7d07f32d2b44d3b0316d70be17f58`; combined `main` and production acceptance remain distinct gates.
 
 ## Latest passing hosted source verification (2026-12-05)
 
@@ -89,7 +97,8 @@ The real integration journey used a local Development API configuration, and its
 - [ ] Configure production secrets, TLS, allowed origins, authentication and initial-account rotation; exclude development credentials/data.
 - [ ] Configure real SMTP and confirm delivery; local Mailpit does not establish delivery to users.
 - [ ] Configure storage credentials, access policies, persistence and private-file behavior in the target environment.
-- [ ] Perform and document an isolated database/object-storage **restore drill**, including tenant boundaries and required data-protection material.
+- [x] Perform a **disposable, single-database** isolated PostgreSQL/RustFS/Valkey restore on the tested PR #1 Linux candidate, including authentication and Data Protection; [passing run](https://github.com/GhaylStack/ghayl-fleet/actions/runs/47525768732).
+- [ ] Complete and document the **multi-database and actual target-environment** restore drill, including external tenant databases when used, tenant boundaries and required Data Protection material.
 - [ ] Confirm monitoring, retention, recovery and upgrade procedures for that environment using [OPERATIONS.md](OPERATIONS.md).
 - [ ] Record any approved public destination and publication decision before changing repository/site visibility, indexing or release status.
 
