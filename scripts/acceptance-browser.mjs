@@ -89,14 +89,17 @@ const step = async label => {
 const go = async (page, href) => { await pace(); await page.goto(href); };
 const pathOf = value => new URL(value).pathname.replace(/\/$/, '');
 const apiPath = value => '/api/v1/' + value.replace(/^\//, '').replace(/\/$/, '');
+// Capture the response body as soon as Playwright observes the matching response.
+// Waiting for the UI click/navigation to finish first can destroy Chromium's
+// network resource before result() reads it (Network.getResponseBody error).
 const responseFor = (page, method, path, predicate = () => true) => page.waitForResponse(response =>
   new URL(response.url()).origin === apiOrigin && pathOf(response.url()) === apiPath(path) &&
-  response.request().method() === method && predicate(response), { timeout: 45_000 });
+  response.request().method() === method && predicate(response), { timeout: 45_000 })
+  .then(async response => ({ response, text: await response.text() }));
 const allowError = (surface, method, path, status) =>
   allowedErrors.add([surface, method, apiPath(path), status].join('|'));
 async function result(pending, label, expected = 200) {
-  const response = await pending;
-  const text = await response.text();
+  const { response, text } = await pending;
   let data = null;
   if (text) {
     try { data = JSON.parse(text); } catch { data = text; }
