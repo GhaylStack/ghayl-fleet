@@ -2,6 +2,8 @@
 
 ## First workspace
 
+Use the workspace identifier and account supplied by your administrator to sign in to Dashboard. A new installation first creates that workspace through [Admin](OPERATIONS.md#create-the-first-workspace); the root platform account belongs in Admin.
+
 Choose Personal, Team or Organization. Confirm currency, time zone and units before importing data. Personal use may omit driver assignment and approvals; shared teams can require them. Organizational units are optional for simple workspaces. Tenant isolation always remains active.
 
 ابدأ من الإعدادات وحدد نمط الاستخدام والعملة والمنطقة الزمنية ووحدة المسافة. أضف مركبة واحدة وجرّب دورة تشغيلها كاملة قبل استيراد بقية البيانات. لا تحتاج إدارة مركبتك الشخصية إلى هيكل إداري كامل.

@@ -2,7 +2,7 @@
 
 **Fleet, maintenance and operations for individuals, teams and organizations.**
 
-[العربية](README.ar.md) · [Foundation](UPSTREAM.md) · [Delivery status](docs/DELIVERY-STATUS.md)
+[العربية](README.ar.md) · [Foundation](UPSTREAM.md) · [Delivery status](docs/DELIVERY-STATUS.md) · [Roadmap](ROADMAP.md) · [Product page](site/README.md)
 
 Ghayl Fleet is a new application built on GhaylStack. It brings vehicles, drivers, trips, inspections, maintenance, fuel and parts into one Arabic/English workspace, with configurable operating policies and tenant-scoped access.
 

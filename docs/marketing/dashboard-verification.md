@@ -27,3 +27,15 @@ Tests intercept API responses to exercise the actual React interface and authent
 The three final Dashboard PNGs in [previews](previews/README.md) render the production React components with labelled synthetic fixtures. The desktop overview shows OMR, services due, and the RTL-safe readiness count. The vehicle record shows the correct distance-unit label, ungrouped model year, and a demonstration-data note. The 360px phone capture passed the no-horizontal-overflow assertion.
 
 No commit, push, repository visibility change or deployment was performed by the dashboard workstream.
+
+## Separate actual-server acceptance
+
+After the fixture-based checks, the production Dashboard bundle completed a separate **33-check** journey against the actual Release API and freshly migrated disposable PostgreSQL. It used actual login and seven Fleet writes from the UI, with no API interception or injected browser credentials. The workflow covered settings, vehicle persistence after reload, request/schedule/start/complete, fuel history, a report matching 25 km and OMR 2.100, saved Arabic preference and a 360px RTL viewport. There were no uncaught browser errors; the only rejected HTTP response was the intentional root SuperAdmin Dashboard denial.
+
+See the [actual-server report](../acceptance/real-dashboard.md) and [sanitized result](../acceptance/real-dashboard.json). This adds integrated local evidence; API Development configuration and disposable infrastructure do not establish production deployment acceptance.
+
+## Final hosted regression result
+
+The complete Dashboard suite subsequently passed **403/403** on GitHub, with no failed or skipped tests, at code candidate `1ddcbb3a76be5877ac1fa9c4e6f5249eb933e94d`. Build and lint also succeeded. [Successful job](https://github.com/GhaylStack/ghayl-fleet/actions/runs/47507010583/job/145635025128) · [recorded web evidence](../acceptance/hosted-web.json).
+
+This is an actual complete hosted run. The earlier local 398/403 invocation and its targeted follow-ups remain above as historical evidence, rather than being relabelled as a full local pass.

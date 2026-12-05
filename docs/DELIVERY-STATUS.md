@@ -1,23 +1,39 @@
 # Delivery status — 2026-12-05
 
-**Status: private release candidate; local acceptance completed with the evidence and limits below. The final hosted candidate CI run and target-environment acceptance remain pending. No public release has occurred.**
+**Status: private release candidate; local acceptance and hosted code validation completed with the evidence and limits below. Target-environment deployment acceptance remains pending. No public release has occurred.**
 
-**الحالة:** نسخة مرشحة خاصة اجتازت التحقق المحلي الموضح أدناه. لا يزال تشغيل CI المستضاف النهائي، وتجهيز بيئة النشر والتحقق من الاستعادة والبريد والتخزين، معلّقًا. المستودع خاص ولم يُنشر إصدار عام.
+**الحالة:** نسخة مرشحة خاصة اجتازت التحقق المحلي وفحوص الشيفرة المستضافة على GitHub الموضحة أدناه. يبقى تجهيز بيئة النشر والتحقق من الاستعادة والبريد والتخزين في البيئة المستهدفة. المستودع خاص ولم يُنشر إصدار عام.
 
 ## Foundation and visibility
 
 - Generated from GhaylStack v1.0.1 at the source commit recorded in [UPSTREAM.md](../UPSTREAM.md).
 - Repository: [GhaylStack/ghayl-fleet](https://github.com/GhaylStack/ghayl-fleet), **private** at this delivery checkpoint.
 - Product scope: individual owners, small teams, businesses and institutions; Arabic and English.
-- Final release commit/tag and hosted CI outcome must be recorded after the candidate is uploaded and its hosted run finishes. Local results do not stand in for that run.
+- Validated code candidate: `1ddcbb3a76be5877ac1fa9c4e6f5249eb933e94d`. Subsequent delivery updates contain documentation and review images only; no public tag or release was created.
 
-## Recorded acceptance evidence
+## Hosted validation
+
+| Scope | Result | Immutable evidence |
+|---|---|---|
+| Complete .NET solution | Release build: **0 warnings, 0 errors**; **2,511 passed, 0 failed, 0 skipped** across 19 test assemblies | [Backend job](https://github.com/GhaylStack/ghayl-fleet/actions/runs/47506398884/job/145631573395) at `3a4482e11572ce4c401b74fa5fea72087e4a22ad`; [recorded suite counts](acceptance/hosted-backend.json) |
+| Fleet within that solution | **46 passed**, including real PostgreSQL persistence | Included in the 2,511 total, not additional tests |
+| Real HTTP API on the hosted runner | **27 checks passed** after explicit migrations in a separate PostgreSQL database | Same successful backend job; private artifact contains 19 TRX reports and the API evidence JSON |
+| Admin | **264 passed**, build and lint successful | [Admin job](https://github.com/GhaylStack/ghayl-fleet/actions/runs/47507010583/job/145635025146) at `1ddcbb3a76be5877ac1fa9c4e6f5249eb933e94d` |
+| Dashboard | **403 passed**, build and lint successful | [Dashboard job](https://github.com/GhaylStack/ghayl-fleet/actions/runs/47507010583/job/145635025128) at the same candidate; [web evidence](acceptance/hosted-web.json) |
+| Latest code workflow | **Success** | [Fleet acceptance run 3](https://github.com/GhaylStack/ghayl-fleet/actions/runs/47507010583) |
+
+The final code correction added missing Portuguese Admin permission labels. An exact Git-blob/mode manifest comparison confirmed that this one catalog was the only change after the successful backend candidate. The newer workflow therefore reran both clients and correctly skipped the unchanged backend. The previous workflow's backend and Dashboard jobs passed, while its Admin job exposed the catalog omission; the subsequent complete Admin run passed after the correction. This is validation of unchanged backend source plus the final client source, not a claim that every job ran again in one invocation.
+
+The backend's private CI artifact has a seven-day retention period; the sanitized counts and check names remain committed in this repository. Client regression suites use fixtures; the separate actual-browser journey below checks live persistence. Lint retains 8 inherited Admin warnings and 12 inherited Dashboard warnings, with no errors.
+
+## Local acceptance evidence
 
 | Workstream | Actual result | Scope and limits |
 |---|---|---|
 | API and DbMigrator | Release builds succeeded with **0 warnings and 0 errors** | These are the API and migrator build results; no target deployment is implied. |
 | Fleet test suite | **46 passed, 0 failed, 0 skipped** in the real PostgreSQL test environment | 16 persistence tests, 27 rules/localization cases, 2 model tests and 1 authorization test. Rule/model cases are distinct from database persistence cases. |
 | Live HTTP API acceptance | **27 checks passed**, `passed: true`, `failure: null` | Explicit migrations, real authentication and disposable PostgreSQL with synthetic records. Recorded on 2026-12-05; exact completion time is retained in the [sanitized API acceptance result](acceptance/live-api.json). |
+| Actual Dashboard + API + PostgreSQL | **33 checks passed**, including seven Fleet writes through the actual UI | Real sign-in, tenant context, settings, vehicle reload, full trip lifecycle, fuel and report reconciliation, Arabic and 360px RTL. No intercepted API responses or injected authentication state. [Journey and scope](acceptance/real-dashboard.md). |
 | Admin | Full browser invocation **262 passed**, followed by **2 new focused tests passed**; final build succeeded | Final lint: **0 errors, 8 inherited warnings**. The focused additions are separate from the full invocation. |
 | Dashboard | Full local invocation **398/403 passed**, then all five failures investigated and affected cases passed in targeted follow-ups | Final build succeeded; lint: **0 errors, 12 inherited warnings**. This is **not a single 403/403 run**. See the exact invocation history in [Dashboard verification](marketing/dashboard-verification.md). |
 | Runtime dependencies | `npm audit --omit=dev`: **0 vulnerabilities** for both web clients at this checkpoint | Production dependency audit only; not a claim about all development dependencies or a complete security certification. |
@@ -33,11 +49,13 @@ The 46-test Fleet suite additionally covers scoped search/report/export/detail, 
 
 ### Browser and demonstration boundaries
 
-Dashboard browser tests render the real React interface with intercepted synthetic API fixtures. Backend persistence is evidenced separately by the PostgreSQL suite and live HTTP run. Product-site illustrations and application screenshots are labelled synthetic; they are not images of customer data or a deployed production service. Browser coverage is focused verification, not a complete accessibility, device or cross-browser certification.
+The automated Dashboard regression suite renders the real React interface with intercepted synthetic API fixtures. A separate **33-check actual browser journey** connects the production Dashboard bundle to the Release API and disposable PostgreSQL, without interception. It observed 185 API responses and seven Fleet writes; its only rejected response was the expected root SuperAdmin login denial. The resulting report reconciled 25 km and OMR 2.100. The [sanitized result](acceptance/real-dashboard.json) records the checks and scope.
+
+The real integration journey used a local Development API configuration, and its infrastructure was removed afterward. Product-site illustrations, mocked screenshots and real-server synthetic-workspace screenshots are identified separately in [previews](marketing/previews/README.md). None shows customer data or an operational production service. Browser coverage is focused verification, not a complete accessibility, device or cross-browser certification.
 
 ## Remaining release gates
 
-- [ ] Record the final candidate commit and obtain a successful **full hosted CI run** for that candidate; append its URL and outcome here.
+- [x] Record successful hosted validation for all delivered code areas, the final candidate commit and immutable job URLs; verify that the backend source is unchanged across the client-only correction.
 - [ ] Deploy the reviewed candidate to the actual target environment and repeat the relevant authentication, tenant, operational and client acceptance journeys there.
 - [ ] Configure production secrets, TLS, allowed origins, authentication and initial-account rotation; exclude development credentials/data.
 - [ ] Configure real SMTP and confirm delivery; local Mailpit does not establish delivery to users.

@@ -1,0 +1,76 @@
+{
+  "completedAtUtc": "2026-12-05T10:11:20.9836506Z",
+  "result": "success",
+  "repository": "GhaylStack/ghayl-fleet",
+  "codeCommit": "1ddcbb3a76be5877ac1fa9c4e6f5249eb933e94d",
+  "runId": 47507010583,
+  "runUrl": "https://github.com/GhaylStack/ghayl-fleet/actions/runs/47507010583",
+  "clients": [
+    {
+      "name": "Admin",
+      "jobId": 145635025146,
+      "jobUrl": "https://github.com/GhaylStack/ghayl-fleet/actions/runs/47507010583/job/145635025146",
+      "build": "success",
+      "lint": {
+        "errors": 0,
+        "inheritedWarnings": 8
+      },
+      "browserTests": {
+        "passed": 264,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "name": "Dashboard",
+      "jobId": 145635025128,
+      "jobUrl": "https://github.com/GhaylStack/ghayl-fleet/actions/runs/47507010583/job/145635025128",
+      "build": "success",
+      "lint": {
+        "errors": 0,
+        "inheritedWarnings": 12
+      },
+      "browserTests": {
+        "passed": 403,
+        "failed": 0,
+        "skipped": 0
+      }
+    }
+  ],
+  "jobs": [
+    {
+      "id": 145634991021,
+      "name": "Source and private launch checks",
+      "conclusion": "success"
+    },
+    {
+      "id": 145634991205,
+      "name": "Changed source",
+      "conclusion": "success"
+    },
+    {
+      "id": 145635025128,
+      "name": "Web dashboard",
+      "conclusion": "success"
+    },
+    {
+      "id": 145635025146,
+      "name": "Web admin",
+      "conclusion": "success"
+    },
+    {
+      "id": 145635026465,
+      "name": "Backend and PostgreSQL",
+      "conclusion": "skipped"
+    }
+  ],
+  "backend": {
+    "result": "success on unchanged source",
+    "evidence": "hosted-backend.json",
+    "codeCommit": "3a4482e11572ce4c401b74fa5fea72087e4a22ad",
+    "reasonForSkippedJob": "Only the Admin Portuguese permission catalog changed; the CI path filter correctly skipped the unchanged backend."
+  },
+  "browserScope": "Regression suites use synthetic API fixtures; a separate 33-check real UI/API/PostgreSQL journey is recorded in real-dashboard.json.",
+  "corrections": "An earlier full Admin run found missing Portuguese Fleet permission labels. The catalog was completed; no assertion or language-support invariant was removed.",
+  "publication": "Private repository; no public site, package, container or release publication."
+}

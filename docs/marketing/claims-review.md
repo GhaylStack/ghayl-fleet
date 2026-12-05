@@ -1,6 +1,6 @@
 # Product claims review
 
-**Reviewed: 2026-12-05. Scope: private release preparation.** This review compares the landing-page language with the implemented Dashboard source, API contract and Fleet service code. The independent source review remains distinct from the integration results now recorded below. The repository is private, and final hosted CI and target-environment acceptance remain pending.
+**Reviewed: 2026-12-05. Scope: private release preparation.** This review compares the landing-page language with the implemented Dashboard source, API contract and Fleet service code. The independent source review remains distinct from the integration results recorded below. The repository is private. Hosted code validation is complete; target-environment acceptance remains pending.
 
 ## Findings and corrections
 
@@ -39,7 +39,9 @@ API and DbMigrator Release builds completed with **0 warnings / 0 errors**. The 
 
 Admin recorded a **262-test full pass plus 2 subsequent focused passes**; final lint has 0 errors / 8 inherited warnings and its build succeeded. Dashboard recorded **398/403 in its full local invocation**, with all five failures investigated and subsequently covered by targeted passes; final lint has 0 errors / 12 inherited warnings and its build succeeded. This is not a single 403/403 Dashboard run. Its exact sequence and fixture limitations are preserved in [Dashboard verification](dashboard-verification.md). Both clients' `npm audit --omit=dev` reports show **0 runtime vulnerabilities** at this checkpoint.
 
-The browser tests and labelled React screenshots use synthetic API fixtures; they are separate from the live HTTP API and database acceptance. The **full hosted candidate CI run is still pending**, as are actual target deployment, restore, SMTP and storage acceptance. These limits and the pending release decision are recorded in [delivery status](../DELIVERY-STATUS.md) and the [release checklist](release-checklist.md).
+The browser regression suites and the original labelled React screenshots use synthetic API fixtures. A subsequent **33-check actual-browser journey** connected the production Dashboard bundle to the real Release API and disposable PostgreSQL without interception or injected authentication. It verified sign-in, tenant context, settings, a persisted vehicle, a complete 25 km trip, OMR 2.100 fuel cost, saved Arabic preference and a 360px RTL viewport. [Actual-browser report](../acceptance/real-dashboard.md).
+
+Final hosted validation passed **2,511 backend tests, 27 real HTTP checks, 264 Admin browser tests and 403 Dashboard browser tests**. [Delivery status](../DELIVERY-STATUS.md) records the immutable code commits and job URLs, including the unchanged backend source across the Admin catalog correction. Actual target deployment, restore, SMTP and storage acceptance remain pending. The [release checklist](release-checklist.md) retains those operational gates and the publication decision.
 
 ## Static site verification
 

@@ -1,20 +1,21 @@
 # Feature status / حالة المزايا
 
-**Snapshot: 2026-12-05. Visibility: private.** The implementation has local acceptance evidence. The final hosted candidate CI run, target deployment, restore drill, SMTP and storage acceptance remain pending. No public release has occurred.
+**Snapshot: 2026-12-05. Visibility: private.** Local acceptance and hosted code validation are complete for the recorded code candidates. Target deployment, restore drill, SMTP and storage acceptance remain pending. No public release has occurred.
 
-**الحالة:** المستودع خاص مؤقتًا. نجحت اختبارات محلية فعلية للخادم وقاعدة البيانات والواجهات، مع بقاء CI المستضاف النهائي والتحقق من بيئة النشر والاستعادة والبريد والتخزين معلّقًا. هذه النتائج لا تعني إتاحة تشغيل إنتاجي للعامة.
+**الحالة:** المستودع خاص مؤقتًا. نجحت اختبارات الخادم والواجهات على GitHub، إضافة إلى قبول محلي متصل بقاعدة بيانات فعلية. يبقى التحقق من بيئة النشر والاستعادة والبريد والتخزين. هذه النتائج لا تعني إتاحة خدمة إنتاجية للعامة.
 
 ## Acceptance evidence at this checkpoint
 
-- API and DbMigrator Release builds: **0 warnings / 0 errors**.
+- Complete solution on GitHub: Release build with **0 warnings / 0 errors**, and **2,511 tests passed without failures or skips**. [Backend evidence](../acceptance/hosted-backend.json).
 - Fleet suite in the real PostgreSQL test environment: **46 passed, zero skipped** — 16 persistence, 27 rules/localization, 2 model and 1 authorization.
 - Real HTTP API: **27 checks passed** with explicit migrations, authentication and synthetic records in disposable PostgreSQL; the [sanitized acceptance result](../acceptance/live-api.json) records the exact run.
-- Admin: full **262 passed**, then **2 new focused passes**; build succeeded and lint has 0 errors / 8 inherited warnings.
-- Dashboard: full local **398/403**, followed by investigation and targeted passes for all five failures. This is not a single 403/403 invocation. Build succeeded; lint has 0 errors / 12 inherited warnings. [Exact Dashboard record](dashboard-verification.md).
+- Admin: final hosted full suite **264 passed**; build succeeded and lint has 0 errors / 8 inherited warnings.
+- Dashboard: final hosted full suite **403 passed**; build succeeded and lint has 0 errors / 12 inherited warnings. Earlier local failures and targeted corrections remain in the [exact Dashboard record](dashboard-verification.md).
+- Actual Dashboard, API and PostgreSQL: **33 checks passed** without intercepted API responses or injected authentication. The real UI persisted a vehicle, completed a 25 km journey, recorded OMR 2.100 fuel cost, and saved Arabic preference. [Actual-browser acceptance](../acceptance/real-dashboard.md).
 - Both clients: `npm audit --omit=dev` reports **0 runtime vulnerabilities** at this checkpoint.
 - Static product site: **24 passing layout cases plus 320px checks**. [Review and limits](claims-review.md).
 
-[Delivery status](../DELIVERY-STATUS.md) distinguishes the completed local evidence from the pending hosted and operational gates. Dashboard tests use API fixtures; the live HTTP and PostgreSQL evidence is separate.
+[Delivery status](../DELIVERY-STATUS.md) records the code commits and successful job URLs, including verification that the backend source was unchanged by the final Admin catalog correction. It distinguishes completed local/hosted checks from pending operational gates. The browser regression suites use API fixtures; the 33-check actual-browser journey and 27-check HTTP acceptance use the real API and PostgreSQL.
 
 ## Implemented scope and evidence boundaries
 

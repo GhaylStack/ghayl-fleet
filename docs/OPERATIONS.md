@@ -25,7 +25,18 @@ docker compose ps
 docker compose logs --tail 100 migrator
 ```
 
-The migrator must finish successfully before API traffic is admitted. It applies explicit schema migrations and the initial seed. API startup does not migrate databases. Sign in with the configured initial administrator account, rotate its password, and create only the roles/users required for the workspace.
+The migrator must finish successfully before API traffic is admitted. It applies explicit schema migrations and the initial seed. API startup does not migrate databases.
+
+### Create the first workspace
+
+1. Open **Admin**, select the `root` tenant and sign in with the configured initial administrator account (`admin@root.com`). Rotate its password.
+2. Create a tenant/workspace through Admin's tenant management. Choose its identifier and an independent workspace administrator account. Wait for provisioning to complete successfully before opening its operational application.
+3. Open **Dashboard**, enter that workspace identifier in the tenant field, and sign in with its workspace administrator. The root SuperAdmin account is deliberately rejected by Dashboard and belongs in Admin.
+4. In Fleet settings, select Personal, Team or Organization and review approval, driver assignment, currency, time zone and units. Create the roles and users needed for daily work; organizational units are optional for a simple personal workspace.
+
+`FSH_DEFAULT_TENANT` pre-fills the login field; it does not create a workspace or grant access. Keep the platform administrator's `root` sign-in distinct from the workspace used for Fleet operations.
+
+ابدأ من Admin بحساب الإدارة المركزية لإنشاء مساحة العمل وانتظر اكتمال تجهيزها. بعدها ادخل Dashboard بمعرّف مساحة العمل وحساب مسؤولها، ثم اضبط نمط الاستخدام وقواعد التشغيل. حساب `root` المركزي مخصص للإدارة ولا يدخل لوحة التشغيل.
 
 Check /health/live and /health/ready, login, permission denial, vehicle creation, one booking, maintenance, CSV import/export and private-file access. Verify both Arabic and English on desktop and mobile widths. Confirm mail delivery using a test account.
 

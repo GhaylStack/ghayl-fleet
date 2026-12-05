@@ -1,0 +1,199 @@
+{
+  "completedAtUtc": "2026-12-05T10:04:35.6630789Z",
+  "result": "success",
+  "repository": "GhaylStack/ghayl-fleet",
+  "codeCommit": "3a4482e11572ce4c401b74fa5fea72087e4a22ad",
+  "runId": 47506398884,
+  "jobId": 145631573395,
+  "jobUrl": "https://github.com/GhaylStack/ghayl-fleet/actions/runs/47506398884/job/145631573395",
+  "scope": "Complete .NET solution Release build, 19 test assemblies, PostgreSQL Fleet persistence and real migrated HTTP API. This job passed; the same workflow initially failed in an unrelated Admin Portuguese catalog check, corrected in 1ddcbb3a76be5877ac1fa9c4e6f5249eb933e94d.",
+  "build": {
+    "configuration": "Release",
+    "warnings": 0,
+    "errors": 0
+  },
+  "tests": {
+    "passed": 2511,
+    "failed": 0,
+    "skipped": 0,
+    "suites": [
+      {
+        "project": "Auditing.Tests.dll",
+        "failed": 0,
+        "passed": 70,
+        "skipped": 0,
+        "total": 70
+      },
+      {
+        "project": "Architecture.Tests.dll",
+        "failed": 0,
+        "passed": 65,
+        "skipped": 0,
+        "total": 65
+      },
+      {
+        "project": "Caching.Tests.dll",
+        "failed": 0,
+        "passed": 32,
+        "skipped": 0,
+        "total": 32
+      },
+      {
+        "project": "Billing.Tests.dll",
+        "failed": 0,
+        "passed": 140,
+        "skipped": 0,
+        "total": 140
+      },
+      {
+        "project": "Catalog.Tests.dll",
+        "failed": 0,
+        "passed": 70,
+        "skipped": 0,
+        "total": 70
+      },
+      {
+        "project": "Chat.Tests.dll",
+        "failed": 0,
+        "passed": 38,
+        "skipped": 0,
+        "total": 38
+      },
+      {
+        "project": "Files.Tests.dll",
+        "failed": 0,
+        "passed": 56,
+        "skipped": 0,
+        "total": 56
+      },
+      {
+        "project": "Fleet.Tests.dll",
+        "failed": 0,
+        "passed": 46,
+        "skipped": 0,
+        "total": 46
+      },
+      {
+        "project": "Framework.Tests.dll",
+        "failed": 0,
+        "passed": 493,
+        "skipped": 0,
+        "total": 493
+      },
+      {
+        "project": "Generic.Tests.dll",
+        "failed": 0,
+        "passed": 48,
+        "skipped": 0,
+        "total": 48
+      },
+      {
+        "project": "Identity.Tests.dll",
+        "failed": 0,
+        "passed": 380,
+        "skipped": 0,
+        "total": 380
+      },
+      {
+        "project": "Integration.Middleware.Tests.dll",
+        "failed": 0,
+        "passed": 7,
+        "skipped": 0,
+        "total": 7
+      },
+      {
+        "project": "Multitenancy.Tests.dll",
+        "failed": 0,
+        "passed": 105,
+        "skipped": 0,
+        "total": 105
+      },
+      {
+        "project": "Notifications.Tests.dll",
+        "failed": 0,
+        "passed": 13,
+        "skipped": 0,
+        "total": 13
+      },
+      {
+        "project": "Organizations.Tests.dll",
+        "failed": 0,
+        "passed": 7,
+        "skipped": 0,
+        "total": 7
+      },
+      {
+        "project": "Tickets.Tests.dll",
+        "failed": 0,
+        "passed": 4,
+        "skipped": 0,
+        "total": 4
+      },
+      {
+        "project": "Webhooks.Tests.dll",
+        "failed": 0,
+        "passed": 71,
+        "skipped": 0,
+        "total": 71
+      },
+      {
+        "project": "Workflows.Tests.dll",
+        "failed": 0,
+        "passed": 3,
+        "skipped": 0,
+        "total": 3
+      },
+      {
+        "project": "Integration.Tests.dll",
+        "failed": 0,
+        "passed": 863,
+        "skipped": 0,
+        "total": 863
+      }
+    ]
+  },
+  "liveApi": {
+    "passed": true,
+    "checks": [
+      "Fresh PostgreSQL migrations and root seed",
+      "API liveness after explicit migration",
+      "Unauthenticated Fleet access rejected",
+      "Real root administrator authentication",
+      "Personal profile persists without mandatory approvals or driver",
+      "Vehicle persisted and retrieved",
+      "Stale vehicle revision rejected",
+      "API conflict is localized in Arabic",
+      "Concurrent overlapping bookings: exactly one accepted",
+      "Trip schedule/start/complete lifecycle persists",
+      "Failed inspection creates a linked work order",
+      "Unsafe vehicle cannot be allocated",
+      "Concurrent stock issues cannot overdraw",
+      "Invalid import preview reports errors without persistence",
+      "Import preview leaves no partial records",
+      "Scoped CSV export contains persisted vehicle",
+      "Action center summarizes actual records",
+      "Report reflects completed journey and recorded distance",
+      "Second tenant provisioned through the real administrative API",
+      "Second tenant migration and seed completed",
+      "Independent tenant administrator authentication",
+      "New tenant cannot list another tenant's vehicles",
+      "Cross-tenant vehicle identifier is inaccessible",
+      "JWT tenant claim takes precedence over a conflicting request header",
+      "Conflicting tenant header cannot disclose a cross-tenant record",
+      "Conflicting tenant header cannot write into the other workspace",
+      "Header-conflict write remains in the authenticated tenant"
+    ]
+  },
+  "unchangedBackendInNextCandidate": {
+    "commit": "1ddcbb3a76be5877ac1fa9c4e6f5249eb933e94d",
+    "verifiedBy": "Exact Git blob/mode manifest comparison",
+    "onlyChangedPath": "clients/admin/src/locales/pt-BR/roles.json"
+  },
+  "artifact": {
+    "id": 15927173981,
+    "url": "https://github.com/GhaylStack/ghayl-fleet/actions/runs/47506398884/artifacts/15927173981",
+    "digest": "sha256:f0662be68f26754524785b50b534990ae35bb8983ddfe1a9ad2b7b4b0fefbc16",
+    "expiresAt": "2026-12-12T10:04:35Z"
+  },
+  "publication": "Private repository; no publication."
+}

@@ -1,8 +1,8 @@
 # Release readiness / جاهزية الإطلاق
 
-**Checkpoint: 2026-12-05. State: private release candidate.** Checked items below describe recorded local evidence. Unchecked items remain open. The final full hosted CI run and target-environment acceptance are pending; there is no public release.
+**Checkpoint: 2026-12-05. State: private release candidate.** Checked items below describe recorded local and hosted evidence. Unchecked operational items remain open. Hosted code validation is complete; there is no public release.
 
-**الحالة الحالية:** نسخة مرشحة خاصة. البنود المحددة تستند إلى نتائج محلية فعلية. لا يزال CI المستضاف النهائي والنشر والاستعادة والبريد والتخزين في البيئة المستهدفة بحاجة إلى تحقق.
+**الحالة الحالية:** نسخة مرشحة خاصة. البنود المحددة تستند إلى نتائج محلية وفحوص GitHub فعلية. يبقى النشر والاستعادة والبريد والتخزين في البيئة المستهدفة بحاجة إلى تحقق.
 
 ## Product and claim review
 
@@ -11,9 +11,9 @@
 - [x] State that electric vehicles support core records/tasks/maintenance while fuel entries are liquid only and charging kWh is unsupported.
 - [x] Review marketing text against source and recorded acceptance; remove unsupported VIN, direct file/notification integration, full TCO and automatic recurrence implications.
 - [x] Label site illustrations and application fixture screenshots as synthetic; use no invented customers, savings, performance guarantees or certifications.
-- [ ] Record the final candidate commit/tag and reconcile the final hosted result with [feature status](feature-status.md) before a public release decision.
+- [x] Record the validated code commits and reconcile the hosted results with [feature status](feature-status.md). No public release tag was created.
 
-## Recorded local application evidence
+## Recorded application evidence
 
 - [x] API and DbMigrator Release builds succeeded with 0 warnings / 0 errors.
 - [x] Fleet suite completed in the real PostgreSQL test environment: **46 passed, 0 failed, 0 skipped** (16 persistence, 27 rules/localization, 2 model, 1 authorization).
@@ -26,7 +26,8 @@
 - [x] Admin full browser invocation: **262 passed**; subsequently **2 new focused tests passed**. Final build succeeded; lint has **0 errors / 8 inherited warnings**.
 - [x] Dashboard full local invocation: **398/403**, followed by investigation and targeted passes for all five failures. Final build succeeded; lint has **0 errors / 12 inherited warnings**. Preserve the exact history in [Dashboard verification](dashboard-verification.md); do not label this one 403/403 invocation.
 - [x] Both web clients report **0 runtime vulnerabilities** with `npm audit --omit=dev` at this checkpoint.
-- [ ] Obtain a successful **full hosted candidate CI run** for the frozen candidate and record its commit, URL and result. Targeted/local results do not complete this gate.
+- [x] Complete hosted validation: **2,511 backend tests**, **27 real HTTP checks**, **264 Admin browser tests** and **403 Dashboard browser tests**. Builds and lint succeeded. [Delivery status](../DELIVERY-STATUS.md) records exact commits/jobs and verifies unchanged backend source across the final client-only correction.
+- [x] Complete a separate **33-check actual Dashboard/API/PostgreSQL journey**, including real login, saved settings, vehicle reload, full trip lifecycle, fuel/report reconciliation and Arabic RTL at 360px. [Journey and scope](../acceptance/real-dashboard.md).
 
 ## Web and static-site evidence
 
@@ -60,4 +61,4 @@
 
 The live API's [sanitized machine-readable result](../acceptance/live-api.json) records the run (`passed: true`, 27 checks, no failure, completed 2026-12-05). [Delivery status](../DELIVERY-STATUS.md) consolidates the backend, client and runtime-audit results. [Claims review](claims-review.md) records site verification and the independent review; [Dashboard verification](dashboard-verification.md) preserves its full/targeted invocation history.
 
-The project owner will append the final hosted CI outcome and target-environment evidence. Keep commit, environment, commands, results, artifact locations, limitations and publication decision together; do not convert a polished page or a passing local run into an unsupported production-readiness claim.
+The hosted CI outcome is recorded in [delivery status](../DELIVERY-STATUS.md). Append target-environment evidence when that installation is accepted. Keep commit, environment, commands, results, artifact locations, limitations and publication decision together; code validation does not replace production-environment acceptance.
