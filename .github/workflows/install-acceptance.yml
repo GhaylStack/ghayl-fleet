@@ -14,6 +14,20 @@ on:
       - 'clients/admin/**'
       - 'clients/dashboard/**'
       - '.dockerignore'
+  # Verify source-download installation and recovery against proposed fixes before merge.
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/install-acceptance.yml'
+      - 'deploy/docker/**'
+      - 'scripts/acceptance-install*'
+      - 'scripts/acceptance-browser.mjs'
+      - 'scripts/acceptance-recovery*'
+      - 'scripts/acceptance-setup-windows.ps1'
+      - 'src/**'
+      - 'clients/admin/**'
+      - 'clients/dashboard/**'
+      - '.dockerignore'
   workflow_dispatch:
 
 permissions:
