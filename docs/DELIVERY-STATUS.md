@@ -25,6 +25,21 @@ The current package adds recurring preventive rules, the real five-minute schedu
 
 [Sanitized local evidence](acceptance/competitive-backend.json) records the exact test names, result counts, HTTP check names and hashes of the tested Fleet/migration source. It is distinct from the broader historical platform totals below. Recorded costs combine fuel, completed work-order actual cost and additional expenses; they are not depreciation, residual-value modelling or full accounting.
 
+## Latest passing hosted source verification (2026-12-05)
+
+The following is **newer than the earlier 2,511/403 baseline**. The entire relevant code suite completed successfully in [Fleet acceptance run 47526409651](https://github.com/GhaylStack/ghayl-fleet/actions/runs/47526409651), on tested PR source `4d818b4eb904165778705aeeb3e0c13baeca31b0`, before its reviewed squash merge `650f7e7388ef78da6ad2c4ff8636f35bc2ddef3b`. The resulting `main` commit triggers its own CI; these numbers describe the exact earlier tested PR source, not an unobserved later deployment.
+
+| Hosted suite | Verified result | Immutable GitHub evidence |
+|---|---|---|
+| Complete .NET solution and PostgreSQL | **2,540 passed, 0 failed, 0 skipped**, 19 test assemblies | [Backend job](https://github.com/GhaylStack/ghayl-fleet/actions/runs/47526409651/job/145693951329) |
+| Fleet module (included in backend total) | **75 passed** | Fleet.Tests.dll in the same backend job |
+| Live HTTP regression (not additional unit tests) | **27 checks**, with separate disposable API database | Same backend job's acceptance step |
+| Dashboard | **418 Playwright tests passed**, lint and build successful | [Dashboard job](https://github.com/GhaylStack/ghayl-fleet/actions/runs/47526409651/job/145693951350) |
+| Admin | **264 Playwright tests passed**, lint and build successful | [Admin job](https://github.com/GhaylStack/ghayl-fleet/actions/runs/47526409651/job/145693951369) |
+| Windows one-command launcher | **Fake-Docker PowerShell contract passed** | [Windows job](https://github.com/GhaylStack/ghayl-fleet/actions/runs/47526409651/job/145693951407); no real Windows engine/installation proven |
+
+The back-end total includes the 75 Fleet tests and must not be inflated by adding it a second time. The UI suites exercise fixtures; the real deployed-Compose/browser journey and isolated recovery run separately. A passing mock-Docker Windows contract is **not** proof that Windows Docker Desktop, the installed software and a public production endpoint have been accepted. The [current install/restore workflow](https://github.com/GhaylStack/ghayl-fleet/actions/workflows/install-acceptance.yml) must pass for the exact proposed release before publication.
+
 ## Earlier hosted baseline validation
 
 | Scope | Result | Immutable evidence |

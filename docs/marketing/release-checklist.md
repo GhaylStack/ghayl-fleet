@@ -31,6 +31,15 @@
 
 [Current backend evidence](../acceptance/competitive-backend.json) records source hashes, build results, all 75 tests and the 27-check HTTP regression. These results establish their stated server scope; they do not replace the two unchecked end-to-end gates.
 
+## Current hosted source gates — newer PR verification
+
+- [x] Validate the expanded Fleet source with **2,540 backend tests across 19 assemblies**, including the 75 Fleet tests, **418 Dashboard** browser tests and **264 Admin** browser tests. All relevant code jobs passed on commit `4d818b4eb904165778705aeeb3e0c13baeca31b0` in [Fleet acceptance 47526409651](https://github.com/GhaylStack/ghayl-fleet/actions/runs/47526409651). The 75 tests are included in the backend total.
+- [x] Exercise the Windows one-command launcher configuration contract with a simulated Docker CLI; verify preserved secrets, loopback-only binding and non-destructive behavior. This does **not** prove a complete Windows install with a real Docker daemon.
+- [ ] Obtain a **passing clean source ZIP / Production Docker Compose** combined browser result and isolated restore (including secondary PostgreSQL database and object/Valkey materials when applicable) on the *final code candidate*. The source-only suite cannot satisfy this gate.
+- [ ] Repeat the real installation on the actual supported Windows Docker Desktop host before claiming Windows end-to-end compatibility.
+
+The newer passing source run and the older baseline below are separate checkpoints, not a combined total. GitHub [delivery evidence](../DELIVERY-STATUS.md) records the details and repository privacy.
+
 ## Earlier core baseline evidence
 
 These checked items remain valid records of their earlier candidates, not current full-suite acceptance of the competitive additions.
