@@ -245,10 +245,42 @@ try {
   await dlg(adminPage).locator('#ct-id').fill(tenant);
   await dlg(adminPage).locator('#ct-adminEmail').fill(tenantEmail);
   await dlg(adminPage).locator('#ct-adminPassword').fill(tenantPassword);
+  // The required issuer is initially hidden and derived asynchronously from
+  // the identifier. Reveal it through the real UI and wait for the form state.
+  // No injected state, validation bypass, or retries of a business mutation.
+  const tenantDialog = dlg(adminPage);
+  await tenantDialog.getByRole('button', { name: /advanced/i }).click();
+  await expect(tenantDialog.locator('#ct-issuer')).toHaveValue(tenant);
+  await expect(tenantDialog.locator('#ct-id')).toHaveValue(tenant);
+  await expect(tenantDialog.locator('#ct-name')).toHaveValue('Installed UI acceptance');
+  await expect(tenantDialog.locator('#ct-adminEmail')).toHaveValue(tenantEmail);
+  // Inspect only field IDs and validity flags; never log input values or secrets.
+  const invalidFields = async () => tenantDialog.locator('form').evaluate(form =>
+    Array.from(form.querySelectorAll('input, select, textarea'))
+      .filter(field => !field.validity.valid || field.getAttribute('aria-invalid') === 'true')
+      .map(field => ({ id: field.id, nativeInvalid: !field.validity.valid,
+        ariaInvalid: field.getAttribute('aria-invalid') === 'true' })));
+  const invalidBefore = await invalidFields();
+  assert(invalidBefore.length === 0, 'Tenant form invalid before submit: ' + JSON.stringify(invalidBefore));
   await pace();
   const tenantCreated = responseFor(adminPage, 'POST', 'tenants');
-  await dlg(adminPage).getByRole('button', { name: 'Create tenant', exact: true }).click();
-  const createdTenant = await result(tenantCreated, 'Tenant and independent administrator requested through Admin UI', 201);
+  // Observe rejection even if the UI click fails before result() awaits it.
+  void tenantCreated.catch(() => {});
+  let createdTenant;
+  try {
+    await tenantDialog.getByRole('button', { name: 'Create tenant', exact: true }).click();
+    createdTenant = await result(tenantCreated, 'Tenant and independent administrator requested through Admin UI', 201);
+  } catch (error) {
+    let invalidAfter = [];
+    try {
+      if (await tenantDialog.isVisible()) invalidAfter = await invalidFields();
+    } catch { /* Preserve the original failure. */ }
+    const tenantRequests = calls.filter(call => call.surface === 'admin' &&
+      call.method === 'POST' && call.path === apiPath('tenants'));
+    throw new Error('Tenant creation failed; invalid fields: ' + JSON.stringify(invalidAfter) +
+      '; observed POST statuses: ' + JSON.stringify(tenantRequests.map(call => call.status)) +
+      '; original error: ' + redact(error?.message || error));
+  }
   check(createdTenant.id === tenant, 'Admin UI submits the requested operational tenant identifier');
   await adminPage.waitForURL(value => value.pathname === '/tenants/' + tenant);
   await expect.poll(() => {
