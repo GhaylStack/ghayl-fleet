@@ -115,6 +115,30 @@ try {
         $fleetResolved.services.admin.environment.FSH_DASHBOARD_URL -cne $fleetSettings['FSH_DASHBOARD_URL']) {
         throw 'Effective client origins differ from .env; no containers were started.'
     }
+    # A loopback bind can still be wrong if the shell overrides a published
+    # port while the saved browser URL remains unchanged. Check each advertised
+    # HTTP endpoint against the resolved TCP mapping before starting anything.
+    $fleetEndpointMappings = @(
+        @{ Service = 'api'; Target = 8080; Origin = 'FSH_API_URL' }
+        @{ Service = 'admin'; Target = 80; Origin = 'FSH_ADMIN_URL' }
+        @{ Service = 'dashboard'; Target = 80; Origin = 'FSH_DASHBOARD_URL' }
+        @{ Service = 'rustfs'; Target = 9000; Origin = 'FSH_S3_PUBLIC_URL' }
+    )
+    foreach ($fleetMapping in $fleetEndpointMappings) {
+        $fleetEndpointService = $fleetResolved.services.PSObject.Properties[$fleetMapping.Service]
+        $fleetExpectedPort = ([Uri]$fleetSettings[$fleetMapping.Origin]).Port
+        $fleetMatches = @()
+        if ($fleetEndpointService) {
+            $fleetMatches = @($fleetEndpointService.Value.ports | Where-Object {
+                $null -ne $_ -and $_.target -eq $fleetMapping.Target -and
+                ($_.protocol -eq 'tcp' -or -not $_.protocol)
+            })
+        }
+        if ($fleetMatches.Count -ne 1 -or
+            [string]$fleetMatches[0].published -cne [string]$fleetExpectedPort) {
+            throw ('Effective Compose port does not match ' + $fleetMapping.Origin + '; remove conflicting environment settings or correct the saved port and URL together. No containers were started.')
+        }
+    }
     $fleetResolved = $null
 
     $fleetArguments = $fleetComposeArguments + @('up', '-d')

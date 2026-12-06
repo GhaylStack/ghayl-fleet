@@ -19,7 +19,8 @@ $fleetPassed = $false
 $fleetFailure = $null
 $fleetTemporary = $null
 $tracked = @('PATH', 'COMPOSE_PROJECT_NAME', 'FLEET_START_TRACE', 'FLEET_START_MODE',
-    'FSH_BIND_HOST', 'FSH_API_URL', 'FSH_ADMIN_URL', 'FSH_DASHBOARD_URL', 'FSH_S3_PUBLIC_URL')
+    'FSH_BIND_HOST', 'FSH_API_URL', 'FSH_ADMIN_URL', 'FSH_DASHBOARD_URL', 'FSH_S3_PUBLIC_URL',
+    'FSH_API_PORT', 'FSH_ADMIN_PORT', 'FSH_DASHBOARD_PORT', 'FSH_S3_PORT')
 $original = @{}
 foreach ($name in $tracked) { $original[$name] = [Environment]::GetEnvironmentVariable($name, 'Process') }
 
@@ -110,23 +111,27 @@ if ($args[0] -eq 'compose' -and $args -contains 'config' -and $args -contains 'j
         if ($line -match '^([A-Za-z_][A-Za-z_0-9]*)=(.*)$') { $settings[$Matches[1]] = $Matches[2] }
     }
     # Model Compose interpolation precedence: process values win over .env.
-    foreach ($key in @('FSH_BIND_HOST','FSH_API_URL','FSH_ADMIN_URL','FSH_DASHBOARD_URL','FSH_S3_PUBLIC_URL')) {
+    foreach ($key in @('FSH_BIND_HOST','FSH_API_URL','FSH_ADMIN_URL','FSH_DASHBOARD_URL','FSH_S3_PUBLIC_URL','FSH_API_PORT','FSH_ADMIN_PORT','FSH_DASHBOARD_PORT','FSH_S3_PORT')) {
         $override = [Environment]::GetEnvironmentVariable($key, 'Process')
         if ($null -ne $override) { $settings[$key] = $override }
     }
-    $ports = @(@{ host_ip = $settings.FSH_BIND_HOST; published = '8080'; target = 8080 })
+    $apiPorts = @(@{ host_ip = $settings.FSH_BIND_HOST; published = $settings.FSH_API_PORT; target = 8080; protocol = 'tcp' })
+    $adminPorts = @(@{ host_ip = $settings.FSH_BIND_HOST; published = $settings.FSH_ADMIN_PORT; target = 80; protocol = 'tcp' })
+    $dashboardPorts = @(@{ host_ip = $settings.FSH_BIND_HOST; published = $settings.FSH_DASHBOARD_PORT; target = 80; protocol = 'tcp' })
+    $s3Ports = @(@{ host_ip = $settings.FSH_BIND_HOST; published = $settings.FSH_S3_PORT; target = 9000; protocol = 'tcp' })
     @{
         services = @{
-            api = @{ ports = $ports; environment = @{
+            api = @{ ports = $apiPorts; environment = @{
                 CorsOptions__AllowedOrigins__0 = $settings.FSH_ADMIN_URL
                 CorsOptions__AllowedOrigins__1 = $settings.FSH_DASHBOARD_URL
                 Storage__S3__PresignServiceUrl = $settings.FSH_S3_PUBLIC_URL
             } }
-            admin = @{ ports = $ports; environment = @{
+            admin = @{ ports = $adminPorts; environment = @{
                 FSH_API_URL = $settings.FSH_API_URL
                 FSH_DASHBOARD_URL = $settings.FSH_DASHBOARD_URL
             } }
-            dashboard = @{ ports = $ports; environment = @{ FSH_API_URL = $settings.FSH_API_URL } }
+            dashboard = @{ ports = $dashboardPorts; environment = @{ FSH_API_URL = $settings.FSH_API_URL } }
+            rustfs = @{ ports = $s3Ports }
         }
     } | ConvertTo-Json -Depth 8 -Compress
     exit 0
@@ -143,7 +148,7 @@ exit 99
 '@, $encoding)
 
     # Keep fake-CLI cases independent of the host environment.
-    foreach ($key in @('FSH_BIND_HOST','FSH_API_URL','FSH_ADMIN_URL','FSH_DASHBOARD_URL','FSH_S3_PUBLIC_URL')) {
+    foreach ($key in @('FSH_BIND_HOST','FSH_API_URL','FSH_ADMIN_URL','FSH_DASHBOARD_URL','FSH_S3_PUBLIC_URL','FSH_API_PORT','FSH_ADMIN_PORT','FSH_DASHBOARD_PORT','FSH_S3_PORT')) {
         [Environment]::SetEnvironmentVariable($key, $null, 'Process')
     }
     $env:PATH = $mock
@@ -191,6 +196,36 @@ exit 99
     Remove-Item Env:FSH_API_URL
     $afterOrigin = @(([IO.File]::ReadAllText($trace)) -split '\r?\n' | Where-Object { $_ -match 'up -d' }).Count
     Confirm-FleetStart ($overriddenOrigin.ExitCode -ne 0 -and $afterOrigin -eq $beforeUnsafe) 'Effective external API origin from process environment blocks startup'
+
+    # A port override can leave every published address on loopback but break
+    # the configured browser URL. Exercise all four advertised HTTP services.
+    foreach ($portKey in @('FSH_API_PORT','FSH_ADMIN_PORT','FSH_DASHBOARD_PORT','FSH_S3_PORT')) {
+        [Environment]::SetEnvironmentVariable($portKey, '18089', 'Process')
+        $overriddenPort = Invoke-FleetStart $project '-NoBuild'
+        [Environment]::SetEnvironmentVariable($portKey, $null, 'Process')
+        $afterPort = @(([IO.File]::ReadAllText($trace)) -split '\r?\n' | Where-Object { $_ -match 'up -d' }).Count
+        Confirm-FleetStart ($overriddenPort.ExitCode -ne 0 -and $afterPort -eq $beforeUnsafe -and
+            $overriddenPort.Output -match 'Effective Compose port does not match') ('Mismatched resolved port blocks startup: ' + $portKey)
+    }
+
+    # A correctly paired custom URL and port in the saved configuration must
+    # remain supported; restore the fixture's exact bytes after the check.
+    $customContents = [IO.File]::ReadAllText($privateEnv)
+    $customContents = $customContents -replace '(?m)^FSH_API_PORT=8080(?=\r?$)', 'FSH_API_PORT=18080'
+    $customContents = $customContents -replace '(?m)^FSH_API_URL=http://localhost:8080(?=\r?$)', 'FSH_API_URL=http://localhost:18080'
+    if ($customContents -notmatch '(?m)^FSH_API_PORT=18080(?=\r?$)' -or
+        $customContents -notmatch '(?m)^FSH_API_URL=http://localhost:18080(?=\r?$)') {
+        throw 'Custom port fixture was not established'
+    }
+    try {
+        [IO.File]::WriteAllText($privateEnv, $customContents, $encoding)
+        $custom = Invoke-FleetStart $project '-NoBuild'
+        $afterCustom = @(([IO.File]::ReadAllText($trace)) -split '\r?\n' | Where-Object { $_ -match 'up -d' }).Count
+        Confirm-FleetStart ($custom.ExitCode -eq 0 -and $afterCustom -eq ($beforeUnsafe + 1) -and
+            [IO.File]::ReadAllText($privateEnv) -ceq $customContents) 'Matching custom API port and URL remain supported and preserved'
+        $beforeUnsafe = $afterCustom
+    }
+    finally { [IO.File]::WriteAllBytes($privateEnv, $bytesBefore) }
 
     $env:FLEET_START_MODE = 'invalid-resolved-config'
     $invalidResolved = Invoke-FleetStart $project '-NoBuild'
