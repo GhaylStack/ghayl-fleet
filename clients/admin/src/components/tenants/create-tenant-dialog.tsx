@@ -72,14 +72,22 @@ function slugify(input: string): string {
     .slice(0, 64);
 }
 
-/** Strong random password from a copy-friendly charset (no ambiguous 0/O/1/l/I). */
-function generatePassword(length = 16): string {
+/** Generate a 16-character secret satisfying Identity's upper/lower/digit rules.
+ * Include a symbol as well. Reject whole candidates, rather than forcing a
+ * predictable character position or using a modulo-biased random mapping.
+ */
+function generatePassword(): string {
   const charset = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%^&*?";
-  const bytes = new Uint32Array(length);
-  crypto.getRandomValues(bytes);
-  let out = "";
-  for (let i = 0; i < length; i++) out += charset[bytes[i] % charset.length];
-  return out;
+  const limit = Math.floor(0x100000000 / charset.length) * charset.length;
+  for (;;) {
+    const bytes = crypto.getRandomValues(new Uint32Array(16));
+    if (bytes.some((value) => value >= limit)) continue;
+    const candidate = Array.from(bytes, (value) => charset[value % charset.length]).join("");
+    if (/[A-Z]/.test(candidate) && /[a-z]/.test(candidate) &&
+        /[0-9]/.test(candidate) && /[!@#$%^&*?]/.test(candidate)) {
+      return candidate;
+    }
+  }
 }
 
 // ─── Small inline adornment button (eye / generate) ─────────────────────────
