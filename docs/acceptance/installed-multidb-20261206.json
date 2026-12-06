@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "checkpointDate": "2026-12-06",
+  "title": "Private Fleet multi-database installed acceptance",
+  "verification": {
+    "runId": 47689226476,
+    "runUrl": "https://github.com/GhaylStack/ghayl-fleet/actions/runs/47689226476",
+    "jobId": 146207631826,
+    "headCommit": "b1bd3ae5b461201f103b0bb596f56adc8b0ebfa2",
+    "downloadedSourceCommit": "7e84d460a3e620d7831527ccfd44701d2895eebf",
+    "event": "pull_request",
+    "conclusion": "success",
+    "runAttempt": 1,
+    "sourceFiles": 3108
+  },
+  "results": {
+    "gates": {
+      "archive": {
+        "passed": true,
+        "checks": 0
+      },
+      "configuration": {
+        "passed": true,
+        "checks": 0
+      },
+      "startup": {
+        "passed": true,
+        "checks": 7
+      },
+      "api": {
+        "passed": true,
+        "checks": 76
+      },
+      "browser": {
+        "passed": true,
+        "checks": 150
+      },
+      "recovery": {
+        "passed": true,
+        "checks": 12
+      }
+    },
+    "localApplicationDatabasesRecovered": 2,
+    "recoveryChecks": [
+      "Source is a disposable Production project with private volumes and local SMTP",
+      "Source operational records, credentials and object bytes verified before backup",
+      "Disposable second PostgreSQL database contains a synthetic recovery marker",
+      "Restore uses the same built images and credentials with a fresh project, volumes and ports",
+      "Logical backups cover all 2 local application databases, including the second physical database",
+      "Stopped object-store and Valkey volumes backed up, including Data Protection keys",
+      "Original installation resumed with its records and files intact",
+      "All local application DBs and independent synthetic data restored with RustFS and Valkey",
+      "Restored tenant data, authentication, private/public bytes and pre-backup reset token verified",
+      "Current-version migrator is repeatable and restart preserves recovered records, credentials and files",
+      "Synthetic secondary database removed from original installation",
+      "Only the generated recovery project and its volumes were removed"
+    ]
+  },
+  "artifact": {
+    "name": "downloaded-installation-evidence",
+    "artifactId": 16005671454,
+    "sizeBytes": 1230321,
+    "expiresAt": "2026-12-13T19:30:49Z"
+  },
+  "limits": [
+    "This result is for PR #8's tested merge candidate, not the integrated final main branch.",
+    "The second database holds a synthetic recovery marker; it is not a provisioned tenant on an external database server.",
+    "No real Windows Docker Desktop installation, previous-release upgrade, production TLS, external SMTP, or target-environment recovery is certified.",
+    "No public release or production data was involved."
+  ]
+}

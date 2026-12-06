@@ -52,6 +52,8 @@ Keep dumps encrypted and access-controlled outside the application host. Preserv
 
 For a drill, restore to an isolated new database/environment. Never overwrite the live database to test a backup. Confirm record counts, tenant boundaries, attachments, login and operational history, then record the date and evidence. The operator must include separate tenant databases when configured; the example command covers only the default database.
 
+The disposable **downloaded-installation acceptance** script (`scripts/acceptance-recovery.sh`) is distinct from the production backup procedure. It enumerates and backs up every non-template application database in its dedicated Docker PostgreSQL cluster, creates a **second physical test database with a synthetic marker**, and must recover the marker and full database inventory into fresh volumes. It also restores Valkey/Data Protection material and RustFS files, retests login and data isolation, and repeats the migrator. No data from real users is used. This is an acceptance test, not an unattended production backup service. **Tenant databases hosted on other PostgreSQL servers, point-in-time recovery, retention, previous-version upgrades and real SMTP/TLS/storage providers are separate operational gates** and are not validated by this local test.
+
 ## Upgrade and rollback
 
 1. Record the current commit, image digests and configuration.

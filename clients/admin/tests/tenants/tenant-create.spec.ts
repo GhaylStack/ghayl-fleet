@@ -184,8 +184,21 @@ test.describe("tenant create dialog", () => {
 
     // Generating reveals the field and writes a non-trivial secret.
     await expect(password).toHaveAttribute("type", "text");
-    const value = await password.inputValue();
-    expect(value.length).toBeGreaterThanOrEqual(12);
+    // Every generated value must satisfy the server's mixed-case/digit policy;
+    // also require a symbol for generated secrets. Assert booleans so a failed
+    // policy check does not print the generated value in the report.
+    const values = new Set<string>();
+    for (let i = 0; i < 16; i++) {
+      if (i > 0) await dialog.getByRole("button", { name: "Generate strong password" }).click();
+      const value = await password.inputValue();
+      expect(value.length).toBe(16);
+      expect(/[A-Z]/.test(value)).toBe(true);
+      expect(/[a-z]/.test(value)).toBe(true);
+      expect(/[0-9]/.test(value)).toBe(true);
+      expect(/[!@#$%^&*?]/.test(value)).toBe(true);
+      expect(values.has(value)).toBe(false);
+      values.add(value);
+    }
   });
 
   test("client-side validation blocks submit on an invalid identifier", async ({ page }) => {

@@ -18,7 +18,8 @@ $fleetChecks = [Collections.Generic.List[string]]::new()
 $fleetPassed = $false
 $fleetFailure = $null
 $fleetTemporary = $null
-$tracked = @('PATH', 'COMPOSE_PROJECT_NAME', 'FLEET_START_TRACE', 'FLEET_START_MODE')
+$tracked = @('PATH', 'COMPOSE_PROJECT_NAME', 'FLEET_START_TRACE', 'FLEET_START_MODE',
+    'FSH_BIND_HOST', 'FSH_API_URL', 'FSH_ADMIN_URL', 'FSH_DASHBOARD_URL', 'FSH_S3_PUBLIC_URL')
 $original = @{}
 foreach ($name in $tracked) { $original[$name] = [Environment]::GetEnvironmentVariable($name, 'Process') }
 
@@ -98,6 +99,38 @@ if ($args[0] -eq 'compose' -and $args -contains 'config' -and $args -contains '-
     if ($envIndex -lt 0 -or -not (Test-Path -LiteralPath $args[$envIndex + 1] -PathType Leaf)) { exit 13 }
     exit 0
 }
+if ($args[0] -eq 'compose' -and $args -contains 'config' -and $args -contains 'json') {
+    if ($env:FLEET_START_MODE -eq 'invalid-resolved-config') {
+        [Console]::Error.WriteLine('MOCK_PRIVATE_CONFIG_DIAGNOSTIC')
+        exit 16
+    }
+    $index = [Array]::IndexOf($args, '--env-file')
+    $settings = @{}
+    foreach ($line in [IO.File]::ReadAllLines($args[$index + 1])) {
+        if ($line -match '^([A-Za-z_][A-Za-z_0-9]*)=(.*)$') { $settings[$Matches[1]] = $Matches[2] }
+    }
+    # Model Compose interpolation precedence: process values win over .env.
+    foreach ($key in @('FSH_BIND_HOST','FSH_API_URL','FSH_ADMIN_URL','FSH_DASHBOARD_URL','FSH_S3_PUBLIC_URL')) {
+        $override = [Environment]::GetEnvironmentVariable($key, 'Process')
+        if ($null -ne $override) { $settings[$key] = $override }
+    }
+    $ports = @(@{ host_ip = $settings.FSH_BIND_HOST; published = '8080'; target = 8080 })
+    @{
+        services = @{
+            api = @{ ports = $ports; environment = @{
+                CorsOptions__AllowedOrigins__0 = $settings.FSH_ADMIN_URL
+                CorsOptions__AllowedOrigins__1 = $settings.FSH_DASHBOARD_URL
+                Storage__S3__PresignServiceUrl = $settings.FSH_S3_PUBLIC_URL
+            } }
+            admin = @{ ports = $ports; environment = @{
+                FSH_API_URL = $settings.FSH_API_URL
+                FSH_DASHBOARD_URL = $settings.FSH_DASHBOARD_URL
+            } }
+            dashboard = @{ ports = $ports; environment = @{ FSH_API_URL = $settings.FSH_API_URL } }
+        }
+    } | ConvertTo-Json -Depth 8 -Compress
+    exit 0
+}
 if ($args[0] -eq 'compose' -and $args -contains 'up') {
     if (-not ($args -contains '-d') -or (-not ($args -contains '--build') -and -not ($args -contains '--no-build'))) { exit 14 }
     Write-Output 'Fake Docker Compose startup'
@@ -109,6 +142,10 @@ if ($args[0] -eq 'compose' -and $args -contains 'ps' -and $args -contains '-a') 
 exit 99
 '@, $encoding)
 
+    # Keep fake-CLI cases independent of the host environment.
+    foreach ($key in @('FSH_BIND_HOST','FSH_API_URL','FSH_ADMIN_URL','FSH_DASHBOARD_URL','FSH_S3_PUBLIC_URL')) {
+        [Environment]::SetEnvironmentVariable($key, $null, 'Process')
+    }
     $env:PATH = $mock
     $env:COMPOSE_PROJECT_NAME = 'fleet-windows-start-' + [Guid]::NewGuid().ToString('N')
     $env:FLEET_START_TRACE = $trace
@@ -140,6 +177,28 @@ exit 99
         [Convert]::ToBase64String($bytesBefore) -ceq [Convert]::ToBase64String($bytesAfter) -and
         $secondTrace -match 'up -d --no-build') 'NoBuild reuses Docker images and preserves all existing configuration bytes'
     $beforeUnsafe = @($secondTrace -split '\r?\n' | Where-Object { $_ -match 'up -d' }).Count
+
+    # The saved configuration remains safe. Inherited overrides must not
+    # bypass the launcher's loopback and browser-origin guard.
+    $env:FSH_BIND_HOST = '0.0.0.0'
+    $overriddenBind = Invoke-FleetStart $project '-NoBuild'
+    Remove-Item Env:FSH_BIND_HOST
+    $afterOverride = @(([IO.File]::ReadAllText($trace)) -split '\r?\n' | Where-Object { $_ -match 'up -d' }).Count
+    Confirm-FleetStart ($overriddenBind.ExitCode -ne 0 -and $afterOverride -eq $beforeUnsafe) 'Effective public bind from process environment blocks startup despite a safe .env'
+
+    $env:FSH_API_URL = 'https://example.invalid'
+    $overriddenOrigin = Invoke-FleetStart $project '-NoBuild'
+    Remove-Item Env:FSH_API_URL
+    $afterOrigin = @(([IO.File]::ReadAllText($trace)) -split '\r?\n' | Where-Object { $_ -match 'up -d' }).Count
+    Confirm-FleetStart ($overriddenOrigin.ExitCode -ne 0 -and $afterOrigin -eq $beforeUnsafe) 'Effective external API origin from process environment blocks startup'
+
+    $env:FLEET_START_MODE = 'invalid-resolved-config'
+    $invalidResolved = Invoke-FleetStart $project '-NoBuild'
+    $env:FLEET_START_MODE = 'success'
+    $afterInvalid = @(([IO.File]::ReadAllText($trace)) -split '\r?\n' | Where-Object { $_ -match 'up -d' }).Count
+    Confirm-FleetStart ($invalidResolved.ExitCode -ne 0 -and $afterInvalid -eq $beforeUnsafe -and
+        -not $invalidResolved.Output.Contains('MOCK_PRIVATE_CONFIG_DIAGNOSTIC')) 'Unverifiable effective configuration fails closed without printing raw diagnostics'
+    Confirm-FleetStart ([Convert]::ToBase64String($bytesBefore) -ceq [Convert]::ToBase64String([IO.File]::ReadAllBytes($privateEnv))) 'Rejected effective configuration leaves .env unchanged'
 
     # PowerShell's WriteAllLines produces CRLF on Windows; a bare "$" would
     # match before LF but *after* CR, silently leaving the original binding.

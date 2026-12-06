@@ -71,8 +71,53 @@ try {
 
     $fleetDocker = Get-Command docker -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if (-not $fleetDocker) { throw 'Docker CLI unavailable after setup. No containers were started.' }
-    $fleetArguments = @('compose', '--project-directory', $fleetDirectory,
-                        '--env-file', $fleetEnvironment, '-f', $fleetCompose, 'up', '-d')
+    # Compose gives inherited process variables precedence over --env-file.
+    # Inspect the resolved service model, not only the raw .env. Its JSON
+    # contains credentials, so capture it in memory and never print it.
+    $fleetComposeArguments = @('compose', '--project-directory', $fleetDirectory,
+                               '--env-file', $fleetEnvironment, '-f', $fleetCompose)
+    try {
+        $fleetResolvedJson = & $fleetDocker.Source @fleetComposeArguments config --format json 2>$null | Out-String
+        if ($LASTEXITCODE -ne 0) { throw 'Compose config failed' }
+        $fleetResolved = ConvertFrom-Json -InputObject $fleetResolvedJson -ErrorAction Stop
+    }
+    catch {
+        throw 'Cannot verify effective Compose configuration; no containers were started.'
+    }
+    finally {
+        $fleetResolvedJson = $null
+    }
+    if (-not $fleetResolved.services) {
+        throw 'Compose did not return expected services; no containers were started.'
+    }
+    foreach ($fleetService in $fleetResolved.services.PSObject.Properties) {
+        if ($fleetService.Value.network_mode -eq 'host') {
+            throw 'run-local does not allow host networking; no containers were started.'
+        }
+        foreach ($fleetPort in @($fleetService.Value.ports)) {
+            if ($null -ne $fleetPort -and $fleetPort.host_ip -cne '127.0.0.1') {
+                throw 'Effective Compose port binding is not loopback-only; remove conflicting environment settings before retrying.'
+            }
+        }
+    }
+    $fleetEffectiveOrigins = @{
+        FSH_API_URL = $fleetResolved.services.admin.environment.FSH_API_URL
+        FSH_ADMIN_URL = $fleetResolved.services.api.environment.CorsOptions__AllowedOrigins__0
+        FSH_DASHBOARD_URL = $fleetResolved.services.api.environment.CorsOptions__AllowedOrigins__1
+        FSH_S3_PUBLIC_URL = $fleetResolved.services.api.environment.Storage__S3__PresignServiceUrl
+    }
+    foreach ($fleetKey in $fleetEffectiveOrigins.Keys) {
+        if ($fleetEffectiveOrigins[$fleetKey] -cne $fleetSettings[$fleetKey]) {
+            throw ('Effective Compose origin differs from .env for ' + $fleetKey + '; no containers were started.')
+        }
+    }
+    if ($fleetResolved.services.dashboard.environment.FSH_API_URL -cne $fleetSettings['FSH_API_URL'] -or
+        $fleetResolved.services.admin.environment.FSH_DASHBOARD_URL -cne $fleetSettings['FSH_DASHBOARD_URL']) {
+        throw 'Effective client origins differ from .env; no containers were started.'
+    }
+    $fleetResolved = $null
+
+    $fleetArguments = $fleetComposeArguments + @('up', '-d')
     if ($NoBuild) { $fleetArguments += '--no-build' } else { $fleetArguments += '--build' }
     Write-Output '[Fleet] Starting loopback-only Docker services. Existing volumes and .env are preserved.'
     & $fleetDocker.Source @fleetArguments
