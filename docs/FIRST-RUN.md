@@ -39,6 +39,10 @@ If device policy blocks the script, follow your organization's script-trust poli
 
 يتحقق المشغّل أيضًا من عناوين الربط الفعلية والمنافذ وعناوين الواجهات بعد تطبيق إعدادات Compose. يجب أن تتطابق منافذ TCP المنشورة لخدمات API وAdmin وDashboard وRustFS مع المنافذ الموجودة في عناوينها المحفوظة. إذا تعارضت متغيرات الطرفية مع الإعدادات المحلية، أزل المتغير المتعارض من جلسة الطرفية وأعد التشغيل؛ لا يبدّل المشغّل إعداداتك المحفوظة.
 
+For the Windows convenience launcher, use bare HTTP origins such as `http://localhost:8081` or `http://127.0.0.1:8081`. Credentials, paths (including a trailing slash), query strings, fragments and other loopback addresses are rejected before startup. These restrictions do not change the separate operator deployment procedure.
+
+استخدم مع مشغّل Windows عنوان HTTP محليًا مجردًا مثل `http://localhost:8081` أو `http://127.0.0.1:8081`، دون بيانات دخول أو مسار (حتى الشرطة المائلة الأخيرة) أو معاملات استعلام أو جزء مرجعي. تُرفض عناوين الاسترجاع المحلي الأخرى قبل التشغيل؛ ولا يتغير بذلك مسار النشر المستقل للمشغّلين.
+
 ينشئ السكربت ملف `.env` محليًا بكلمات مرور مختلفة لكل خدمة وعناوين جهازك. لا يعرض كلمات المرور ولا يغيّر ملفًا موجودًا. إذا وجد بيانات تثبيت سابق دون ملف الإعدادات، يطلب استعادة الملف الأصلي. / Setup creates a private `.env` with independent credentials and local URLs. It never prints passwords or replaces an existing file. If an earlier installation has data but its configuration is missing, restore the original file before continuing.
 
 ## 2. Start · التشغيل

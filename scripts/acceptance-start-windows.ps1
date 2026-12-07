@@ -227,6 +227,44 @@ exit 99
     }
     finally { [IO.File]::WriteAllBytes($privateEnv, $bytesBefore) }
 
+    # A URL may be loopback and still not be a browser origin. Exercise a
+    # credential-bearing Admin URL (which would otherwise be printed), path,
+    # query, fragment, alternate loopback address and IPv6 against IPv4 binding.
+    $badOrigins = @(
+        @{ Value = 'http://user:MOCK_ORIGIN_SECRET@localhost:8081'; Label = 'userinfo' }
+        @{ Value = 'http://localhost:8081/portal'; Label = 'path' }
+        @{ Value = 'http://localhost:8081?token=MOCK_ORIGIN_SECRET'; Label = 'query' }
+        @{ Value = 'http://localhost:8081#MOCK_ORIGIN_SECRET'; Label = 'fragment' }
+        @{ Value = 'http://localhost:8081/'; Label = 'trailing slash' }
+        @{ Value = 'http://127.0.0.2:8081'; Label = 'alternate IPv4 loopback' }
+        @{ Value = 'http://[::1]:8081'; Label = 'IPv6 loopback' }
+    )
+    foreach ($case in $badOrigins) {
+        $modified = [IO.File]::ReadAllText($privateEnv) -replace '(?m)^FSH_ADMIN_URL=http://localhost:8081(?=\r?$)', ('FSH_ADMIN_URL=' + $case.Value)
+        if (-not $modified.Contains('FSH_ADMIN_URL=' + $case.Value)) { throw 'Invalid origin fixture was not established' }
+        try {
+            [IO.File]::WriteAllText($privateEnv, $modified, $encoding)
+            $rejected = Invoke-FleetStart $project '-NoBuild'
+            $afterRejected = @(([IO.File]::ReadAllText($trace)) -split '\r?\n' | Where-Object { $_ -match 'up -d' }).Count
+            Confirm-FleetStart ($rejected.ExitCode -ne 0 -and $afterRejected -eq $beforeUnsafe -and
+                $rejected.Output -match 'requires a bare loopback HTTP origin' -and
+                -not $rejected.Output.Contains('MOCK_ORIGIN_SECRET') -and
+                [IO.File]::ReadAllText($privateEnv) -ceq $modified) ('Malformed local origin rejected without startup or disclosure: ' + $case.Label)
+        }
+        finally { [IO.File]::WriteAllBytes($privateEnv, $bytesBefore) }
+    }
+    # Explicit IPv4 is supported when it agrees with the published address.
+    $ipv4Contents = [IO.File]::ReadAllText($privateEnv) -replace '(?m)^FSH_ADMIN_URL=http://localhost:8081(?=\r?$)', 'FSH_ADMIN_URL=http://127.0.0.1:8081'
+    try {
+        [IO.File]::WriteAllText($privateEnv, $ipv4Contents, $encoding)
+        $ipv4 = Invoke-FleetStart $project '-NoBuild'
+        $afterIPv4 = @(([IO.File]::ReadAllText($trace)) -split '\r?\n' | Where-Object { $_ -match 'up -d' }).Count
+        Confirm-FleetStart ($ipv4.ExitCode -eq 0 -and $afterIPv4 -eq ($beforeUnsafe + 1) -and
+            $ipv4.Output.Contains('http://127.0.0.1:8081')) 'Explicit IPv4 browser origin remains supported'
+        $beforeUnsafe = $afterIPv4
+    }
+    finally { [IO.File]::WriteAllBytes($privateEnv, $bytesBefore) }
+
     $env:FLEET_START_MODE = 'invalid-resolved-config'
     $invalidResolved = Invoke-FleetStart $project '-NoBuild'
     $env:FLEET_START_MODE = 'success'

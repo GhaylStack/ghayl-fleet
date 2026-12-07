@@ -62,10 +62,15 @@ try {
     }
     foreach ($fleetKey in @('FSH_API_URL', 'FSH_ADMIN_URL', 'FSH_DASHBOARD_URL', 'FSH_S3_PUBLIC_URL')) {
         $fleetOrigin = $null
+        # Only a bare browser origin on the address actually published by the
+        # launcher is supported. Uri.IsLoopback alone accepts userinfo, paths,
+        # queries, fragments and other loopback addresses (including IPv6).
+        # Reject those before the URL can reach Compose or be printed.
         if (-not $fleetSettings.ContainsKey($fleetKey) -or
+            $fleetSettings[$fleetKey] -cnotmatch '^http://(?:localhost|127\.0\.0\.1)(?::[1-9][0-9]{0,4})?\z' -or
             -not [Uri]::TryCreate($fleetSettings[$fleetKey], [UriKind]::Absolute, [ref]$fleetOrigin) -or
-            $fleetOrigin.Scheme -cne 'http' -or -not $fleetOrigin.IsLoopback) {
-            throw ('run-local requires a loopback HTTP origin for ' + $fleetKey + '; no containers were started.')
+            $fleetOrigin.Port -lt 1 -or $fleetOrigin.Port -gt 65535) {
+            throw ('run-local requires a bare loopback HTTP origin (localhost or 127.0.0.1, with no credentials, path, query or fragment) for ' + $fleetKey + '; no containers were started.')
         }
     }
 
