@@ -1,0 +1,37 @@
+name: Fleet focused lookup keyboard acceptance
+
+# A stacked draft targets the tested Windows candidate, not main. Run only
+# the changed Dashboard surface on its feature branch; final integration
+# still requires the normal main-targeted acceptance workflows.
+on:
+  push:
+    branches: ['fix/fleet-lookup-keyboard-*']
+    paths:
+      - 'clients/dashboard/src/pages/fleet/ui.tsx'
+      - 'clients/dashboard/tests/fleet/lookup-keyboard.spec.ts'
+      - '.github/workflows/fleet-lookup-keyboard.yml'
+permissions:
+  contents: read
+concurrency:
+  group: fleet-lookup-keyboard-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  keyboard:
+    name: Dashboard keyboard and 320px RTL regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: clients/dashboard
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '26.14.0'
+          cache: npm
+          cache-dependency-path: clients/dashboard/package-lock.json
+      - run: npm ci
+      - run: npx eslint src/pages/fleet/ui.tsx tests/fleet/lookup-keyboard.spec.ts
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e -- tests/fleet/lookup-keyboard.spec.ts --retries=0

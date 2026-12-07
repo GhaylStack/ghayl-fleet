@@ -1,4 +1,4 @@
-import { useDeferredValue, useState, type ReactNode } from "react";
+import { useDeferredValue, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -373,6 +373,7 @@ function LookupField({
 }) {
   const { tenant } = useFleet();
   const { t, i18n } = useTranslation("fleet");
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<{
@@ -473,16 +474,17 @@ function LookupField({
           ? t("common.selected")
           : t("common.selectSearch");
   return (
-    <div className="relative">
-      <div className="flex gap-1">
+    <div className="relative min-w-0">
+      <div className="flex min-w-0 gap-1">
         <Button
+          ref={triggerRef}
           id={id}
           type="button"
           disabled={disabled}
           variant="outline"
-          className="w-full justify-between overflow-hidden text-start font-normal"
+          className="min-w-0 flex-1 justify-between overflow-hidden text-start font-normal"
           aria-expanded={open}
-          aria-controls={`${id}-options`}
+          aria-controls={open ? `${id}-options` : undefined}
           onClick={() => setOpen(!open)}
         >
           <span className="truncate">{label}</span>
@@ -496,8 +498,12 @@ function LookupField({
             disabled={disabled}
             aria-label={t("common.clear")}
             onClick={() => {
+              // The clear button disappears when the value becomes empty.
+              // Move focus before that happens, so keyboard users keep their place.
+              triggerRef.current?.focus();
               onChange("");
               setSelected(null);
+              setOpen(false);
             }}
           >
             <X className="size-4" />
@@ -530,15 +536,20 @@ function LookupField({
               <li key={option.value}>
                 <button
                   type="button"
-                  className="flex w-full items-center gap-2 rounded-md p-2 text-start text-sm hover:bg-[var(--color-accent)]"
+                  className="flex w-full min-w-0 items-center gap-2 rounded-md p-2 text-start text-sm hover:bg-[var(--color-accent)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--color-ring)]"
+                  aria-pressed={option.value === value}
+                  disabled={disabled}
                   onClick={() => {
+                    // The option list unmounts on selection. Return focus to
+                    // the persistent trigger before removing the focused button.
+                    triggerRef.current?.focus();
                     onChange(option.value);
                     setSelected(option);
                     setOpen(false);
                   }}
                 >
-                  <span className="flex-1">{option.label}</span>
-                  {option.value === value && <Check className="size-4" />}
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{option.label}</span>
+                  {option.value === value && <Check className="size-4 shrink-0" aria-hidden />}
                 </button>
               </li>
             ))}
