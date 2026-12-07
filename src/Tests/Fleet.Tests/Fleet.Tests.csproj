@@ -23,6 +23,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../Modules/Fleet/Modules.Fleet/Modules.Fleet.csproj" />
+    <ProjectReference Include="../../Modules/Auditing/Modules.Auditing/Modules.Auditing.csproj" />
     <ProjectReference Include="../../Host/GhaylFleet.Migrations.PostgreSQL/GhaylFleet.Migrations.PostgreSQL.csproj" />
   </ItemGroup>
 </Project>

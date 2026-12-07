@@ -10,6 +10,7 @@ using GhaylFleet.Modules.Identity.Contracts.Services;
 using GhaylFleet.Modules.Organizations.Contracts;
 using GhaylFleet.Modules.Organizations.Contracts.Authorization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using NSubstitute;
@@ -36,12 +37,16 @@ public sealed class FleetDatabaseFixture : IAsyncLifetime
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The returned FleetTestSession owns the context and disposes it asynchronously; every caller awaits disposal.")]
-    internal FleetTestSession Open(string tenant, Guid[]? units = null, string[]? permissions = null, string? callerTenant = null)
+    internal FleetTestSession Open(string tenant, Guid[]? units = null, string[]? permissions = null, string? callerTenant = null,
+        IInterceptor? interceptor = null, bool enableSensitiveDiagnostics = false)
     {
         string connection = Environment.GetEnvironmentVariable("FLEET_TEST_CONNECTION") ?? "Host=127.0.0.1;Database=fleet_model;Username=fleet";
         var accessor = new FleetTenantAccessor(tenant);
-        var options = new DbContextOptionsBuilder<FleetDbContext>()
-            .UseNpgsql(connection, options => options.MigrationsAssembly("GhaylFleet.Migrations.PostgreSQL")).Options;
+        var optionsBuilder = new DbContextOptionsBuilder<FleetDbContext>()
+            .UseNpgsql(connection, options => options.MigrationsAssembly("GhaylFleet.Migrations.PostgreSQL"));
+        if (interceptor is not null) optionsBuilder.AddInterceptors(interceptor);
+        if (enableSensitiveDiagnostics) optionsBuilder.EnableSensitiveDataLogging().EnableDetailedErrors();
+        var options = optionsBuilder.Options;
         var environment = Substitute.For<IHostEnvironment>();
         environment.EnvironmentName.Returns(Environments.Development);
         var db = new FleetDbContext(accessor, options, Options.Create(new DatabaseOptions

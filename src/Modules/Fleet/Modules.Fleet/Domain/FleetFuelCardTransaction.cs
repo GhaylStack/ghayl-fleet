@@ -1,7 +1,12 @@
+using GhaylFleet.Modules.Auditing.Contracts;
+
 namespace GhaylFleet.Modules.Fleet.Domain;
 
 /// <summary>Validated imported liquid-fuel evidence, not a fuel entry or a payment instruction.</summary>
-public sealed class FleetFuelCardTransaction : FleetRecord
+// Keep source values in the scoped evidence table, not in a second general-purpose
+// property-diff audit store. The import service writes its own transactional,
+// value-free FleetActivity with actor, evidence ID and organizational unit.
+public sealed class FleetFuelCardTransaction : FleetRecord, IAuditExempt
 {
     public Guid VehicleId { get; internal set; }
     public string Provider { get; internal set; } = string.Empty;

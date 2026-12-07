@@ -28,6 +28,17 @@ public sealed partial class FleetDbContext(IMultiTenantContextAccessor<AppTenant
     public DbSet<FleetActivity> Activity => Set<FleetActivity>();
     public DbSet<FleetSettings> Settings => Set<FleetSettings>();
 
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+    {
+        ArgumentNullException.ThrowIfNull(optionsBuilder);
+        base.OnConfiguring(optionsBuilder);
+        // Base configuration may enable these in Development, including after
+        // selecting a tenant-specific connection. Fleet stores private financial
+        // evidence; do not put SQL parameter values or detailed read errors into logs.
+        optionsBuilder.EnableSensitiveDataLogging(false);
+        optionsBuilder.EnableDetailedErrors(false);
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
