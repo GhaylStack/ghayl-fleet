@@ -1,0 +1,48 @@
+name: Fleet focused Windows launcher contract
+
+# Stacked Windows fixes target an integration branch, so the main-targeted
+# full acceptance workflow does not run for them. Validate only the launcher
+# on these branches; the normal CI still validates final PRs to main.
+on:
+  push:
+    branches:
+      - 'fix/fleet-windows-*'
+    paths:
+      - 'run-local.ps1'
+      - 'run-local.cmd'
+      - 'deploy/docker/setup.ps1'
+      - 'deploy/docker/.env.example'
+      - 'deploy/docker/docker-compose.yml'
+      - 'scripts/acceptance-start-windows.ps1'
+      - 'scripts/acceptance-setup-windows.ps1'
+      - '.github/workflows/windows-launcher-contract.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fleet-focused-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Windows PowerShell launcher (fake Docker only)
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Verify installer configuration contract
+        shell: powershell
+        run: '& ./scripts/acceptance-setup-windows.ps1 -EvidencePath .artifacts/installation-evidence/windows-setup.json'
+      - name: Verify launcher port and privacy regression contract
+        shell: powershell
+        run: '& ./scripts/acceptance-start-windows.ps1 -EvidencePath .artifacts/installation-evidence/windows-start.json'
+      - name: Save sanitized contract evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: focused-windows-contract-evidence
+          path: .artifacts/installation-evidence/windows-*.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
