@@ -495,4 +495,10 @@
   <data name="FleetField.FuelCardOccurredAt" xml:space="preserve">
     <value>وقت المعاملة</value>
   </data>
+  <data name="Fleet.FuelCardVehicleIneligible" xml:space="preserve">
+    <value>يشير صف معاملات الوقود رقم {0} إلى مركبة غير مؤهلة للاستيراد.</value>
+  </data>
+  <data name="Fleet.FuelCardExistingConflict" xml:space="preserve">
+    <value>تتعارض دفعة معاملات الوقود مع سجلات مستوردة سابقة. لم تُستورد أي معاملة.</value>
+  </data>
 </root>

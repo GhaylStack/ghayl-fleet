@@ -495,4 +495,10 @@
   <data name="FleetField.FuelCardOccurredAt" xml:space="preserve">
     <value>Transaction time</value>
   </data>
+  <data name="Fleet.FuelCardVehicleIneligible" xml:space="preserve">
+    <value>Fuel-card data row {0} refers to an ineligible vehicle.</value>
+  </data>
+  <data name="Fleet.FuelCardExistingConflict" xml:space="preserve">
+    <value>The fuel-card batch conflicts with existing evidence. No transactions were imported.</value>
+  </data>
 </root>
