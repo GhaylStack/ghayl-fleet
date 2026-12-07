@@ -76,6 +76,7 @@ public sealed partial class FleetDbContext(IMultiTenantContextAccessor<AppTenant
             .HasForeignKey(x => new { x.TenantId, x.WorkOrderId }).HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         ConfigureAutomation(modelBuilder);
         ConfigureFinance(modelBuilder);
+        ConfigureFuelCards(modelBuilder);
         foreach (var entity in modelBuilder.Model.GetEntityTypes())
         {
             foreach (var property in entity.GetProperties())
@@ -92,6 +93,7 @@ public sealed partial class FleetDbContext(IMultiTenantContextAccessor<AppTenant
 
     static partial void ConfigureAutomation(ModelBuilder modelBuilder);
     static partial void ConfigureFinance(ModelBuilder modelBuilder);
+    static partial void ConfigureFuelCards(ModelBuilder modelBuilder);
 
     private static void Configure<T>(EntityTypeBuilder<T> entity, string table) where T : FleetRecord
     {

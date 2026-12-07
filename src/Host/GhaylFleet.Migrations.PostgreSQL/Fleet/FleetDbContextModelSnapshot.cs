@@ -16,7 +16,7 @@ partial class FleetDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261205115150_CompetitiveFleetOperations";
+    public override string LastMigrationId => "20261207043313_FuelCardImportStorage";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -282,6 +282,97 @@ partial class FleetDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("CK_Expenses_Category", "\"Category\" IN ('insurance', 'registration', 'tolls', 'parking', 'lease', 'acquisition', 'other')");
 
                         t.HasCheckConstraint("CK_Expenses_Currency", "\"Currency\" ~ '^[A-Z]{3}$'");
+                    });
+
+                b.HasAnnotation("Finbuckle:MultiTenant", true);
+            });
+
+        modelBuilder.Entity("GhaylFleet.Modules.Fleet.Domain.FleetFuelCardTransaction", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<decimal>("Amount")
+                    .HasPrecision(18, 3)
+                    .HasColumnType("numeric(18,3)");
+
+                b.Property<string>("CreatedBy")
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset>("CreatedOnUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Currency")
+                    .IsRequired()
+                    .HasMaxLength(3)
+                    .HasColumnType("character varying(3)");
+
+                b.Property<string>("LastModifiedBy")
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset?>("LastModifiedOnUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<decimal>("Litres")
+                    .HasPrecision(18, 3)
+                    .HasColumnType("numeric(18,3)");
+
+                b.Property<DateTimeOffset>("OccurredOnUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<decimal?>("OdometerKm")
+                    .HasPrecision(18, 3)
+                    .HasColumnType("numeric(18,3)");
+
+                b.Property<string>("Provider")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)")
+                    .UseCollation("C");
+
+                b.Property<int>("Revision")
+                    .IsConcurrencyToken()
+                    .HasColumnType("integer");
+
+                b.Property<string>("TenantId")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<string>("TransactionId")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .UseCollation("C");
+
+                b.Property<Guid?>("UnitId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("VehicleId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("TenantId", "UnitId");
+
+                b.HasIndex("TenantId", "Provider", "TransactionId")
+                    .IsUnique();
+
+                b.HasIndex("TenantId", "VehicleId", "OccurredOnUtc");
+
+                b.ToTable("FuelCardTransactions", "fleet", t =>
+                    {
+                        t.HasCheckConstraint("CK_FuelCardTransactions_Amount", "\"Amount\" BETWEEN 0 AND 1000000000");
+
+                        t.HasCheckConstraint("CK_FuelCardTransactions_Currency", "\"Currency\" ~ '^[A-Z]{3}$'");
+
+                        t.HasCheckConstraint("CK_FuelCardTransactions_Litres", "\"Litres\" > 0 AND \"Litres\" <= 100000");
+
+                        t.HasCheckConstraint("CK_FuelCardTransactions_Odometer", "\"OdometerKm\" IS NULL OR \"OdometerKm\" BETWEEN 0 AND 100000000");
+
+                        t.HasCheckConstraint("CK_FuelCardTransactions_Provider", "\"Provider\" ~ '^[a-z0-9][a-z0-9-]{0,49}$' AND length(regexp_replace(\"Provider\", '[^0-9]', '', 'g')) < 12");
+
+                        t.HasCheckConstraint("CK_FuelCardTransactions_TransactionId", "\"TransactionId\" ~ '^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$' AND length(regexp_replace(\"TransactionId\", '[^0-9]', '', 'g')) < 12");
                     });
 
                 b.HasAnnotation("Finbuckle:MultiTenant", true);
@@ -1278,6 +1369,16 @@ partial class FleetDbContextModelSnapshot : ModelSnapshot
             });
 
         modelBuilder.Entity("GhaylFleet.Modules.Fleet.Domain.FleetExpense", b =>
+            {
+                b.HasOne("GhaylFleet.Modules.Fleet.Domain.FleetVehicle", null)
+                    .WithMany()
+                    .HasForeignKey("TenantId", "VehicleId")
+                    .HasPrincipalKey("TenantId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("GhaylFleet.Modules.Fleet.Domain.FleetFuelCardTransaction", b =>
             {
                 b.HasOne("GhaylFleet.Modules.Fleet.Domain.FleetVehicle", null)
                     .WithMany()
