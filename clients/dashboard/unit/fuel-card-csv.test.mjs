@@ -48,3 +48,27 @@ test("diagnostics never contain rejected transaction contents", () => {
   assert.throws(() => parseFuelCardCsv(csv(changed(1, marker))), error =>
     error instanceof FuelCardCsvError && !JSON.stringify(error).includes(marker) && !String(error).includes(marker));
 });
+
+// Server-owned lexical contract: never silently clean a rejected identifier or
+// amount before submission. The future server still owns time and currency checks.
+for (const [index, field, invalid] of [
+  [0, "provider", "KELVIN"], [0, "provider", "111111-111111"],
+  [1, "transactionId", "1111--1111--1111"], [1, "transactionId", "TX1111A1111B1111"],
+  [2, "vehicleCode", "١١١١--١١١١--١١١١"], [2, "vehicleCode", "CAR𐐀"],
+  [2, "vehicleCode", "CAR\u200B1"], [2, "vehicleCode", "A".repeat(51)],
+  [0, "provider", " DEMO"], [1, "transactionId", "TX-001 "],
+  [2, "vehicleCode", " CAR1"], [3, "occurredAt", "2026-12-05T14:30:00+04:00 "],
+  [4, "amount", " 3.250"], [5, "currency", "OMR "],
+  [6, "litres", "12.345 "], [7, "odometerKm", " "],
+  [1, "transactionId", '"TX-001\n"'], [4, "amount", '"3.250\n"'],
+  [3, "occurredAt", "1900-01-01T00:00:00+04:00"],
+  [3, "occurredAt", "9999-12-31T23:59:59-01:00"],
+  [4, "amount", "01"], [3, "occurredAt", "2026-12-05T12:00:00+04:60"],
+]) {
+  test("server lexical parity rejects " + field + ": " + invalid, () => fails(csv(changed(index, invalid)), "field", field, 1));
+}
+test("eleven scattered digits are allowed but opaque reference case is preserved", () => {
+  const first = changed(1, "TX1234-A1234-B123");
+  const second = first.map((value, i) => i === 1 ? value.toLowerCase() : value);
+  assert.deepEqual(parseFuelCardCsv(csv(first, second)).map(value => value.transactionId), [first[1], second[1]]);
+});

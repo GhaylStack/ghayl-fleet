@@ -29,9 +29,9 @@ export class FuelCardCsvError extends Error {
   }
 }
 
-// This conservative rule rejects long digit sequences, including common
-// separated card-number representations. It is not a general PAN detector.
-const looksLikeCard = (value: string) => /(?:\p{Nd}[._-]?){12}/u.test(value);
+// Match the server: count all decimal digits, even across letters or repeated
+// separators. This is conservative defense in depth, not general PAN detection.
+const looksLikeCard = (value: string) => (value.match(/\p{Nd}/gu)?.length ?? 0) >= 12;
 
 function utcTimestamp(value: string): string | null {
   const parts = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,3})?(Z|[+-]\d{2}:\d{2})$/.exec(value);
@@ -73,13 +73,18 @@ export function parseFuelCardCsv(text: string): FuelCardRow[] {
   return rows.map((cells, index) => {
     const row = index + 1;
     if (cells.length !== columns.length) throw new FuelCardCsvError("rows", row);
-    const read = (field: Column) => cells[headers.indexOf(field)].trim();
-    const provider = read("provider").toLowerCase();
-    if (!/^[a-z0-9][a-z0-9-]{0,49}$/.test(provider) || looksLikeCard(provider)) throw new FuelCardCsvError("field", row, "provider");
+    const read = (field: Column) => {
+      const value = cells[headers.indexOf(field)];
+      if (value.trim() !== value) throw new FuelCardCsvError("field", row, field);
+      return value;
+    };
+    const rawProvider = read("provider");
+    if (!/^[A-Za-z0-9][A-Za-z0-9-]{0,49}$/.test(rawProvider) || looksLikeCard(rawProvider)) throw new FuelCardCsvError("field", row, "provider");
+    const provider = rawProvider.toLowerCase();
     const transactionId = read("transactionId");
     if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(transactionId) || looksLikeCard(transactionId)) throw new FuelCardCsvError("field", row, "transactionId");
     const vehicleCode = read("vehicleCode");
-    if (!/^[\p{L}\p{N}][\p{L}\p{N}._-]{0,49}$/u.test(vehicleCode) || looksLikeCard(vehicleCode)) throw new FuelCardCsvError("field", row, "vehicleCode");
+    if (/[\uD800-\uDFFF]/.test(vehicleCode) || !/^[\p{L}\p{N}][\p{L}\p{N}._-]{0,49}$/u.test(vehicleCode) || looksLikeCard(vehicleCode)) throw new FuelCardCsvError("field", row, "vehicleCode");
     const occurredAt = utcTimestamp(read("occurredAt"));
     if (occurredAt === null) throw new FuelCardCsvError("field", row, "occurredAt");
     const currency = read("currency");
