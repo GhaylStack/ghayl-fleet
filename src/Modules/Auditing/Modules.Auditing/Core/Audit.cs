@@ -64,6 +64,16 @@ public static class Audit
                     routeOrLocation));
     }
 
+    // Retain classification and developer-controlled endpoint identity, but
+    // never inspect Message, Data, stack frames or inner exceptions.
+    internal static Builder ForRedactedException(Exception ex, string endpointName, AuditSeverity severity)
+    {
+        ArgumentNullException.ThrowIfNull(ex);
+        return new Builder(AuditEventType.Exception, severity,
+            new ExceptionEventPayload(ExceptionArea.Api, RealExceptionType(ex).FullName ?? "Exception",
+                "[redacted]", [], null, endpointName));
+    }
+
     // Localization wrappers (LocalizedKeyNotFoundException, LocalizedUnauthorizedAccessException) exist
     // only to translate the response body; for audit type identity and exceptionType filtering they must
     // present as their BCL base so queries stay stable. CustomException-derived types keep their own identity.

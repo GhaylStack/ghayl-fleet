@@ -1,6 +1,7 @@
 using GhaylFleet.Framework.Shared.Auditing;
 using GhaylFleet.Modules.Auditing.Contracts;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using System.Diagnostics;
 
@@ -18,6 +19,16 @@ public sealed class AuditHttpMiddleware
     public async Task InvokeAsync(HttpContext ctx)
     {
         ArgumentNullException.ThrowIfNull(ctx);
+
+        // Explicit sensitive metadata takes precedence over the generic
+        // Accept-header bypass and body capture/exclusion configuration.
+        // Persist the flag across exception-handler endpoint clearing.
+        if (ctx.GetEndpoint()?.Metadata.GetMetadata<SensitiveHttpAuditAttribute>() is not null)
+        {
+            ctx.Items[HttpContextItemKeys.SensitiveHttpAudit] = true;
+            await InvokeSensitiveAsync(ctx).ConfigureAwait(false);
+            return;
+        }
 
         if (ShouldSkip(ctx) || IsStreamingResponse(ctx))
         {
@@ -57,6 +68,51 @@ public sealed class AuditHttpMiddleware
             ctx.Response.Body = originalBody;
             throw;
         }
+    }
+
+    private async Task InvokeSensitiveAsync(HttpContext ctx)
+    {
+        // Use a developer-controlled endpoint name, never a raw path, query
+        // string or route parameter, for these audit payloads.
+        string name = ctx.GetEndpoint()?.Metadata.GetMetadata<IEndpointNameMetadata>()?.EndpointName
+            ?? "sensitive-http";
+        var sw = Stopwatch.StartNew();
+        try
+        {
+            // No request capture, buffering or replacement of response streams.
+            await _next(ctx).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            var severity = ExceptionSeverityClassifier.Classify(ex);
+            if (severity >= _opts.MinExceptionSeverity)
+            {
+                await WithSensitiveContext(Audit.ForRedactedException(ex, name, severity), ctx, name)
+                    .WriteAsync(ctx.RequestAborted).ConfigureAwait(false);
+            }
+            throw;
+        }
+
+        sw.Stop();
+        var builder = WithSensitiveContext(
+            Audit.ForActivity(Contracts.ActivityKind.Http, name)
+                .WithActivityResult(ctx.Response.StatusCode, (int)sw.Elapsed.TotalMilliseconds, BodyCapture.None),
+            ctx, name);
+        if (ctx.Items.TryGetValue(HttpContextItemKeys.QuotaRejected, out var flag) && flag is true)
+        {
+            builder.WithTags(AuditTag.OutOfQuota);
+        }
+        await builder.WriteAsync(ctx.RequestAborted).ConfigureAwait(false);
+    }
+
+    private Audit.Builder WithSensitiveContext(Audit.Builder builder, HttpContext ctx, string name)
+    {
+        var scope = _publisher.CurrentScope;
+        return builder.WithSource(name)
+            .WithTenant(scope?.TenantId)
+            .WithUser(scope?.UserId, scope?.UserName)
+            .WithCorrelation(scope?.CorrelationId ?? ctx.TraceIdentifier)
+            .WithRequestId(scope?.RequestId ?? ctx.TraceIdentifier);
     }
 
     private async Task<RequestCaptureContext> CaptureRequestAsync(HttpContext ctx, bool suppressBodies)
