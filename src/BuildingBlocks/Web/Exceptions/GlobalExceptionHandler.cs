@@ -135,8 +135,52 @@ public class GlobalExceptionHandler(
         }
     }
 
+    // Fail closed: no exception messages, localization arguments, raw paths,
+    // request headers or caller-supplied correlation IDs in this branch.
+    private async ValueTask<bool> WriteSensitiveProblemAsync(HttpContext context, Exception exception,
+        CultureInfo? requestUiCulture, CancellationToken cancellationToken)
+    {
+        int status = exception switch
+        {
+            FluentValidation.ValidationException => StatusCodes.Status400BadRequest,
+            CustomException custom => (int)custom.StatusCode,
+            UnauthorizedAccessException => StatusCodes.Status401Unauthorized,
+            KeyNotFoundException => StatusCodes.Status404NotFound,
+            BadHttpRequestException bad => bad.StatusCode,
+            _ => StatusCodes.Status500InternalServerError
+        };
+        if (status is < 400 or > 599) status = StatusCodes.Status500InternalServerError;
+
+        string titleKey = TitleKeyFor((HttpStatusCode)status)
+            ?? (status >= 500 ? "Error.Unexpected" : "Error.SensitiveRequest");
+        var traceId = Activity.Current?.TraceId.ToString() ?? Guid.NewGuid().ToString("N");
+        var problem = new ProblemDetails
+        {
+            Status = status,
+            Title = localizer[titleKey],
+        };
+        problem.Extensions["traceId"] = traceId;
+        problem.Extensions["code"] = titleKey;
+        context.Response.StatusCode = status;
+        if (requestUiCulture is not null && requestUiCulture.Name.Length > 0)
+        {
+            context.Response.Headers.ContentLanguage = requestUiCulture.Name;
+        }
+
+        // Do not pass an Exception object or push its details into LogContext.
+        logger.LogError("Sensitive HTTP failure {StatusCode} {Type} {SafeTraceId}",
+            status, exception.GetType().Name, traceId);
+        await context.Response.WriteAsJsonAsync(problem, cancellationToken).ConfigureAwait(false);
+        return true;
+    }
+
     private async ValueTask<bool> WriteProblemDetailsAsync(HttpContext httpContext, Exception exception, CultureInfo? requestUiCulture, CancellationToken cancellationToken)
     {
+        if (SensitiveHttpRequest.IsMarked(httpContext))
+        {
+            return await WriteSensitiveProblemAsync(httpContext, exception, requestUiCulture, cancellationToken).ConfigureAwait(false);
+        }
+
         var problemDetails = new ProblemDetails
         {
             Instance = httpContext.Request.Path

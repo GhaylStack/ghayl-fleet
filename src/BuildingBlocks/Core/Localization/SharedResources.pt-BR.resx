@@ -262,4 +262,7 @@
   <data name="Validation.PhoneNumberMaxLength" xml:space="preserve">
     <value>O número de telefone não pode exceder 20 caracteres.</value>
   </data>
+  <data name="Error.SensitiveRequest" xml:space="preserve">
+    <value>Não foi possível processar a solicitação</value>
+  </data>
 </root>

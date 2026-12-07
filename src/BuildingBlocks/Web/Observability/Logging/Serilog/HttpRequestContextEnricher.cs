@@ -1,4 +1,5 @@
 using GhaylFleet.Framework.Shared.Identity.Claims;
+using GhaylFleet.Framework.Web.Exceptions;
 using Microsoft.AspNetCore.Http;
 using Serilog.Core;
 using Serilog.Events;
@@ -20,6 +21,13 @@ public class HttpRequestContextEnricher : ILogEventEnricher
 
         // Get HttpContext properties here
         var httpContext = _httpContextAccessor.HttpContext;
+
+        // Sensitive requests retain their own safe trace identifier and
+        // dedicated audit record; never enrich them with raw request fields.
+        if (httpContext is not null && SensitiveHttpRequest.IsMarked(httpContext))
+        {
+            return;
+        }
 
         if (httpContext != null)
         {
