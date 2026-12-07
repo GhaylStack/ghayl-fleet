@@ -474,4 +474,25 @@
   <data name="FleetField.WarrantyTitle" xml:space="preserve">
     <value>Warranty title</value>
   </data>
+  <data name="Fleet.FuelCardBatchSize" xml:space="preserve">
+    <value>Import between 1 and 500 fuel-card transactions at a time.</value>
+  </data>
+  <data name="Fleet.FuelCardRowMissing" xml:space="preserve">
+    <value>Fuel-card data row {0} is missing.</value>
+  </data>
+  <data name="Fleet.FuelCardBatchDuplicate" xml:space="preserve">
+    <value>Fuel-card data row {0} repeats a provider transaction in this batch.</value>
+  </data>
+  <data name="Fleet.FuelCardFieldInvalid" xml:space="preserve">
+    <value>Invalid value in fuel-card data row {0}: {1}.</value>
+  </data>
+  <data name="FleetField.FuelCardProvider" xml:space="preserve">
+    <value>Fuel-card provider</value>
+  </data>
+  <data name="FleetField.FuelCardReference" xml:space="preserve">
+    <value>External transaction reference</value>
+  </data>
+  <data name="FleetField.FuelCardOccurredAt" xml:space="preserve">
+    <value>Transaction time</value>
+  </data>
 </root>

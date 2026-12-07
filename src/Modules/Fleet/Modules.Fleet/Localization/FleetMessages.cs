@@ -177,4 +177,7 @@ internal enum FleetField
     WarrantyWarningDistance,
     WarrantyProvider,
     WarrantyTitle,
+    FuelCardProvider,
+    FuelCardReference,
+    FuelCardOccurredAt,
 }

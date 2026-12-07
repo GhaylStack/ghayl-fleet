@@ -474,4 +474,25 @@
   <data name="FleetField.WarrantyTitle" xml:space="preserve">
     <value>عنوان الضمان</value>
   </data>
+  <data name="Fleet.FuelCardBatchSize" xml:space="preserve">
+    <value>استورد من معاملة وقود واحدة إلى 500 معاملة في كل دفعة.</value>
+  </data>
+  <data name="Fleet.FuelCardRowMissing" xml:space="preserve">
+    <value>صف بيانات معاملة الوقود رقم {0} مفقود.</value>
+  </data>
+  <data name="Fleet.FuelCardBatchDuplicate" xml:space="preserve">
+    <value>يكرر صف بيانات الوقود رقم {0} معاملة للجهة نفسها في هذه الدفعة.</value>
+  </data>
+  <data name="Fleet.FuelCardFieldInvalid" xml:space="preserve">
+    <value>قيمة غير صالحة في صف بيانات الوقود رقم {0}: {1}.</value>
+  </data>
+  <data name="FleetField.FuelCardProvider" xml:space="preserve">
+    <value>جهة بطاقة الوقود</value>
+  </data>
+  <data name="FleetField.FuelCardReference" xml:space="preserve">
+    <value>مرجع المعاملة الخارجي</value>
+  </data>
+  <data name="FleetField.FuelCardOccurredAt" xml:space="preserve">
+    <value>وقت المعاملة</value>
+  </data>
 </root>

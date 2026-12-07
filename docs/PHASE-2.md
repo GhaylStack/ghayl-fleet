@@ -26,6 +26,14 @@ with real selected devices or services before any availability claim.
 - **01D:** AR/EN import mapping and preview, keyboard/small-screen workflow, permission and export safety.
 - **01E:** real PostgreSQL, HTTP, browser and installed-system regression evidence; update documentation and notify the owner only when all gates pass.
 
+### Evidence and work in progress / الأدلة والعمل الجاري
+
+- **01A:** focused CSV foundation CI succeeded on exact commit `1f0dbec2468c46603de06f9b3e20c095b7b152ce` ([run 47738569492](https://github.com/GhaylStack/ghayl-fleet/actions/runs/47738569492), 2026-12-07). This is parser-only evidence, not acceptance of Step 01.
+- **01B (first slice):** internal server validator and localized, value-free errors; exact decimal parsing, server clock tolerance (5 minutes), workspace currency equality, batch-local duplicate detection, no raw file or credentials. Tests added; backend compilation and execution are pending. No entity, migration, API, logging or database change in this slice.
+- **01B remaining:** verify validator against the actual pinned SDK; enforce an agreed ISO currency membership policy (current workspace settings only check three letters), request byte and JSON-field limits, owner-scope vehicle resolution, tenant-scoped database uniqueness, schema/migration, transactional import and protection against currency changes after monetary records exist. Strict server checks take precedence over preview: 12 total decimal digits in any identifier are conservatively rejected, no astral vehicle-code characters, no whitespace, and optional odometer must be JSON null. Align preview/mapping with the stricter server boundary before exposing the endpoint.
+- **01C–01E:** not started. Step 01 remains unaccepted. No main merge or public release.
+- Billing/runner-minute balance is not available to the current connector. Do not start broad or repeat CI until the free-minute budget can be verified; preserve test changes in the draft in the meantime.
+
 ### Canonical format / الصيغة الأولية
 
 provider,transactionId,vehicleCode,occurredAt,amount,currency,litres,odometerKm
