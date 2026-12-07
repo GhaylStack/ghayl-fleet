@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.AspNetCore.Http;
 using GhaylFleet.Framework.Core.Exceptions;
 using GhaylFleet.Modules.Fleet.Contracts;
 using GhaylFleet.Modules.Fleet.Domain;
@@ -63,6 +64,18 @@ public sealed class FleetFuelCardImportTests(FleetDatabaseFixture database)
         await using var mismatch = database.Open(tenant, callerTenant: Tenant());
         await Should.ThrowAsync<ForbiddenException>(() => mismatch.Service.ImportFuelCardEvidenceAsync([Row()], true, Ct));
         (await mismatch.Db.FuelCardTransactions.CountAsync(Ct)).ShouldBe(0);
+    }
+
+    [Fact(Skip = "Requires FLEET_TEST_CONNECTION", SkipUnless = nameof(FleetDatabaseFixture.Available), SkipType = typeof(FleetDatabaseFixture))]
+    public async Task Request_adapter_denies_unprivileged_caller_before_reading_or_validating_body()
+    {
+        var request = new DefaultHttpContext().Request;
+        request.ContentType = "application/json";
+        // Deliberately invalid; a transport validation error instead of a
+        // permission denial would demonstrate the wrong operation order.
+        request.ContentLength = 0;
+        await Should.ThrowAsync<ForbiddenException>(() => database.RunAsync(Tenant(),
+            service => service.ImportFuelCardRequestAsync(request, true, Ct), [], [FleetPermissions.View]));
     }
 
     [Fact(Skip = "Requires FLEET_TEST_CONNECTION", SkipUnless = nameof(FleetDatabaseFixture.Available), SkipType = typeof(FleetDatabaseFixture))]

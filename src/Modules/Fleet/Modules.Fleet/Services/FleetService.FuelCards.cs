@@ -1,6 +1,7 @@
 using GhaylFleet.Modules.Fleet.Contracts;
 using GhaylFleet.Modules.Fleet.Domain;
 using GhaylFleet.Modules.Fleet.Localization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 
 namespace GhaylFleet.Modules.Fleet.Services;
@@ -15,6 +16,16 @@ public sealed partial class FleetService
         await access.RequireAsync(FleetPermissions.Manage, ct).ConfigureAwait(false);
         ct.ThrowIfCancellationRequested();
         var rows = FleetFuelCardJson.Read(body);
+        return await ImportFuelCardEvidenceAsync(rows, validateOnly, ct).ConfigureAwait(false);
+    }
+
+    // Future routes must suppress HTTP audit body capture before authorization.
+    // This adapter remains unexposed while the upstream audit and logging contract
+    // and actual runtime tests are pending.
+    internal async Task<int> ImportFuelCardRequestAsync(HttpRequest request, bool validateOnly, CancellationToken ct)
+    {
+        await access.RequireAsync(FleetPermissions.Manage, ct).ConfigureAwait(false);
+        var rows = await FleetFuelCardRequest.ReadAsync(request, ct).ConfigureAwait(false);
         return await ImportFuelCardEvidenceAsync(rows, validateOnly, ct).ConfigureAwait(false);
     }
 
