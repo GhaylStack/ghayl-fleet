@@ -1,0 +1,53 @@
+# Phase 2 · Competitive Fleet capabilities / المرحلة الثانية
+
+Private staged development. A planned capability is not a shipped feature.
+Keep the verified core and its release gates independent. No paid service, live-provider
+claim or production data; all hardware/provider integrations are optional and tested
+with real selected devices or services before any availability claim.
+
+| Step | Scope | Acceptance gate |
+| --- | --- | --- |
+| 01 | Fuel card CSV reconciliation / مطابقة معاملات الوقود | Canonical import and mapping, server validation, tenant/unit authorization, unique provider/reference per tenant, explicit review and audited matching; no card credentials or duplicate cost. PostgreSQL, real HTTP and AR/EN browser checks. |
+| 02 | EV charging / الشحن الكهربائي | Separate kWh sessions, actual cost and currency, eligible vehicle, time and duplicate validation, reports never mix litres and kWh; migration, authorization and browser checks. |
+| 03 | Advanced analytics / التحليلات | Traceable cost and utilization metrics; explicitly distinguish actual recorded cost from assumptions/depreciation; independent reconciliation, export and permission checks. |
+| 04 | Native mobile / تطبيقات الهاتف | Core driver and supervisor journeys, secure session and logout, device-level Android/iOS acceptance. Signing/store availability remain separate gates. |
+| 05 | Offline / العمل دون اتصال | Start with inspection drafts; bounded local storage, retry idempotency, revision conflict UI, server permission recheck, logout/revocation and interrupted-network tests on devices. |
+| 06 | GPS / التتبع | Provider-neutral ingest, real opt-in test tracker, freshness, duplicates and delayed events; scoped location access and retention. No manufactured telemetry. |
+| 07 | OBD-II / التشخيص | Approved read-only compatible hardware adapter, unit/time provenance, real device test; no remote safety overrides. |
+| 08 | Routing / المسارات | Optional self-hosted routing with correctly licensed map data, feasible routes and explicit limitations; compare actual scenarios and never claim live traffic without a source. |
+| 09 | Driver analytics / تحليل القيادة | Explainable metrics from authorized real events; missing-data indicators, consent/retention and permission tests. No unsupported safety judgments. |
+| 10 | Predictive maintenance and AI / الصيانة التنبؤية والذكاء | Optional interface to Ghayl AI, evidence-bound assistance, measured quality on representative data, explicit uncertainty; no automatic approvals or maintenance/safety clearance. Core works without it. |
+
+## Step 01 breakdown / تفصيل الخطوة الأولى
+
+- **01A (foundation):** dependency-free canonical CSV parser; no endpoint or UI yet.
+- **01B:** server-owned canonical validation, schema and explicit migration; tenant/unit and unique transaction constraints, no raw file or card numbers stored.
+- **01C:** review, scoped matching and audited confirmation; duplicate/ambiguous/unmatched records remain explicit, with no automatic fuel creation or cost duplication.
+- **01D:** AR/EN import mapping and preview, keyboard/small-screen workflow, permission and export safety.
+- **01E:** real PostgreSQL, HTTP, browser and installed-system regression evidence; update documentation and notify the owner only when all gates pass.
+
+### Canonical format / الصيغة الأولية
+
+provider,transactionId,vehicleCode,occurredAt,amount,currency,litres,odometerKm
+
+All eight headers required, any order. No additional columns. A missing odometer is blank, never zero by default.
+UTF-8 text, at most 1 MiB and 500 nonempty data rows. Decode file bytes strictly before calling the parser.
+Use explicit ISO timestamps with Z or numeric UTC offset, three ASCII uppercase currency letters, decimal dot
+and up to three decimal places. Currency membership and the workspace match are enforced by the future server.
+Provider is an ASCII slug normalized to lowercase; transaction ID is an opaque case-sensitive non-card reference.
+Vehicle codes support letters/digits and dot/underscore/hyphen, including Arabic letters. Unsupported existing
+codes require deliberate mapping, not guessing. Long digit sequences are conservatively rejected; some genuine
+references will need an alternative non-card identifier. This is not general card-number detection.
+Raw card statements containing PANs, credentials or payment authorization data must not be supplied.
+Errors report a logical data row and field, not the imported value. No upload, persistence or match happens in 01A.
+Server validation, safe audit/log configuration, retention, transactional deduplication and explicit review
+are mandatory before the feature is enabled. Preserve numeric text until exact server decimal conversion.
+
+## Quality gates / شروط اعتماد كل خطوة
+
+Follow the GhaylStack discipline: isolated draft PR; pinned dependencies; documented scope and licenses;
+reproducible tests, actual runtime acceptance and security/privacy review; Arabic/English and responsive
+UI; rollback or migration rehearsal where applicable; exact commit and CI receipts. Do not mark a step
+accepted on unit tests alone. No main merge or public release without the relevant gates and owner authorization.
+Notify the owner in Arabic after a completed step with the evidence, limitations and next step; do not confuse
+a passing subtask with completion of the whole step.

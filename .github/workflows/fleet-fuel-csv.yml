@@ -1,0 +1,23 @@
+name: Fleet focused fuel-card CSV foundation
+on:
+  push:
+    branches: ['feat/fleet-phase2-fuel-*']
+    paths:
+      - 'clients/dashboard/src/pages/fleet/fuel-card-csv.ts'
+      - 'clients/dashboard/src/pages/fleet/csv.ts'
+      - 'clients/dashboard/unit/fuel-card-csv.test.mjs'
+      - '.github/workflows/fleet-fuel-csv.yml'
+permissions:
+  contents: read
+jobs:
+  csv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '26.14.0'
+      - name: Run dependency-free canonical CSV tests against repository source
+        working-directory: clients/dashboard
+        run: node --test unit/fuel-card-csv.test.mjs

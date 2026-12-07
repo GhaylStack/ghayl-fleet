@@ -45,6 +45,8 @@ Reusable mappings store only source column names and their field mappings, local
 
 Expenses, warranties, recorded-cost summaries and recurring-rule controls are being wired into resource pages, vehicle context and reports. Their server contracts and PostgreSQL results are available; their current browser fixtures and installed end-to-end acceptance are recorded separately in [Delivery status](docs/DELIVERY-STATUS.md).
 
+See the staged [Phase 2 competitive roadmap / خارطة المرحلة الثانية](docs/PHASE-2.md) for the owner-approved development sequence and acceptance gates. The proposals below remain design context, not completed features.
+
 ## Future proposals / مقترحات التطوير التالية
 
 ### 1. Electric-vehicle charging as its own data model
