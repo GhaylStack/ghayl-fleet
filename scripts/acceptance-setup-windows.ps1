@@ -22,7 +22,7 @@ $fleetTemporary = $null
 $fleetPassed = $false
 $fleetFailure = $null
 $fleetChecks = [System.Collections.Generic.List[string]]::new()
-$fleetEnvironmentNames = @('PATH', 'COMPOSE_PROJECT_NAME', 'FLEET_SETUP_TEST_MODE', 'FLEET_SETUP_TEST_TRACE')
+$fleetEnvironmentNames = @('PATH', 'COMPOSE_PROJECT_NAME', 'FLEET_SETUP_TEST_MODE', 'FLEET_SETUP_TEST_TRACE', 'DOCKER_HOST', 'DOCKER_CONTEXT')
 $fleetOriginalEnvironment = @{}
 foreach ($fleetName in $fleetEnvironmentNames) {
     $fleetOriginalEnvironment[$fleetName] = [Environment]::GetEnvironmentVariable($fleetName, 'Process')
@@ -110,6 +110,18 @@ exit /b %ERRORLEVEL%
 $ErrorActionPreference = 'Stop'
 Add-Content -LiteralPath $env:FLEET_SETUP_TEST_TRACE -Value ($args -join ' ')
 if ($args.Count -lt 2) { exit 90 }
+if ($args[0] -eq 'context' -and $args[1] -eq 'inspect') {
+    if ($env:FLEET_SETUP_TEST_MODE -eq 'remote-context') {
+        Write-Output 'ssh://MOCK_PRIVATE_ENDPOINT@example.invalid'; exit 0
+    }
+    if ($env:FLEET_SETUP_TEST_MODE -eq 'context-failure') {
+        [Console]::Error.WriteLine('MOCK_PRIVATE_ENDPOINT'); exit 15
+    }
+    if ($env:FLEET_SETUP_TEST_MODE -eq 'default-pipe') {
+        Write-Output 'npipe:////./pipe/docker_engine'; exit 0
+    }
+    Write-Output 'npipe:////./pipe/dockerDesktopLinuxEngine'; exit 0
+}
 if ($args[0] -eq 'compose' -and $args[1] -eq 'version') { Write-Output 'Docker Compose fake installer-contract CLI'; exit 0 }
 if ($args[0] -eq 'info') {
     if ($env:FLEET_SETUP_TEST_MODE -eq 'daemon-failure') { exit 11 }
@@ -140,6 +152,8 @@ exit 99
 '@
     [System.IO.File]::WriteAllText((Join-Path $fleetMockDirectory 'docker.cmd'), $fleetMockCommand, $fleetUtf8)
     [System.IO.File]::WriteAllText((Join-Path $fleetMockDirectory 'docker-mock.ps1'), $fleetMockImplementation, $fleetUtf8)
+    Remove-Item Env:DOCKER_HOST -ErrorAction SilentlyContinue
+    Remove-Item Env:DOCKER_CONTEXT -ErrorAction SilentlyContinue
     $env:PATH = $fleetMockDirectory
     $env:COMPOSE_PROJECT_NAME = 'fleet-setup-contract-' + [Guid]::NewGuid().ToString('N')
     $env:FLEET_SETUP_TEST_TRACE = $fleetTrace
@@ -197,6 +211,32 @@ exit 99
         Confirm-FleetContract ($result.ExitCode -ne 0 -and -not (Test-Path -LiteralPath (Join-Path $directory '.env'))) ("Setup refuses $mode without creating .env")
         if ($result.Output.Contains('MOCK_CONFIG_DIAGNOSTIC_MUST_NOT_ESCAPE')) { throw 'Raw Compose diagnostics escaped into installer output.' }
     }
+    # These rejections must occur before any daemon query or .env creation.
+    foreach ($mode in @('remote-context', 'context-failure')) {
+        $directory = New-FleetTestCase $mode
+        $traceBefore = [System.IO.File]::ReadAllText($fleetTrace).Length
+        $result = Invoke-FleetTestSetup $directory $mode
+        $newTrace = [System.IO.File]::ReadAllText($fleetTrace).Substring($traceBefore)
+        Confirm-FleetContract ($result.ExitCode -ne 0 -and
+            -not (Test-Path -LiteralPath (Join-Path $directory '.env')) -and
+            $newTrace -notmatch '(?m)^info\b' -and
+            -not $result.Output.Contains('MOCK_PRIVATE_ENDPOINT')) ("Local setup rejects $mode without contacting the daemon or exposing endpoint details")
+    }
+    $remoteHost = New-FleetTestCase 'remote DOCKER_HOST'
+    $env:DOCKER_HOST = 'tcp://example.invalid:2376'
+    try {
+        $traceBefore = [System.IO.File]::ReadAllText($fleetTrace).Length
+        $result = Invoke-FleetTestSetup $remoteHost
+        Confirm-FleetContract ($result.ExitCode -ne 0 -and
+            -not (Test-Path -LiteralPath (Join-Path $remoteHost '.env')) -and
+            [System.IO.File]::ReadAllText($fleetTrace).Length -eq $traceBefore -and
+            -not $result.Output.Contains('example.invalid')) 'Remote DOCKER_HOST blocks all Docker commands without exposing endpoint details'
+    }
+    finally { Remove-Item Env:DOCKER_HOST -ErrorAction SilentlyContinue }
+    $defaultPipe = New-FleetTestCase 'default Docker named pipe'
+    $result = Invoke-FleetTestSetup $defaultPipe 'default-pipe'
+    Confirm-FleetContract ($result.ExitCode -eq 0 -and
+        (Test-Path -LiteralPath (Join-Path $defaultPipe '.env') -PathType Leaf)) 'The standard local Windows Docker named pipe remains supported'
     $invalidExisting = Invoke-FleetTestSetup $fresh 'invalid-config'
     Confirm-FleetContract ($invalidExisting.ExitCode -ne 0 -and [Convert]::ToBase64String($before) -ceq [Convert]::ToBase64String([System.IO.File]::ReadAllBytes($configuration))) 'A failed validation leaves an existing .env unchanged'
 

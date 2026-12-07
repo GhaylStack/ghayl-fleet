@@ -27,6 +27,8 @@ sh setup.sh --non-interactive
 
 From the extracted project root, run `run-local.cmd` or `powershell -NoProfile -File run-local.ps1`. These combine private setup and Compose startup. If the command succeeds, skip the duplicate startup command in section 2, but **check service health** before signing in. Use `run-local.cmd -NoBuild` to reuse built images.
 
+يتطلب مسار Windows المحلي اتصال Docker Desktop عبر قناة Windows المحلية (named pipe)، ويرفض اتصال SSH أو TCP البعيد وسياق Docker غير القابل للتحقق. اختر محرك Linux المحلي وأزل أي تعارض في `DOCKER_HOST` أو `DOCKER_CONTEXT` من جلسة الطرفية؛ لا تغيّر إعدادات نشر الإنتاج. / The local Windows path requires a verified local Docker Desktop named pipe and refuses remote SSH/TCP endpoints or unverifiable contexts. Select the local Linux engine and clear conflicting `DOCKER_HOST` or `DOCKER_CONTEXT` in your current shell. Use the operations guide for remote deployment.
+
 للتجهيز فقط دون تشغيل الحاويات / For configuration only, without starting containers:
 
 ```powershell

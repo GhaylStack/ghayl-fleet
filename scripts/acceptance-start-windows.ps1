@@ -20,7 +20,7 @@ $fleetFailure = $null
 $fleetTemporary = $null
 $tracked = @('PATH', 'COMPOSE_PROJECT_NAME', 'FLEET_START_TRACE', 'FLEET_START_MODE',
     'FSH_BIND_HOST', 'FSH_API_URL', 'FSH_ADMIN_URL', 'FSH_DASHBOARD_URL', 'FSH_S3_PUBLIC_URL',
-    'FSH_API_PORT', 'FSH_ADMIN_PORT', 'FSH_DASHBOARD_PORT', 'FSH_S3_PORT')
+    'FSH_API_PORT', 'FSH_ADMIN_PORT', 'FSH_DASHBOARD_PORT', 'FSH_S3_PORT', 'DOCKER_HOST', 'DOCKER_CONTEXT')
 $original = @{}
 foreach ($name in $tracked) { $original[$name] = [Environment]::GetEnvironmentVariable($name, 'Process') }
 
@@ -87,6 +87,12 @@ exit /b %ERRORLEVEL%
     [IO.File]::WriteAllText((Join-Path $mock 'docker-mock.ps1'), @'
 $ErrorActionPreference = 'Stop'
 Add-Content -LiteralPath $env:FLEET_START_TRACE -Value ($args -join ' ')
+if ($args[0] -eq 'context' -and $args[1] -eq 'inspect') {
+    if ($env:FLEET_START_MODE -eq 'remote-context') {
+        Write-Output 'ssh://MOCK_PRIVATE_ENDPOINT@example.invalid'; exit 0
+    }
+    Write-Output 'npipe:////./pipe/dockerDesktopLinuxEngine'; exit 0
+}
 if ($args[0] -eq 'compose' -and $args -contains 'version') { Write-Output 'Fake Compose'; exit 0 }
 if ($args[0] -eq 'info') {
     if ($env:FLEET_START_MODE -eq 'daemon-failure') { exit 11 }
@@ -151,6 +157,8 @@ exit 99
     foreach ($key in @('FSH_BIND_HOST','FSH_API_URL','FSH_ADMIN_URL','FSH_DASHBOARD_URL','FSH_S3_PUBLIC_URL','FSH_API_PORT','FSH_ADMIN_PORT','FSH_DASHBOARD_PORT','FSH_S3_PORT')) {
         [Environment]::SetEnvironmentVariable($key, $null, 'Process')
     }
+    Remove-Item Env:DOCKER_HOST -ErrorAction SilentlyContinue
+    Remove-Item Env:DOCKER_CONTEXT -ErrorAction SilentlyContinue
     $env:PATH = $mock
     $env:COMPOSE_PROJECT_NAME = 'fleet-windows-start-' + [Guid]::NewGuid().ToString('N')
     $env:FLEET_START_TRACE = $trace
@@ -183,6 +191,13 @@ exit 99
         $secondTrace -match 'up -d --no-build') 'NoBuild reuses Docker images and preserves all existing configuration bytes'
     $beforeUnsafe = @($secondTrace -split '\r?\n' | Where-Object { $_ -match 'up -d' }).Count
 
+    $env:FLEET_START_MODE = 'remote-context'
+    $remoteContext = Invoke-FleetStart $project '-NoBuild'
+    $env:FLEET_START_MODE = 'success'
+    $afterRemote = @(([IO.File]::ReadAllText($trace)) -split '\r?\n' | Where-Object { $_ -match 'up -d' }).Count
+    Confirm-FleetStart ($remoteContext.ExitCode -ne 0 -and $afterRemote -eq $beforeUnsafe -and
+        -not $remoteContext.Output.Contains('MOCK_PRIVATE_ENDPOINT') -and
+        [Convert]::ToBase64String([IO.File]::ReadAllBytes($privateEnv)) -ceq [Convert]::ToBase64String($bytesBefore)) 'Remote context cannot start Compose or change saved configuration'
     # The saved configuration remains safe. Inherited overrides must not
     # bypass the launcher's loopback and browser-origin guard.
     $env:FSH_BIND_HOST = '0.0.0.0'

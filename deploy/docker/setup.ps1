@@ -115,6 +115,22 @@ try {
     if (-not $fleetDocker) {
         throw 'Docker CLI not found. Install/start Docker Desktop, or make docker.exe available on PATH, then retry.'
     }
+    # Local browser origins refer to this Windows machine, not a remote
+    # Docker daemon. Validate the transport before inspecting the engine or
+    # generating credentials. Do not print endpoint strings or raw CLI errors.
+    $fleetLocalPipe = '^npipe:////\./pipe/(?:docker_engine|dockerDesktopLinuxEngine)\z'
+    if ($env:DOCKER_HOST -and $env:DOCKER_HOST -notmatch $fleetLocalPipe) {
+        throw 'Local Windows setup requires a Docker Desktop named pipe; remove a conflicting DOCKER_HOST before retrying.'
+    }
+    try {
+        $fleetDockerEndpoint = (& $fleetDocker.Source context inspect --format '{{.Endpoints.docker.Host}}' 2>$null | Out-String).Trim()
+        if ($LASTEXITCODE -ne 0 -or $fleetDockerEndpoint -notmatch $fleetLocalPipe) {
+            throw 'Unverified Docker endpoint'
+        }
+    }
+    catch {
+        throw 'Local Windows setup requires a verified local Docker Desktop context; select the local Linux engine and retry. No configuration or containers were changed.'
+    }
     try {
         & $fleetDocker.Source compose version *> $null
         if ($LASTEXITCODE -ne 0) { throw 'Compose unavailable' }
