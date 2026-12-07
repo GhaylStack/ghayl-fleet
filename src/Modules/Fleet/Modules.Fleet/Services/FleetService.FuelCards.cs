@@ -7,6 +7,17 @@ namespace GhaylFleet.Modules.Fleet.Services;
 
 public sealed partial class FleetService
 {
+    // The transport must supply an explicit mode and enforce its own stream
+    // limit before buffering. The existing service rechecks permission and
+    // canonical validation under the tenant transaction lock.
+    internal async Task<int> ImportFuelCardJsonAsync(ReadOnlyMemory<byte> body, bool validateOnly, CancellationToken ct)
+    {
+        await access.RequireAsync(FleetPermissions.Manage, ct).ConfigureAwait(false);
+        ct.ThrowIfCancellationRequested();
+        var rows = FleetFuelCardJson.Read(body);
+        return await ImportFuelCardEvidenceAsync(rows, validateOnly, ct).ConfigureAwait(false);
+    }
+
     // Internal only. An HTTP contract, body limits, safe logging and a localized
     // confirmation workflow must be reviewed before exposing this operation.
     internal Task<int> ImportFuelCardEvidenceAsync(IReadOnlyList<FuelCardImportRow?>? rows,

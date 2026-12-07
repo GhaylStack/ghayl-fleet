@@ -501,4 +501,7 @@
   <data name="Fleet.FuelCardExistingConflict" xml:space="preserve">
     <value>The fuel-card batch conflicts with existing evidence. No transactions were imported.</value>
   </data>
+  <data name="Fleet.FuelCardPayloadInvalid" xml:space="preserve">
+    <value>Fuel-card data must be a valid bounded JSON array with the expected fields.</value>
+  </data>
 </root>

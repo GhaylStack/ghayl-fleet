@@ -501,4 +501,7 @@
   <data name="Fleet.FuelCardExistingConflict" xml:space="preserve">
     <value>تتعارض دفعة معاملات الوقود مع سجلات مستوردة سابقة. لم تُستورد أي معاملة.</value>
   </data>
+  <data name="Fleet.FuelCardPayloadInvalid" xml:space="preserve">
+    <value>يجب أن تكون بيانات الوقود مصفوفة JSON صالحة ضمن الحد المسموح وبالحقول المطلوبة فقط.</value>
+  </data>
 </root>
