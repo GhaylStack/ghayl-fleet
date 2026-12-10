@@ -142,38 +142,52 @@ public sealed partial class FleetService
     public Task<FleetInspectionDto> CreateInspectionAsync(CreateFleetInspectionRequest request, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
+        var input = PrepareInspection(request);
+        return writer.WriteAsync(async () =>
+        {
+            var vehicle = await VehicleAsync(request.VehicleId, FleetPermissions.Maintain, ct).ConfigureAwait(false);
+            return FleetProjection.Inspection(await RecordInspectionAsync(vehicle, input, ct).ConfigureAwait(false));
+        }, ct);
+    }
+
+    private static PreparedInspection PrepareInspection(CreateFleetInspectionRequest request)
+    {
         bool failed = FleetRules.InspectionFailed(request.Items);
         bool blocks = failed && request.BlocksOperation;
         if (blocks && !request.CreateWorkOrder) throw FleetRules.Invalid("A blocking inspection defect requires a work order so its repair can be verified.");
         var items = request.Items.Select(x => new FleetInspectionItem(x.Label.Trim(),
             FleetRules.Choice(x.Result, "inspection result", "pass", "fail", "not-applicable"), FleetRules.Optional(x.Notes))).ToArray();
-        string? notes = FleetRules.Optional(request.Notes);
-        return writer.WriteAsync(async () =>
-        {
-            var vehicle = await VehicleAsync(request.VehicleId, FleetPermissions.Maintain, ct).ConfigureAwait(false);
-            if (vehicle.TechnicalStatus == "retired") throw FleetRules.Conflict("A retired vehicle cannot be inspected for active operation.");
-            FleetRules.Odometer(vehicle.OdometerKm, request.OdometerKm);
-            var inspection = writer.New(new FleetInspection
-            {
-                VehicleId = vehicle.Id, UnitId = vehicle.UnitId, InspectedOnUtc = Now,
-                OdometerKm = request.OdometerKm, Result = failed ? "fail" : "pass", BlocksOperation = blocks,
-                Notes = notes, ItemsJson = JsonSerializer.Serialize(items)
-            });
-            if (failed && request.CreateWorkOrder)
-            {
-                var order = await NewWorkOrderAsync(vehicle, FleetMessages.Format("Fleet.InspectionWorkOrderTitle", vehicle.Code), blocks ? "critical" : "normal", blocks, ct).ConfigureAwait(false);
-                order.Notes = string.Join("\n", items.Where(x => x.Result == "fail").Select(x => $"{x.Label}: {x.Notes}"));
-                inspection.WorkOrderId = order.Id;
-                writer.Record(order, "work-order", "created", order.Reference);
-            }
-            if (blocks) vehicle.TechnicalStatus = "out-of-service";
-            vehicle.OdometerKm = request.OdometerKm;
-            writer.Changed(vehicle);
-            db.Inspections.Add(inspection);
-            writer.Record(inspection, "inspection", "recorded", vehicle.Code);
-            return FleetProjection.Inspection(inspection);
-        }, ct);
+        return new(request.OdometerKm, items, FleetRules.Optional(request.Notes), failed, blocks, failed && request.CreateWorkOrder);
     }
+
+    private async Task<FleetInspection> RecordInspectionAsync(FleetVehicle vehicle, PreparedInspection input, CancellationToken ct)
+    {
+        if (vehicle.TechnicalStatus == "retired") throw FleetRules.Conflict("A retired vehicle cannot be inspected for active operation.");
+        FleetRules.Odometer(vehicle.OdometerKm, input.OdometerKm);
+        var inspection = writer.New(new FleetInspection
+        {
+            VehicleId = vehicle.Id, UnitId = vehicle.UnitId, InspectedOnUtc = Now,
+            OdometerKm = input.OdometerKm, Result = input.Failed ? "fail" : "pass", BlocksOperation = input.Blocks,
+            Notes = input.Notes, ItemsJson = JsonSerializer.Serialize(input.Items)
+        });
+        if (input.CreateWorkOrder)
+        {
+            var order = await NewWorkOrderAsync(vehicle, FleetMessages.Format("Fleet.InspectionWorkOrderTitle", vehicle.Code),
+                input.Blocks ? "critical" : "normal", input.Blocks, ct).ConfigureAwait(false);
+            order.Notes = string.Join("\n", input.Items.Where(x => x.Result == "fail").Select(x => $"{x.Label}: {x.Notes}"));
+            inspection.WorkOrderId = order.Id;
+            writer.Record(order, "work-order", "created", order.Reference);
+        }
+        if (input.Blocks) vehicle.TechnicalStatus = "out-of-service";
+        vehicle.OdometerKm = input.OdometerKm;
+        writer.Changed(vehicle);
+        db.Inspections.Add(inspection);
+        writer.Record(inspection, "inspection", "recorded", vehicle.Code);
+        return inspection;
+    }
+
+    private sealed record PreparedInspection(decimal OdometerKm, IReadOnlyList<FleetInspectionItem> Items,
+        string? Notes, bool Failed, bool Blocks, bool CreateWorkOrder);
 
     public async Task<FleetPage<FleetServicePlanDto>> ListServicePlansAsync(FleetListQuery query, CancellationToken ct)
     {

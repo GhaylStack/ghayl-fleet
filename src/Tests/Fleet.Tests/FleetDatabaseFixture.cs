@@ -38,7 +38,7 @@ public sealed class FleetDatabaseFixture : IAsyncLifetime
 
     [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The returned FleetTestSession owns the context and disposes it asynchronously; every caller awaits disposal.")]
     internal FleetTestSession Open(string tenant, Guid[]? units = null, string[]? permissions = null, string? callerTenant = null,
-        IInterceptor? interceptor = null, bool enableSensitiveDiagnostics = false)
+        IInterceptor? interceptor = null, bool enableSensitiveDiagnostics = false, Guid? actor = null)
     {
         string connection = Environment.GetEnvironmentVariable("FLEET_TEST_CONNECTION") ?? "Host=127.0.0.1;Database=fleet_model;Username=fleet";
         var accessor = new FleetTenantAccessor(tenant);
@@ -56,7 +56,7 @@ public sealed class FleetDatabaseFixture : IAsyncLifetime
         var caller = Substitute.For<ICurrentUser>();
         caller.GetTenant().Returns(callerTenant ?? tenant);
         caller.IsAuthenticated().Returns(true);
-        caller.GetUserId().Returns(Guid.NewGuid());
+        caller.GetUserId().Returns(actor ?? Guid.NewGuid());
         var permissionService = Substitute.For<IUserPermissionService>();
         permissionService.HasPermissionAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(call => call.ArgAt<string>(1) == OrganizationsPermissions.AccessAll
