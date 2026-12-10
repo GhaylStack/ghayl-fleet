@@ -24,12 +24,34 @@ public sealed class FleetAccess(FleetDbContext db, ICurrentUser caller, IUserPer
             throw new ForbiddenException();
     }
 
-    internal async Task<FleetVehicle> CurrentInspectionOwnerAsync(Guid vehicleId, CancellationToken ct)
+    private async Task<bool> CurrentGlobalScopeAsync(string permission, CancellationToken ct)
     {
         _ = Tenant;
         var active = await permissions.GetActivePermissionsAsync(Actor.ToString(), ct).ConfigureAwait(false);
-        if (!active.Contains(FleetPermissions.Maintain, StringComparer.Ordinal))
+        if (!active.Contains(permission, StringComparer.Ordinal))
             throw new ForbiddenException();
+        return active.Contains(OrganizationsPermissions.AccessAll, StringComparer.Ordinal);
+    }
+
+    private async Task CheckCurrentUnitAsync(Guid? unit, string permission, bool global, CancellationToken ct)
+    {
+        if (unit is not { } owner) return;
+        bool allowed = global
+            ? await organizations.IsActiveUnitAsync(owner, ct).ConfigureAwait(false)
+            : await organizations.HasActiveUnitGrantAsync(owner, permission, ct).ConfigureAwait(false);
+        if (!allowed) throw FleetRules.Missing();
+    }
+
+    internal async Task RequireCurrentOwnersAsync(Guid? first, Guid? second, string permission, CancellationToken ct)
+    {
+        bool global = await CurrentGlobalScopeAsync(permission, ct).ConfigureAwait(false);
+        await CheckCurrentUnitAsync(first, permission, global, ct).ConfigureAwait(false);
+        if (second != first) await CheckCurrentUnitAsync(second, permission, global, ct).ConfigureAwait(false);
+    }
+
+    internal async Task<FleetVehicle> CurrentInspectionOwnerAsync(Guid vehicleId, CancellationToken ct)
+    {
+        bool global = await CurrentGlobalScopeAsync(FleetPermissions.Maintain, ct).ConfigureAwait(false);
 
         // A reused context may still track the owner and revision seen when issuing a grant.
         // Never discard pending local edits or authorize against that earlier snapshot.
@@ -43,12 +65,8 @@ public sealed class FleetAccess(FleetDbContext db, ICurrentUser caller, IUserPer
 
         var vehicle = await db.Vehicles.SingleOrDefaultAsync(x => x.Id == vehicleId, ct).ConfigureAwait(false)
             ?? throw FleetRules.Missing();
-        if (vehicle.UnitId is not { } owner) return vehicle;
-
-        bool allowed = active.Contains(OrganizationsPermissions.AccessAll, StringComparer.Ordinal)
-            ? await organizations.IsActiveUnitAsync(owner, ct).ConfigureAwait(false)
-            : await organizations.HasActiveUnitGrantAsync(owner, FleetPermissions.Maintain, ct).ConfigureAwait(false);
-        return allowed ? vehicle : throw FleetRules.Missing();
+        await CheckCurrentUnitAsync(vehicle.UnitId, FleetPermissions.Maintain, global, ct).ConfigureAwait(false);
+        return vehicle;
     }
 
     internal async Task UnitAsync(Guid? unit, string permission, CancellationToken ct)
