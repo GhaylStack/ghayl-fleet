@@ -1,4 +1,4 @@
-import { useDeferredValue, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -21,6 +21,7 @@ import {
   type InspectionItem,
   type Resource,
 } from "@/api/fleet";
+import { useAuth } from "@/auth/use-auth";
 import { Button } from "@/components/ui/button";
 import { EntityPageHeader, EntitySearch } from "@/components/list/entity-shell";
 import {
@@ -49,15 +50,35 @@ import { ImportDialog } from "./import-dialog";
 import { downloadFile } from "./csv";
 import { PurchasingPanel } from "./purchasing";
 import { purchasingCopy } from "./purchasing-copy";
+import { fleetPreferenceKey } from "./preferences";
+import { VehicleViews } from "./vehicle-views";
 
-export function ResourcePage({
-  resource,
-  vehicleId: scopedVehicleId,
-  embedded = false,
-}: {
+type ResourcePageProps = {
   resource: Resource;
   vehicleId?: string;
   embedded?: boolean;
+};
+
+export function ResourcePage(props: ResourcePageProps) {
+  const { tenant } = useFleet();
+  const { user, impersonation } = useAuth();
+  const preferenceKey = props.resource === "vehicles"
+    ? fleetPreferenceKey(tenant, user?.id, "vehicle-filter-views")
+    : null;
+  const viewer = preferenceKey && impersonation ? `${preferenceKey}:impersonation` : preferenceKey;
+  return <ResourceContent {...props} key={viewer}
+    vehicleViewer={viewer} vehicleViewPreference={impersonation ? null : preferenceKey} />;
+}
+
+function ResourceContent({
+  resource,
+  vehicleId: scopedVehicleId,
+  embedded = false,
+  vehicleViewer,
+  vehicleViewPreference,
+}: ResourcePageProps & {
+  vehicleViewer: string | null;
+  vehicleViewPreference: string | null;
 }) {
   const { t, i18n } = useTranslation("fleet");
   const { tenant, can, settings } = useFleet();
@@ -71,7 +92,8 @@ export function ResourcePage({
   const [status, setStatus] = useState(params.get("status") ?? "");
   const [page, setPage] = useState(1);
   const deferred = useDeferredValue(search);
-  const vehicleFilters = { search: deferred, technicalStatus: status };
+  const vehicleInputs = useMemo(() => ({ search, technicalStatus: status }), [search, status]);
+  const vehicleFilters = useDeferredValue(vehicleInputs);
   const listParams = {
     page,
     pageSize: 20,
@@ -94,10 +116,11 @@ export function ResourcePage({
     onSuccess: async () => { await client.invalidateQueries({ queryKey: ["fleet", tenant] }); },
   });
   const query = useQuery({
-    queryKey: ["fleet", tenant, resource, listParams],
+    queryKey: vehicleViewer ? ["fleet", tenant, resource, listParams, vehicleViewer] : ["fleet", tenant, resource, listParams],
     queryFn: () => fleetList(resource, listParams),
   });
   const rows = (query.data?.items ?? []) as unknown as FleetRecord[];
+  const vehicleFiltersReady = vehicleFilters === vehicleInputs && query.isSuccess;
   const canCreate = spec.fields.length > 0 && can(spec.permission);
   const recordToEdit = typeof editor === "object" ? editor : null;
   const openNew = editor === "new" || (params.get("add") === "1" && canCreate);
@@ -203,7 +226,7 @@ export function ResourcePage({
             <Button
               variant="outline"
               size="sm"
-              disabled={exporting || search !== deferred || !query.isSuccess}
+              disabled={exporting || !vehicleFiltersReady}
               aria-label={t("export.vehicles")}
               onClick={() => void exportVehicles()}
             >
@@ -277,6 +300,18 @@ export function ResourcePage({
           />
         </Button>
       </div>
+      {vehicleViewPreference && !embedded && (
+        <VehicleViews
+          preferenceKey={vehicleViewPreference}
+          filters={vehicleFilters}
+          ready={vehicleFiltersReady}
+          onApply={({ search: nextSearch, technicalStatus }) => {
+            setSearch(nextSearch);
+            setStatus(technicalStatus);
+            setPage(1);
+          }}
+        />
+      )}
       {["trips", "assignments"].includes(resource) && (
         <p className="text-xs text-[var(--color-muted-foreground)]">
           {t("common.inWorkspaceTime", { timeZone: settings.timeZone })}
