@@ -504,4 +504,31 @@
   <data name="Fleet.FuelCardPayloadInvalid" xml:space="preserve">
     <value>يجب أن تكون بيانات الوقود مصفوفة JSON صالحة ضمن الحد المسموح وبالحقول المطلوبة فقط.</value>
   </data>
+  <data name="Fleet.ChargingTransactionRequired" xml:space="preserve">
+    <value>معرّف معاملة الشحن مطلوب.</value>
+  </data>
+  <data name="Fleet.ChargingTransactionConflict" xml:space="preserve">
+    <value>معرّف معاملة الشحن هذا مستخدم بالفعل.</value>
+  </data>
+  <data name="Fleet.ChargingVehicleIneligible" xml:space="preserve">
+    <value>يمكن تسجيل الشحن للمركبات الكهربائية والهجينة فقط.</value>
+  </data>
+  <data name="Fleet.RetiredCharging" xml:space="preserve">
+    <value>لا يمكن إضافة سجلات شحن جديدة لمركبة خارجة من الخدمة.</value>
+  </data>
+  <data name="Fleet.ChargingTimesInvalid" xml:space="preserve">
+    <value>يجب أن تكون أوقات الشحن صالحة وألا تقع في المستقبل.</value>
+  </data>
+  <data name="Fleet.ChargingCurrencyMismatch" xml:space="preserve">
+    <value>يجب أن تطابق عملة الشحن عملة مساحة العمل.</value>
+  </data>
+  <data name="Fleet.ChargingCostRequired" xml:space="preserve">
+    <value>أدخل إجمالي تكلفة الشحن. استخدم صفرًا للشحن المجاني.</value>
+  </data>
+  <data name="FleetField.EnergyKwh" xml:space="preserve">
+    <value>الطاقة (كيلوواط ساعة)</value>
+  </data>
+  <data name="FleetField.CorrectionReason" xml:space="preserve">
+    <value>سبب التصحيح</value>
+  </data>
 </root>

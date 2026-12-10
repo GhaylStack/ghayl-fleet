@@ -88,6 +88,7 @@ public sealed partial class FleetDbContext(IMultiTenantContextAccessor<AppTenant
         ConfigureAutomation(modelBuilder);
         ConfigureFinance(modelBuilder);
         ConfigureFuelCards(modelBuilder);
+        ConfigureCharging(modelBuilder);
         foreach (var entity in modelBuilder.Model.GetEntityTypes())
         {
             foreach (var property in entity.GetProperties())
