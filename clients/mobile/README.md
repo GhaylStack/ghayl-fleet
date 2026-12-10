@@ -40,6 +40,22 @@ This limited acceptance covers the two advisories reported by npm for the locked
 
 The 3 December 2026 refresh of Expo from 58.1.0 to 58.1.1 rechecked this exception. The lockfile still resolves `@expo/fingerprint` 0.22.0 to `minimatch` 10.2.6. npm reports two moderate advisories affecting three packages in the dependency chain, with no high or critical finding. Expo Doctor passed all 20 checks. Expo's maintainers retained minimatch 10 for fingerprint compatibility. The exception still expires on 2027-01-03 and still applies only to the controlled build inputs described above.
 
+## Local iOS Simulator smoke
+
+On a Mac, install Xcode with a compatible iOS Simulator runtime, CocoaPods, Python 3.12+, and the Node version used for mobile development. Select a disposable iOS Simulator from `xcrun simctl list devices available`. Run this from `clients/mobile` with that Simulator's UDID and a new scratch directory.
+
+```sh
+python3 tests/ios-simulator-smoke.py \
+  --udid YOUR-SIMULATOR-UDID \
+  --work-dir /tmp/ghayl-ios-smoke
+```
+
+The runner archives committed mobile source from `HEAD` (or `--revision`), installs locked npm dependencies, and builds an unsigned Release app with bundled JavaScript and a unique synthetic bundle ID. It installs only on the named iOS Simulator. The scratch Expo project adds a test-only route. The product route tree and checkout stay untouched.
+
+The installed smoke app reports the actual SQLCipher version and CommonCrypto provider, writes and freezes a synthetic inspection through the production queue SQL, and verifies the same payload after terminating and cold-launching the app. It checks the encrypted file header and wrong-key and missing-key rejection. It records background and foreground events and saves Simulator screenshots of the synthetic route. The scratch directory retains build logs, compiled app, screenshots and `result.json` on success.
+
+Use the screenshots to diagnose rendering and return-to-foreground behavior. App-switcher snapshot privacy, biometric and Keychain recovery behavior, linked binary notices, signing, and physical-device acceptance require separate checks. This Simulator fixture uses an isolated Keychain item without a biometric prompt or server login.
+
 ## Native encryption and distribution gate
 
 The pinned `expo-sqlite` 58.0.18 package contains SQLCipher Community 4.17.0 under `vendor/sqlcipher/sqlite3.c`. The full bundled copyright, conditions and disclaimer are available offline from **Sign in** and **Account** through **Show license · SQLCipher Community 4.17.0**. Preserve that notice in distributed materials and verify it in the built application. See [SQLCipher Community terms](https://www.zetetic.net/sqlcipher/community/). Check the actual linked libraries, their notices and redistribution terms separately.
