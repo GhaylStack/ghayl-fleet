@@ -422,6 +422,9 @@
   "field.currentOdometerKm": "قراءة العداد الحالية ({{unit}})",
   "field.warnings": "تنبيهات الضمان",
   "field.additionalExpenseCost": "المصروفات الإضافية",
+  "field.chargingCost": "تكلفة الشحن",
+  "field.chargingEnergyKwh": "طاقة الشحن (كيلوواط ساعة)",
+  "costs.chargingMethod": "تُحتسب كل جلسة شحن بسجلها الحالي مرة واحدة في تاريخ انتهائها.",
   "field.costPerKm": "التكلفة لكل كم",
   "field.costPerDistance": "التكلفة لكل {{unit}}",
   "reason.date": "حلّ الموعد",
@@ -489,5 +492,6 @@
   "value.acquisition": "الاقتناء",
   "expenseCategory.other": "أخرى",
   "expenseCategory.fuel": "الوقود",
+  "expenseCategory.charging": "الشحن",
   "expenseCategory.maintenance": "الصيانة"
 }

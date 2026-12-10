@@ -422,6 +422,9 @@
   "field.currentOdometerKm": "Current odometer ({{unit}})",
   "field.warnings": "Coverage alerts",
   "field.additionalExpenseCost": "Additional expenses",
+  "field.chargingCost": "Charging cost",
+  "field.chargingEnergyKwh": "Charging energy (kWh)",
+  "costs.chargingMethod": "Charging uses each current session once on its end date.",
   "field.costPerKm": "Cost per km",
   "field.costPerDistance": "Cost per {{unit}}",
   "reason.date": "Date reached",
@@ -489,5 +492,6 @@
   "value.acquisition": "Acquisition",
   "expenseCategory.other": "Other",
   "expenseCategory.fuel": "Fuel",
+  "expenseCategory.charging": "Charging",
   "expenseCategory.maintenance": "Maintenance"
 }

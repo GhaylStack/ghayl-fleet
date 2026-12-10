@@ -258,11 +258,13 @@ export type VehicleTotalCost = {
   vehicleId: string; code: string; registration: string; unitId: string | null;
   completedTrips: number; distanceKm: number; fuelCost: number; maintenanceCost: number;
   additionalExpenseCost: number; totalCost: number; costPerKm: number | null;
+  chargingEnergyKwh?: number; chargingCost?: number;
 };
 export type FleetCostSummary = {
   from: string; to: string; currency: string; completedTrips: number; distanceKm: number;
   fuelCost: number; maintenanceCost: number; additionalExpenseCost: number;
   totalCost: number; costPerKm: number | null;
+  chargingEnergyKwh?: number; chargingCost?: number;
   categories: { category: string; amount: number }[]; vehicles: VehicleTotalCost[];
 };
 export type Resource = keyof FleetResources;
