@@ -33,6 +33,12 @@ public sealed class FleetAccess(FleetDbContext db, ICurrentUser caller, IUserPer
         return active.Contains(OrganizationsPermissions.AccessAll, StringComparer.Ordinal);
     }
 
+    internal async Task RequireCurrentWorkspaceAsync(string permission, CancellationToken ct)
+    {
+        if (!await CurrentGlobalScopeAsync(permission, ct).ConfigureAwait(false))
+            throw new ForbiddenException();
+    }
+
     private async Task CheckCurrentUnitAsync(Guid? unit, string permission, bool global, CancellationToken ct)
     {
         if (unit is not { } owner) return;
