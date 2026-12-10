@@ -56,6 +56,12 @@ public sealed class FleetReportExportTests(FleetDatabaseFixture database)
         (await costs.ReadAsync(new(VehicleId: hidden.Id), Export, Ct)).Rows.ShouldBeEmpty();
         (await costs.ReadAsync(new(VehicleId: owned.Id, UnitId: other), Export, Ct)).Rows.ShouldBeEmpty();
         await Should.ThrowAsync<ReportLimitException>(() => summary.ReadAsync(new(), Export with { MaxRows = 1 }, Ct));
+        var limited = Export with { MaxRows = 1 };
+        (await summary.ReadAsync(new(UnitId: owner), limited, Ct)).RecheckRowIds!.ShouldBe([owned.Id]);
+        // Narrow the already visible set. An assignment exposes only the assigned vehicle in the other unit.
+        (await summary.ReadAsync(new(UnitId: other), limited, Ct)).RecheckRowIds!.ShouldBe([assigned.Id]);
+        (await summary.ReadAsync(new(UnitId: Guid.NewGuid()), limited, Ct)).Rows.ShouldBeEmpty();
+        await Should.ThrowAsync<ReportParameterException>(() => summary.ReadAsync(new(VehicleId: owned.Id), Export, Ct));
         await Should.ThrowAsync<ReportLimitException>(() => costs.ReadAsync(new(), Export with { MaxRows = 1 }, Ct));
 
         await using var revoked = database.Open(tenant, [owner], Rights, freshPermissions: [FleetPermissions.View, ReportPermissions.View]);

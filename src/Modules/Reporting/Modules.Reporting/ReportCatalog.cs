@@ -16,7 +16,7 @@ internal static class ReportCatalog
         {
             "directory" => (new string[] { "status", "unitId" }, "user:text email:text roles:text accountActive:boolean unit:text"),
             "tickets" => (new string[] { "from", "to", "status", "priority", "unitId" }, "number:text status:enum priority:enum created:date responseDue:date responseAt:date responseStatus:enum responseEscalation:enum resolutionDue:date resolutionAt:date resolutionStatus:enum resolutionEscalation:enum"),
-            "fleet-summary" => (new string[] { "from", "to" }, "vehicleCode:text registration:text distanceKm:number fuelLitres:number fuelCost:number maintenanceCost:number currency:text from:text to:text"),
+            "fleet-summary" => (new string[] { "from", "to", "unitId" }, "vehicleCode:text registration:text distanceKm:number fuelLitres:number fuelCost:number maintenanceCost:number currency:text from:text to:text"),
             "fleet-costs" => (new string[] { "from", "to", "vehicleId", "unitId" }, "vehicleCode:text registration:text currency:text distanceKm:number fuelCost:number maintenanceCost:number additionalExpenseCost:number totalCost:number costPerKm:number chargingEnergyKwh:number chargingCost:number from:text to:text"),
             "billing" => (new string[] { "from", "to" }, "year:number month:number item:text currency:text amount:number used:number limit:number"),
             _ => throw new InvalidOperationException("Missing report definition.")

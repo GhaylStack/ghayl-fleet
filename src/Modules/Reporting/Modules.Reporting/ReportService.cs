@@ -48,9 +48,9 @@ public sealed class ReportService(IEnumerable<IReportDataProvider> providers, IE
         _ = Tenant();
         var provider = providers.SingleOrDefault(p => p.Id == id);
         if (provider is null || !await AllowedAsync(provider, ct).ConfigureAwait(false)) throw new ForbiddenException();
-        if (id is not ("directory" or "tickets" or "fleet-costs")) throw Error("invalid", HttpStatusCode.BadRequest);
+        if (id is not ("directory" or "tickets" or "fleet-summary" or "fleet-costs")) throw Error("invalid", HttpStatusCode.BadRequest);
         IReadOnlyList<ScopedOrganizationUnit> units;
-        if (id == "fleet-costs")
+        if (id is "fleet-summary" or "fleet-costs")
         {
             using var time = CancellationTokenSource.CreateLinkedTokenSource(ct);
             time.CancelAfter(TimeSpan.FromSeconds(_limits.TimeoutSeconds));

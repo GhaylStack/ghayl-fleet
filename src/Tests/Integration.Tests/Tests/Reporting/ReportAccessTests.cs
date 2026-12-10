@@ -48,6 +48,22 @@ public sealed class ReportAccessTests(FshWebApplicationFactory factory)
         }
     }
 
+    [Fact]
+    public async Task Fleet_summary_advertises_units_and_accepts_only_the_supported_scope_filter()
+    {
+        using var admin = await _auth.CreateRootAdminClientAsync();
+        var catalog = await admin.GetFromJsonAsync<List<ReportDefinition>>(Base);
+        var summary = catalog!.Single(x => x.Id == "fleet-summary");
+        summary.Filters.ShouldContain("unitId");
+        summary.Filters.ShouldNotContain("vehicleId");
+        (await admin.GetFromJsonAsync<List<ReportUnit>>(Base + "/fleet-summary/units")).ShouldNotBeNull();
+        using var empty = await admin.PostAsJsonAsync(Base + "/fleet-summary/preview", new { unitId = Guid.NewGuid() });
+        empty.EnsureSuccessStatusCode();
+        (await empty.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("totalCount").GetInt64().ShouldBe(0);
+        using var invalid = await admin.PostAsJsonAsync(Base + "/fleet-summary/export/csv", new { vehicleId = Guid.NewGuid() });
+        invalid.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
     [Theory]
     [InlineData("fleet-costs", 13)]
     [InlineData("fleet-summary", 9)]

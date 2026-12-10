@@ -55,7 +55,9 @@ public sealed partial class FleetService
                 var query = new FleetCostQuery(parameters.From, parameters.To, parameters.VehicleId, parameters.UnitId);
                 return CostRows(await ReadCostsAsync(query, scope, ct).ConfigureAwait(false), window);
             }
-            if (parameters.VehicleId.HasValue || parameters.UnitId.HasValue) throw new ReportParameterException();
+            if (parameters.VehicleId.HasValue) throw new ReportParameterException();
+            if (parameters.UnitId is { } unitId)
+                scope = scope with { Vehicles = scope.Vehicles.Where(vehicle => vehicle.UnitId == unitId) };
             return SummaryRows(await ReadSummaryAsync(parameters.From, parameters.To, scope, ct).ConfigureAwait(false), window);
         }, ct);
 
