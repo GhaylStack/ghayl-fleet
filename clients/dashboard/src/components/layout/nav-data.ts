@@ -1,4 +1,4 @@
-import { Activity, CalendarClock, CarFront, ChartNoAxesCombined, ClipboardCheck, FolderOpen, FolderTree, Fuel, HeartPulse, KeyRound, Layers, LayoutDashboard, MessageCircle, Package, Route, ScrollText, Settings, ShieldCheck, Ticket, Trash2, Users, UsersRound, Wifi, Wrench } from "lucide-react";
+import { Activity, BatteryCharging, CalendarClock, CarFront, ChartNoAxesCombined, ClipboardCheck, FolderOpen, FolderTree, Fuel, HeartPulse, KeyRound, Layers, LayoutDashboard, MessageCircle, Package, Route, ScrollText, Settings, ShieldCheck, Ticket, Trash2, Users, UsersRound, Wifi, Wrench } from "lucide-react";
 import type { ParseKeys } from "i18next";
 import { ALL_TRASH_PERMISSIONS } from "@/lib/trash-permissions";
 
@@ -62,6 +62,7 @@ export const sections: NavSection[] = [
     { to: "/fleet/maintenance-rules", labelKey: "nav.fleetRecurring", icon: CalendarClock, perm: "Permissions.Fleet.View" },
     { to: "/fleet/inspections", labelKey: "nav.fleetInspections", icon: ClipboardCheck, perm: "Permissions.Fleet.View" },
     { to: "/fleet/fuel-entries", labelKey: "nav.fleetFuel", icon: Fuel, perm: "Permissions.Fleet.View" },
+    { to: "/fleet/charging", labelKey: "nav.fleetCharging", icon: BatteryCharging, perm: "Permissions.Fleet.View" },
     { to: "/fleet/parts", labelKey: "nav.fleetParts", icon: Package, perm: "Permissions.Fleet.View" },
     { to: "/fleet/warranties", labelKey: "nav.fleetWarranties", icon: ShieldCheck, perm: "Permissions.Fleet.View" },
     { to: "/fleet/expenses", labelKey: "nav.fleetExpenses", icon: ScrollText, perm: "Permissions.Fleet.View" },

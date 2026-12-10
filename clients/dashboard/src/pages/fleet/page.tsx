@@ -3,6 +3,7 @@ import { FleetProvider } from "./ui";
 import { FleetOverview } from "./overview";
 import { ResourcePage } from "./resources";
 import { FleetReports } from "./reports";
+import { FleetChargingPage } from "./charging";
 import { FleetSettingsPage } from "./settings";
 import { VehiclePage } from "./vehicle";
 import { isResource } from "./model";
@@ -15,6 +16,8 @@ export function FleetPage() {
       <VehiclePage />
     ) : !section ? (
       <FleetOverview />
+    ) : section === "charging" ? (
+      <FleetChargingPage />
     ) : section === "reports" ? (
       <FleetReports />
     ) : section === "settings" ? (
