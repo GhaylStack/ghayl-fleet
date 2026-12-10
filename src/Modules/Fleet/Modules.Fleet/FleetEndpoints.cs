@@ -28,6 +28,7 @@ internal static partial class FleetEndpoints
             .WithName("ExportFleetVehicles").RequirePermission(FleetPermissions.View);
         MapVehicles(group);
         MapTrips(group);
+        MapTripCalendarReads(group);
         MapMaintenance(group);
         MapInventory(group);
         MapAutomation(group);

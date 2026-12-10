@@ -46,6 +46,12 @@ Create a service template version, review its intervals and publish it. Open the
 
 أنشئ إصدارًا لقالب الصيانة وراجع الفترات قبل نشره. افتح قاعدة الصيانة لنسخ إصدار منشور أو متابعته. قبل ترقية قاعدة تتبع قالبًا، راجع الحقول التي تغيّرت. يسري الإصدار الجديد على القاعدة بعد اعتماد الترقية فيها.
 
+## Booking calendar · تقويم الحجوزات
+
+In **Trips**, open **Booking calendar** to inspect scheduled and active bookings visible to your role. Choose up to 31 inclusive UTC dates. Dispatch operators can check one eligible vehicle or driver over a precise UTC interval. The result reflects overlapping bookings while protecting their details, and scheduling checks the current state again on save.
+
+افتح **تقويم الحجوزات** من **الرحلات** للاطلاع على الحجوزات المجدولة والجارية ضمن صلاحياتك. اختر ما يصل إلى 31 يومًا بتوقيت UTC بما فيها اليوم الأخير. يمكن لمسؤولي التوجيه التحقق من توفر مركبة أو سائق مؤهل خلال فترة محددة بتوقيت UTC. تظهر نتيجة التداخل مع حماية تفاصيل الحجز، ويتحقق النظام مجددًا من الوضع عند حفظ الجدولة.
+
 ## Fuel, parts and cost
 
 Read the unit labels. Persistence uses kilometres and litres, with configured presentation conversion. Enter actual quantities and costs; sensor and fuel-card feeds are not connected automatically.
