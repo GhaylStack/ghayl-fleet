@@ -10,6 +10,7 @@ import {
   History,
   Pencil,
   Plus,
+  Printer,
   RefreshCw,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -23,6 +24,8 @@ import {
   type Resource,
 } from "@/api/fleet";
 import { useAuth } from "@/auth/use-auth";
+import { decodeJwt } from "@/auth/jwt";
+import { tokenStore } from "@/auth/token-store";
 import { Button } from "@/components/ui/button";
 import { EntityPageHeader, EntitySearch } from "@/components/list/entity-shell";
 import {
@@ -56,6 +59,7 @@ import { fleetPreferenceKey } from "./preferences";
 import { RuleTemplatePanel } from "./rule-template";
 import { MaintenanceOutlookPanel } from "./maintenance-outlook";
 import { VehicleViews } from "./vehicle-views";
+import { printVehicleCsv } from "./vehicle-print";
 
 type ResourcePageProps = {
   resource: Resource;
@@ -86,6 +90,7 @@ function ResourceContent({
 }) {
   const { t, i18n } = useTranslation("fleet");
   const { tenant, can, settings } = useFleet();
+  const { user, impersonation } = useAuth();
   const client = useQueryClient();
   const navigate = useNavigate();
   const describe = useFleetError();
@@ -136,10 +141,19 @@ function ResourceContent({
       setParams(next, { replace: true });
     }
   };
-  const exportVehicles = async () => {
+  const exportVehicles = async (format: "csv" | "print") => {
     setExporting(true);
     try {
-      downloadFile(await fleetExport(vehicleFilters), "fleet-vehicles.csv");
+      const file = await fleetExport(vehicleFilters);
+      if (format === "csv") downloadFile(file, "fleet-vehicles.csv");
+      else {
+        const csv = await file.text();
+        const claims = decodeJwt(tokenStore.getAccessToken());
+        if (!claims || claims.tenant !== tenant || claims.sub !== user?.id ||
+            (claims.act_sub ?? null) !== (impersonation?.actorUserId ?? null)) return;
+        printVehicleCsv(csv, t("export.printVehicles"), i18n.language,
+          column => t(fleetKey(`field.${column}`), { defaultValue: column, unit: "km" }));
+      }
     } catch (error) {
       toast.error(describe(error));
     } finally {
@@ -232,10 +246,15 @@ function ResourceContent({
               size="sm"
               disabled={exporting || !vehicleFiltersReady}
               aria-label={t("export.vehicles")}
-              onClick={() => void exportVehicles()}
+              onClick={() => void exportVehicles("csv")}
             >
               <Download className="size-4" />
               <span className="hidden sm:inline">{t("export.vehicles")}</span>
+            </Button>
+            <Button variant="outline" size="sm" disabled={exporting || !vehicleFiltersReady}
+              aria-label={t("export.printVehicles")} onClick={() => void exportVehicles("print")}>
+              <Printer className="size-4" />
+              <span className="hidden sm:inline">{t("export.printVehicles")}</span>
             </Button>
             {can("Manage") && (
               <Button

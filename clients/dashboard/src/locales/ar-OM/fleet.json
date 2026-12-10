@@ -179,6 +179,7 @@
   "import.preview": "المعاينة (أول 10 صفوف)",
   "import.changed": "اختر ملفاً وتحقق منه قبل الاستيراد.",
   "export.vehicles": "تصدير CSV",
+  "export.printVehicles": "طباعة المركبات",
   "unit.km": "كم",
   "unit.mi": "ميل",
   "unit.litre": "لتر",

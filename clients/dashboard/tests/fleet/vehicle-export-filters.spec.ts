@@ -3,13 +3,23 @@ import { expect, test } from "@playwright/test";
 import { setupFleet, VEHICLE } from "../helpers/fleet-mocks";
 
 const cases = [
-  { locale: "en-US", search: "Search records…", status: "Status", download: "Export CSV", width: 1440 },
-  { locale: "ar-OM", search: "بحث في السجلات…", status: "الحالة", download: "تصدير CSV", width: 390 },
+  { locale: "en-US", search: "Search records…", status: "Status", download: "Export CSV", print: "Print vehicles", width: 1440 },
+  { locale: "ar-OM", search: "بحث في السجلات…", status: "الحالة", download: "تصدير CSV", print: "طباعة المركبات", width: 390 },
 ];
 
 for (const labels of cases) {
   test(`vehicle CSV uses the applied list filters in ${labels.locale}`, async ({ page }) => {
     await page.setViewportSize({ width: labels.width, height: 820 });
+    await page.addInitScript(() => {
+      const reader = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, "contentWindow")?.get;
+      Object.defineProperty(HTMLIFrameElement.prototype, "contentWindow", {
+        get() {
+          const frame = reader?.call(this) as Window | undefined;
+          if (frame && this instanceof HTMLIFrameElement && this.title) frame.print = () => {};
+          return frame;
+        },
+      });
+    });
     await setupFleet(page, { locale: labels.locale });
     const csv = "code,registration\r\nFILTERED-1,1234 AB\r\n";
     let listFilters: [string, string][] = [];
@@ -61,6 +71,18 @@ for (const labels of cases) {
     expect(exportFilters).toEqual(listFilters);
     expect(download.suggestedFilename()).toBe("fleet-vehicles.csv");
     expect(readFileSync(await download.path(), "utf8")).toBe(csv);
+
+    exportFilters = [];
+    await page.getByRole("button", { name: labels.print, exact: true }).click();
+    const print = page.frameLocator(`iframe[title="${labels.print}"]`);
+    await expect(print.locator("html")).toHaveAttribute("dir", labels.locale === "ar-OM" ? "rtl" : "ltr");
+    await expect(print.locator("tbody tr")).toHaveCount(1);
+    await expect(print.locator("tbody td")).toHaveText(["FILTERED-1", "1234 AB"]);
+    expect(exportFilters).toEqual(listFilters);
+    await page.getByTitle(labels.print).evaluate(element => {
+      (element as HTMLIFrameElement).contentWindow?.dispatchEvent(new Event("afterprint"));
+    });
+    await expect(page.getByTitle(labels.print)).toHaveCount(0);
 
     if (labels.locale === "ar-OM") {
       await page.setViewportSize({ width: 1440, height: 820 });

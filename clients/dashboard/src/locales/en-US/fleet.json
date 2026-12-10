@@ -179,6 +179,7 @@
   "import.preview": "Preview (first 10 rows)",
   "import.changed": "Select and validate a file before importing.",
   "export.vehicles": "Export CSV",
+  "export.printVehicles": "Print vehicles",
   "unit.km": "km",
   "unit.mi": "mi",
   "unit.litre": "L",
