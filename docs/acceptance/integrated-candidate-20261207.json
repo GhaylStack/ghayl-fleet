@@ -1,0 +1,222 @@
+{
+  "schemaVersion": 1,
+  "checkpointDate": "2026-12-07",
+  "scope": "Integrated private PR #14; logs completed 2026-12-06 UTC",
+  "headCommit": "e668efc56af004ece0bc9ba66a5f04251f05d3de",
+  "downloadedSourceCommit": "8f8233ac6fb70136f3687e5f680f63b537338a79",
+  "sourceFiles": 3109,
+  "installation": {
+    "runId": 47704447148,
+    "jobId": 146255647514,
+    "conclusion": "success",
+    "gates": {
+      "archive": {
+        "passed": true,
+        "checks": 0
+      },
+      "configuration": {
+        "passed": true,
+        "checks": 0
+      },
+      "startup": {
+        "passed": true,
+        "checks": 7
+      },
+      "api": {
+        "passed": true,
+        "checks": 76
+      },
+      "browser": {
+        "passed": true,
+        "checks": 150
+      },
+      "recovery": {
+        "passed": true,
+        "checks": 12
+      }
+    },
+    "localApplicationDatabasesRecovered": 2,
+    "artifactId": 16010444634,
+    "artifactExpiresAt": "2026-12-13T21:55:13Z"
+  },
+  "code": {
+    "runId": 47704447349,
+    "conclusion": "success",
+    "backend": {
+      "jobId": 146255703413,
+      "passed": 2540,
+      "failed": 0,
+      "skipped": 0,
+      "assemblies": [
+        {
+          "assembly": "Auditing.Tests.dll",
+          "passed": 70,
+          "failed": 0,
+          "skipped": 0,
+          "total": 70
+        },
+        {
+          "assembly": "Architecture.Tests.dll",
+          "passed": 65,
+          "failed": 0,
+          "skipped": 0,
+          "total": 65
+        },
+        {
+          "assembly": "Caching.Tests.dll",
+          "passed": 32,
+          "failed": 0,
+          "skipped": 0,
+          "total": 32
+        },
+        {
+          "assembly": "Billing.Tests.dll",
+          "passed": 140,
+          "failed": 0,
+          "skipped": 0,
+          "total": 140
+        },
+        {
+          "assembly": "Catalog.Tests.dll",
+          "passed": 70,
+          "failed": 0,
+          "skipped": 0,
+          "total": 70
+        },
+        {
+          "assembly": "Chat.Tests.dll",
+          "passed": 38,
+          "failed": 0,
+          "skipped": 0,
+          "total": 38
+        },
+        {
+          "assembly": "Files.Tests.dll",
+          "passed": 56,
+          "failed": 0,
+          "skipped": 0,
+          "total": 56
+        },
+        {
+          "assembly": "Framework.Tests.dll",
+          "passed": 493,
+          "failed": 0,
+          "skipped": 0,
+          "total": 493
+        },
+        {
+          "assembly": "Fleet.Tests.dll",
+          "passed": 75,
+          "failed": 0,
+          "skipped": 0,
+          "total": 75
+        },
+        {
+          "assembly": "Generic.Tests.dll",
+          "passed": 48,
+          "failed": 0,
+          "skipped": 0,
+          "total": 48
+        },
+        {
+          "assembly": "Identity.Tests.dll",
+          "passed": 380,
+          "failed": 0,
+          "skipped": 0,
+          "total": 380
+        },
+        {
+          "assembly": "Integration.Middleware.Tests.dll",
+          "passed": 7,
+          "failed": 0,
+          "skipped": 0,
+          "total": 7
+        },
+        {
+          "assembly": "Multitenancy.Tests.dll",
+          "passed": 105,
+          "failed": 0,
+          "skipped": 0,
+          "total": 105
+        },
+        {
+          "assembly": "Notifications.Tests.dll",
+          "passed": 13,
+          "failed": 0,
+          "skipped": 0,
+          "total": 13
+        },
+        {
+          "assembly": "Organizations.Tests.dll",
+          "passed": 7,
+          "failed": 0,
+          "skipped": 0,
+          "total": 7
+        },
+        {
+          "assembly": "Tickets.Tests.dll",
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0,
+          "total": 4
+        },
+        {
+          "assembly": "Webhooks.Tests.dll",
+          "passed": 71,
+          "failed": 0,
+          "skipped": 0,
+          "total": 71
+        },
+        {
+          "assembly": "Workflows.Tests.dll",
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0,
+          "total": 3
+        },
+        {
+          "assembly": "Integration.Tests.dll",
+          "passed": 863,
+          "failed": 0,
+          "skipped": 0,
+          "total": 863
+        }
+      ]
+    },
+    "dashboard": {
+      "jobId": 146255703454,
+      "passed": 418
+    },
+    "admin": {
+      "jobId": 146255703630,
+      "passed": 264
+    },
+    "windowsFakeDocker": {
+      "jobId": 146255703424,
+      "checks": [
+        "Only fake Docker CLI can be reached by launcher",
+        "One command creates local private configuration and runs Compose",
+        "Launcher only exposes generated loopback endpoints",
+        "Launcher output does not disclose generated credentials",
+        "First invocation builds images and checks Compose services",
+        "NoBuild reuses Docker images and preserves all existing configuration bytes",
+        "Effective public bind from process environment blocks startup despite a safe .env",
+        "Effective external API origin from process environment blocks startup",
+        "Unverifiable effective configuration fails closed without printing raw diagnostics",
+        "Rejected effective configuration leaves .env unchanged",
+        "Launcher refuses public bind host before starting any Compose service",
+        "Unavailable Docker daemon blocks startup without creating secrets",
+        "Launcher requests no volume deletion or destructive cleanup"
+      ]
+    }
+  },
+  "unverified": [
+    "Actual Windows Docker Desktop installation",
+    "Final main and target environment",
+    "External tenant databases, TLS and SMTP",
+    "Previous-release upgrade",
+    "Enforced branch protection"
+  ],
+  "productionData": false,
+  "publicRelease": false
+}
