@@ -40,6 +40,7 @@ const config: ExpoConfig = {
       },
     ],
     ["expo-sqlite", { useSQLCipher: true }],
+    "./plugins/with-android-openssl.cjs",
     "expo-font",
     [
       "expo-splash-screen",
