@@ -1,3 +1,4 @@
+using GhaylFleet.Framework.Core.Exceptions;
 using GhaylFleet.Modules.Auditing.Contracts;
 using GhaylFleet.Modules.Auditing.Persistence;
 using GhaylFleet.Modules.Fleet.Domain;
@@ -81,6 +82,10 @@ public sealed class FleetOfflineInspectionTests(FleetDatabaseFixture database)
         await using var revoked = database.Open(tenant, [Guid.NewGuid()], actor: actor);
         (await Should.ThrowAsync<CustomException>(async () => await revoked.Service.SubmitOfflineInspectionAsync(command, protection, ct))).StatusCode.ShouldBe(HttpStatusCode.NotFound);
         (await revoked.Db.InspectionSyncReceipts.CountAsync(ct)).ShouldBe(0);
+        await using var staleCache = database.Open(tenant, [unit], actor: actor, freshPermissions: []);
+        await Should.ThrowAsync<ForbiddenException>(async () =>
+            await staleCache.Service.SubmitOfflineInspectionAsync(command, protection, ct));
+        (await staleCache.Db.InspectionSyncReceipts.CountAsync(ct)).ShouldBe(0);
     }
 
     private sealed class CapturingPublisher : IAuditPublisher
