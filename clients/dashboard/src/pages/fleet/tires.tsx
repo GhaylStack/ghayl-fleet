@@ -123,6 +123,12 @@ function TireHistoryDialog({ tire, viewer, copy, close }: { tire: FleetTire; vie
           <DialogDescription><bdi>{tire.serialNumber}</bdi></DialogDescription>
         </DialogHeader>
         <div className="space-y-3 px-6 pb-6">
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 text-sm">
+            <dt>{copy.source}</dt>
+            <dd className="break-all">
+              {tire.stockIssueId ? copy.stock : copy.external} · <bdi>{tire.stockIssueId ?? tire.externalReference}</bdi>
+            </dd>
+          </dl>
           {history.isPending && <FleetLoading />}
           {history.isError && <FleetError error={history.error} retry={() => void history.refetch()} />}
           {history.data && <>
@@ -140,6 +146,7 @@ function TireHistoryDialog({ tire, viewer, copy, close }: { tire: FleetTire; vie
                           <bdi>{event.vehicleId}</bdi>
                         </Link>
                       </dd>
+                      {event.workOrderId && <><dt>{copy.workOrder}</dt><dd className="break-all"><bdi>{event.workOrderId}</bdi></dd></>}
                       {event.recordedBy && <><dt>{copy.recordedBy}</dt><dd className="break-all"><bdi>{event.recordedBy}</bdi></dd></>}
                     </dl>
                   </li>
