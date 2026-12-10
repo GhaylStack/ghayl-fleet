@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -28,6 +29,21 @@ internal sealed record ApprovedDiagnosticSource(
 
 internal static class FleetDiagnosticStorage
 {
+    [SuppressMessage("Major Code Smell", "S1166:Exception handlers should preserve the original exceptions",
+        Justification = "An external policy failure can include private mapping and approval identifiers.")]
+    internal static ApprovedDiagnosticSource? Resolve(IFleetDiagnosticStoragePolicy? policy, FleetDeviceAuthorization mapping)
+    {
+        try
+        {
+            var candidate = policy?.Resolve(mapping);
+            return Approved(mapping, candidate) ? candidate : null;
+        }
+        catch (Exception)
+        {
+            throw new InvalidOperationException("Diagnostic policy lookup failed.");
+        }
+    }
+
     internal static bool Approved(FleetDeviceAuthorization mapping, ApprovedDiagnosticSource? policy) =>
         policy is not null && policy.Mapping == mapping && mapping.Capability == FleetDeviceCapability.Diagnostics &&
         mapping.MappingId != Guid.Empty && mapping.ApprovalId != Guid.Empty && mapping.RetentionPolicyId != Guid.Empty &&

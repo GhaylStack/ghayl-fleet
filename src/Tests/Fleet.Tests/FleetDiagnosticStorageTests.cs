@@ -92,6 +92,19 @@ public sealed class FleetDiagnosticStorageTests
     }
 
     [Fact]
+    public void Aggregate_limit_applies_even_when_each_section_fits_its_individual_cap()
+    {
+        var policy = Policy();
+        var samples = Enumerable.Range(32, 32).Select(i => new FleetPidSample(
+            i.ToString("X2", System.Globalization.CultureInfo.InvariantCulture), decimal.MaxValue, new string('<', 16))).ToArray();
+        var frames = Enumerable.Range(0, 16).Select(i =>
+            new FleetFreezeCapture(i, "P0123", Now.AddMinutes(-4), samples)).ToArray();
+        var sample = Sample(policy) with { Readings = samples, FreezeFrames = frames };
+        System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(sample).Length.ShouldBeGreaterThan(65536);
+        Should.Throw<CustomException>(() => Prepare(policy, sample));
+    }
+
+    [Fact]
     public void Tenant_keys_and_update_guards_protect_private_evidence()
     {
         using var db = new FleetDbContextFactory().CreateDbContext([]);

@@ -10,6 +10,7 @@ public sealed record FleetDiagnosticGrant(string TenantId, Guid InstallationId, 
     long MappingRevision, FleetPidSupport Live, bool TroubleCodes, FleetPidSupport? FreezeFrame)
 {
     public Guid? MappingId { get; init; }
+    public override string ToString() => nameof(FleetDiagnosticGrant);
 }
 
 public interface IFleetDiagnosticAccess

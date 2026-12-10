@@ -70,8 +70,7 @@ public sealed partial class FleetService
             toUtc < fromUtc || toUtc - fromUtc > TimeSpan.FromDays(1)) return null;
         var mapping = await ResolveDeviceMappingAsync(installation, vehicleId, FleetDeviceCapability.Diagnostics,
             fromUtc, toUtc, ct).ConfigureAwait(false);
-        var candidate = policy?.Resolve(mapping);
-        return FleetDiagnosticStorage.Approved(mapping, candidate) ? candidate : null;
+        return FleetDiagnosticStorage.Resolve(policy, mapping);
     }
 
     [SuppressMessage("Major Code Smell", "S1166:Exception handlers should preserve the original exceptions",
