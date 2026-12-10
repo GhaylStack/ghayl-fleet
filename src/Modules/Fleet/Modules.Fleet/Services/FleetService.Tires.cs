@@ -115,7 +115,8 @@ public sealed partial class FleetService
             {
                 var tire = tires[change.TireId];
                 string? previous = tire.ActivePosition;
-                string action = previous is null ? "install" : change.Position is null ? "remove" : "rotate";
+                string action = change.Position is null ? "remove" : "rotate";
+                if (previous is null) action = "install";
                 tire.ActiveVehicleId = change.Position is null ? null : id;
                 tire.ActivePosition = change.Position;
                 writer.Changed(tire);
@@ -164,7 +165,7 @@ public sealed partial class FleetService
         FleetRules.State(order.Status, "open", "in-progress");
     }
 
-    private static void ValidateTireFitment(FleetVehicle vehicle, IReadOnlyDictionary<Guid, FleetTire> tires, FleetTirePositionChange[] changes)
+    private static void ValidateTireFitment(FleetVehicle vehicle, Dictionary<Guid, FleetTire> tires, FleetTirePositionChange[] changes)
     {
         foreach (var change in changes)
         {
