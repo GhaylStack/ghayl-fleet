@@ -31,7 +31,7 @@ public static class SensitiveHttpRequest
             !versioned.StartsWith("/v", StringComparison.OrdinalIgnoreCase))
             return false;
 
-        int nextSegment = versioned.IndexOf('/', 2);
+        int nextSegment = versioned.IndexOf('/', 2, StringComparison.Ordinal);
         if (nextSegment <= 2 ||
             !new PathString(versioned[nextSegment..]).StartsWithSegments("/fleet", StringComparison.OrdinalIgnoreCase, out var fleet))
             return false;
