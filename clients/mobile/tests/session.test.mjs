@@ -217,3 +217,33 @@ test("hostile API paths cannot carry authorization off origin", async () => {
   await assert.rejects(f.session.request("https://other.test/x"));
   assert.equal(f.requests.length, 1);
 });
+
+test("cancelling one submission aborts its transport without clearing the session or replaying it", async () => {
+  let posts = 0;
+  const started = deferred();
+  const session = new Session(
+    origin,
+    { read: async () => null, write: async () => {} },
+    async () => {},
+    async (url, init) => {
+      if (url.endsWith("/issue")) return response(tokens);
+      posts++;
+      return new Promise((_, reject) => {
+        init.signal.addEventListener("abort", () => reject(Error("cancelled")));
+        started.resolve();
+      });
+    },
+  );
+  await session.login("a", "a@example.test", "dummy");
+  const stop = new AbortController();
+  const pending = session.request(
+    "/api/v1/fleet/inspections/offline-submissions",
+    { method: "POST", signal: stop.signal },
+  );
+  await started.promise;
+  stop.abort();
+  await assert.rejects(pending, /cancelled/);
+  assert.equal(posts, 1);
+  assert.equal(session.active, true);
+  assert.equal(session.signal.aborted, false);
+});

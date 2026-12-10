@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { api, call } from "../native";
 import { Button, Card, Field, Row, Txt, useAction, useUI } from "../ui";
 import { type Language } from "../labels";
+import { useConfirmSessionChange } from "./fleet";
 import { Status } from "./shared";
 
 export function Languages() {
@@ -32,8 +33,10 @@ export function Account() {
   const [pw, setPw] = useState(""),
     [next, setNext] = useState(""),
     [confirm, setConfirm] = useState("");
+  const confirmChange = useConfirmSessionChange();
   const signout = () =>
     a.run(async () => {
+      if (!(await confirmChange(u.t("logout")))) return;
       try {
         await api.logout();
       } finally {
@@ -87,6 +90,7 @@ export function Account() {
           disabled={a.busy || !pw || !next || confirm !== next}
           onPress={() =>
             void a.run(async () => {
+              if (!(await confirmChange(u.t("change")))) return;
               await call("identity/change-password", "POST", {
                 password: pw,
                 newPassword: next,
@@ -122,6 +126,7 @@ export function Account() {
           }
         />
       )}
+      <Txt muted>{u.t("eraseWarning")}</Txt>
       <Row>
         <Button title={u.t("switchTenant")} onPress={() => void signout()} />
         <Button title={u.t("logout")} onPress={() => void signout()} />

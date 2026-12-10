@@ -15,6 +15,7 @@ import {
   useData,
   Feedback,
 } from "../src/ui";
+import { Fleet, useConfirmSessionChange } from "../src/features/fleet";
 import { Languages } from "../src/features/account";
 import { Inbox } from "../src/features/inbox";
 export default function Index() {
@@ -30,6 +31,8 @@ export default function Index() {
 function Login() {
   const u = useUI(),
     a = useAction();
+  const confirmChange = useConfirmSessionChange();
+  const [local, setLocal] = useState(false);
   const [tenant, setTenant] = useState(""),
     [email, setEmail] = useState(""),
     [password, setPassword] = useState(""),
@@ -38,6 +41,7 @@ function Login() {
   const go = () =>
     a.run(async () => {
       try {
+        if (!(await confirmChange(u.t("signIn")))) return;
         await api.login(tenant, email, password, otp);
       } catch (e) {
         if (
@@ -60,8 +64,25 @@ function Login() {
           );
       }
     });
+  if (local && u.failure)
+    return (
+      <Page title={u.t("fleet")}>
+        <Button title={u.t("signIn")} onPress={() => setLocal(false)} />
+        <Fleet offline />
+      </Page>
+    );
   return (
     <Page title={u.t("signIn")}>
+      {u.failure && (
+        <Card>
+          <Button
+            title={u.t("fleet")}
+            disabled={a.busy}
+            onPress={() => setLocal(true)}
+          />
+          <Txt>{u.t("eraseWarning")}</Txt>
+        </Card>
+      )}
       <Card>
         <Field title={u.t("tenant")} value={tenant} onChangeText={setTenant} />
         <Field
@@ -137,6 +158,9 @@ function Home() {
         </Row>
       </Card>
       <Row>
+        {u.can("Fleet.View") && u.can("Fleet.Maintain") && (
+          <Button title={u.t("fleet")} onPress={() => nav("fleet")} />
+        )}
         {(["tickets", "inbox", "files", "chat", "account"] as const)
           .filter((k) =>
             k === "tickets"

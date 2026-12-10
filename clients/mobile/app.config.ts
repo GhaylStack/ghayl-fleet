@@ -32,7 +32,14 @@ const config: ExpoConfig = {
   },
   plugins: [
     "expo-router",
-    "expo-secure-store",
+    [
+      "expo-secure-store",
+      {
+        faceIDPermission:
+          "Unlock encrypted vehicle inspections / فتح فحوص المركبات المشفرة",
+      },
+    ],
+    ["expo-sqlite", { useSQLCipher: true }],
     "expo-font",
     [
       "expo-splash-screen",

@@ -9,8 +9,13 @@ import * as Photos from "expo-image-picker";
 import { randomUUID } from "expo-crypto";
 import { apiOrigin, Session, type Stored } from "./session";
 
+import {
+  sessionKey as key,
+  purgeInspections,
+  type LocalSession,
+} from "./inspectionStore";
 const cache = FS.cacheDirectory + "mobile-private/";
-const key = "mobile.session.v1";
+
 const options = {
   keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
 };
@@ -24,9 +29,16 @@ export const api = new Session(
       return s ? (JSON.parse(s) as Stored) : null;
     },
     async write(value) {
-      if (value)
-        await SecureStore.setItemAsync(key, JSON.stringify(value), options);
-      else await SecureStore.deleteItemAsync(key);
+      if (value) {
+        const raw = await SecureStore.getItemAsync(key);
+        const previous: LocalSession | null = raw ? JSON.parse(raw) : null;
+        const session = previous?.session ?? randomUUID();
+        await SecureStore.setItemAsync(
+          key,
+          JSON.stringify({ ...value, session }),
+          options,
+        );
+      } else await SecureStore.deleteItemAsync(key);
     },
   },
   async () => {
@@ -36,6 +48,7 @@ export const api = new Session(
       FS.cacheDirectory + "ImagePicker/",
     ];
     await Promise.all([
+      purgeInspections(),
       ...directories.map((directory) =>
         FS.deleteAsync(directory, { idempotent: true }),
       ),

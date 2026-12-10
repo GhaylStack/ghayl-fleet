@@ -31,6 +31,7 @@ import { ApiError } from "./session";
 import { label, type Label, type Language } from "./labels";
 type Mode = "system" | "dark" | "light";
 type Profile = {
+  id?: string;
   firstName?: string;
   lastName?: string;
   email?: string;
@@ -299,7 +300,9 @@ export function Txt({
   const u = useUI();
   return (
     <Text
-      accessibilityRole={variant === "heading" || variant === "title" ? "header" : undefined}
+      accessibilityRole={
+        variant === "heading" || variant === "title" ? "header" : undefined
+      }
       style={{
         ...textStyles[variant],
         color: muted ? u.muted : u.ink,
@@ -389,7 +392,9 @@ export function Field({ title, ...props }: TextInputProps & { title: string }) {
   const u = useUI();
   return (
     <View style={{ gap: 3 }}>
-      <Txt muted variant="label">{title}</Txt>
+      <Txt muted variant="label">
+        {title}
+      </Txt>
       <TextInput
         {...props}
         accessibilityLabel={title}

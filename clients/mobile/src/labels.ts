@@ -1,4 +1,10 @@
 const rows = {
+  fleet: ["Fleet inspections", "فحوص الأسطول", "Inspeções da frota"],
+  eraseWarning: [
+    "Signing in again, changing workspace or password, signing out, or session expiry removes local inspections, including unsent work. Sync first.",
+    "تؤدي إعادة تسجيل الدخول أو تغيير مساحة العمل أو كلمة المرور أو تسجيل الخروج أو انتهاء الجلسة إلى حذف الفحوص المحلية، بما فيها غير المرسلة. زامنها أولاً.",
+    "Entrar novamente, trocar de espaço ou senha, sair ou expirar a sessão apaga inspeções locais. Sincronize antes.",
+  ],
   directmessage: ["Direct conversation", "محادثة فردية", "Conversa direta"],
   groupmessage: ["Group conversation", "محادثة جماعية", "Conversa em grupo"],
   channel: ["Channel", "قناة", "Canal"],

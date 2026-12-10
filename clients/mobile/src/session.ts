@@ -114,6 +114,8 @@ export class Session {
     const request = new AbortController();
     const abort = () => request.abort();
     signal.addEventListener("abort", abort);
+    options.signal?.addEventListener("abort", abort);
+    if (options.signal?.aborted) abort();
     const deadline = setTimeout(abort, 20000);
     let response: Response, text: string;
     try {
@@ -127,8 +129,10 @@ export class Session {
     } finally {
       clearTimeout(deadline);
       signal.removeEventListener("abort", abort);
+      options.signal?.removeEventListener("abort", abort);
     }
     if (signal.aborted) throw new ApiError(401);
+    options.signal?.throwIfAborted();
     let data;
     try {
       data = text ? JSON.parse(text) : undefined;
