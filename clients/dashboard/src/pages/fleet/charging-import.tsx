@@ -34,12 +34,17 @@ export function ChargingImport({ onSaved, onClose }: { onSaved: () => void; onCl
   const preview = useMutation({
     mutationFn: async () => {
       if (!file || file.size > chargingCsvMaxBytes) throw new Error("Invalid charging CSV file");
-      const parsed = chargingCsvRows(await file.text(), vehicleId, settings.currency);
+      const text = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
+      const parsed = chargingCsvRows(text, vehicleId, settings.currency);
       requireSession();
       const counts = await fleetWrite<Counts>("charging-events/import/validate", { rows: parsed });
       return { counts, parsed };
     },
-    onSuccess: ({ counts, parsed }) => { setRows(parsed); setResult({ counts, confirmed: false }); },
+    onSuccess: ({ counts, parsed }): void => {
+      setRows(parsed);
+      setResult({ counts, confirmed: false });
+      preview.reset();
+    },
     onError: error => setInputError(!(error instanceof ApiRequestError)),
     networkMode: "always", retry: false, gcTime: 0,
   });
@@ -48,11 +53,12 @@ export function ChargingImport({ onSaved, onClose }: { onSaved: () => void; onCl
       requireSession();
       return fleetWrite<Counts>("charging-events/import", { rows: parsed });
     },
-    onSuccess: counts => {
+    onSuccess: (counts): void => {
       setRows(null);
       setFile(null);
       if (input.current) input.current.value = "";
       setResult({ counts, confirmed: true });
+      confirm.reset();
       onSaved();
     },
     networkMode: "always", retry: false, gcTime: 0,

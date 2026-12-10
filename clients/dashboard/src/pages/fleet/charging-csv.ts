@@ -20,7 +20,8 @@ export function chargingCsvRows(text: string, vehicleId: string, currency: strin
     if (row.length !== columns.length) throw new Error("Invalid charging CSV row length");
     const transactionId = sourceId.trim().toLowerCase();
     if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(transactionId) ||
-        transactionId === "00000000-0000-0000-0000-000000000000" || seen.has(transactionId) || location.trim().length > 200)
+        transactionId === "00000000-0000-0000-0000-000000000000" || seen.has(transactionId) ||
+        location.trim().length > 200 || location.includes("\0"))
       throw new Error("Invalid charging CSV transaction or location");
     seen.add(transactionId);
     const request = chargingRequest({ vehicleId, start, end, energy, cost, location, reason: "" }, currency, transactionId);

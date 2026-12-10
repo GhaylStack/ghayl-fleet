@@ -71,6 +71,14 @@ public sealed class OrganizationAccess(
             .AnyAsync(u => u.Id == unitId && u.IsActive, cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Guid>> ListActiveUnitGrantIdsAsync(string permission, CancellationToken cancellationToken = default)
+    {
+        string tenant = RequireTenant();
+        if (!CanScope(permission)) return [];
+        return await GrantedUnits(tenant, Actor, permission).Where(unit => unit.IsActive)
+            .Select(unit => unit.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
     private IQueryable<OrganizationUnit> GrantedUnits(string tenant, Guid subject, string permission)
     {
         // Keep the live grant, descendant walk and consuming list/detail filter in one SQL statement.

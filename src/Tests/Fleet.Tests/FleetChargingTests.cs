@@ -87,6 +87,8 @@ public sealed class FleetChargingTests(FleetDatabaseFixture database)
         (await owner.Service.ImportChargingEventsAsync(batch, true, Ct)).ShouldBe(new FleetChargingImportResult(2, 2, 0));
         await Should.ThrowAsync<CustomException>(() => owner.Service.ImportChargingEventsAsync(
             new([first, second with { TotalCost = null }]), false, Ct));
+        await Should.ThrowAsync<CustomException>(() => owner.Service.ImportChargingEventsAsync(
+            new([first, second with { Location = "Depot\0north" }]), true, Ct));
         await Should.ThrowAsync<CustomException>(() => owner.Service.ImportChargingEventsAsync(new([first, first]), false, Ct));
         (await observer.Db.ChargingEvents.CountAsync(Ct)).ShouldBe(0);
         (await observer.Db.ChargingRevisions.CountAsync(Ct)).ShouldBe(0);
@@ -100,6 +102,26 @@ public sealed class FleetChargingTests(FleetDatabaseFixture database)
         (await observer.Db.ChargingEvents.CountAsync(Ct)).ShouldBe(2);
         (await observer.Db.ChargingRevisions.CountAsync(Ct)).ShouldBe(3);
         (await observer.Db.FuelEntries.CountAsync(Ct)).ShouldBe(0);
+    }
+
+    [Fact(Skip = "Requires FLEET_TEST_CONNECTION", SkipUnless = nameof(FleetDatabaseFixture.Available), SkipType = typeof(FleetDatabaseFixture))]
+    public async Task Shared_csv_evidence_requires_active_workspace_scope_while_manual_sessions_remain_shared()
+    {
+        string tenant = Tenant();
+        var vehicle = await VehicleAsync(tenant);
+        var manual = await database.RunAsync(tenant, service => service.CreateChargingEventAsync(Entry(vehicle.Id), Ct));
+        await database.RunAsync(tenant, service => service.ImportChargingEventsAsync(new([Entry(vehicle.Id)]), false, Ct));
+        await using var owner = database.Open(tenant);
+        var imported = (await owner.Service.ListChargingEventsAsync(new(), Ct)).Items.Single(entry => entry.Source == "csv");
+        await using var revokedScope = database.Open(tenant, freshPermissions: [FleetPermissions.View, FleetPermissions.Manage]);
+        var visible = await revokedScope.Service.ListChargingEventsAsync(new(), Ct);
+        visible.Items.Select(entry => entry.Id).ShouldBe(new[] { manual.Id });
+        (await Should.ThrowAsync<CustomException>(() => revokedScope.Service.GetChargingEventAsync(imported.Id, Ct)))
+            .StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await Should.ThrowAsync<CustomException>(() => revokedScope.Service.ListChargingRevisionsAsync(imported.Id, new(), Ct)))
+            .StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await Should.ThrowAsync<CustomException>(() => revokedScope.Service.CorrectChargingEventAsync(imported.Id, Correction(imported), Ct)))
+            .StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
     [Fact(Skip = "Requires FLEET_TEST_CONNECTION", SkipUnless = nameof(FleetDatabaseFixture.Available), SkipType = typeof(FleetDatabaseFixture))]

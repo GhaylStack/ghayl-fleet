@@ -10,8 +10,13 @@ public sealed partial class FleetService
     // temporary assignment must never confer access to historical evidence.
     private async Task<IQueryable<FleetChargingEvent>> ChargingRowsAsync(string permission, CancellationToken ct)
     {
-        var owned = await access.ScopeAsync(db.Vehicles, permission, ct).ConfigureAwait(false);
-        return db.ChargingEvents.Where(x => owned.Any(v => v.Id == x.VehicleId));
+        var (global, units) = await access.CurrentOwnerScopesAsync(permission, ct).ConfigureAwait(false);
+        if (global) return db.ChargingEvents;
+
+        // Current unit grants cover both sources. Workspace-wide authority
+        // remains required for imported evidence of shared vehicles.
+        return db.ChargingEvents.Where(entry => db.Vehicles.Any(vehicle => vehicle.Id == entry.VehicleId &&
+            (vehicle.UnitId != null ? units.Contains(vehicle.UnitId.Value) : entry.Source != ChargingImportSource)));
     }
 
     public async Task<FleetPage<FleetChargingEventDto>> ListChargingEventsAsync(FleetListQuery query, CancellationToken ct)
@@ -151,6 +156,8 @@ public sealed partial class FleetService
             throw FleetRules.Invalid("Use a three-letter currency code.");
         if (normalized != workspaceCurrency)
             throw FleetRules.Invalid("Charging currency must match the workspace currency.");
+        if (location?.Contains('\0', StringComparison.Ordinal) is true)
+            throw FleetRules.Invalid("Charging location contains an unsupported character.");
         return new(startUtc, endUtc, (int)start.Offset.TotalMinutes, (int)end.Offset.TotalMinutes,
             energy, total, normalized, FleetRules.Optional(location, 200));
     }

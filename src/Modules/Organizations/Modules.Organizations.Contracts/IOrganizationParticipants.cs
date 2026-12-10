@@ -11,6 +11,8 @@ public interface IOrganizationParticipants
     /// The caller must separately check the underlying permission and any unrestricted access.
     /// </summary>
     Task<bool> HasActiveUnitGrantAsync(Guid unitId, string permission, CancellationToken cancellationToken = default);
+    /// <summary>Lists active units in the caller's live grants, independently of workspace-wide access.</summary>
+    Task<IReadOnlyList<Guid>> ListActiveUnitGrantIdsAsync(string permission, CancellationToken cancellationToken = default);
     Task<bool> IsActiveMemberAsync(Guid subject, Guid unitId, CancellationToken cancellationToken = default);
     Task<bool> IsActiveUnitAsync(Guid unitId, CancellationToken cancellationToken = default);
 }

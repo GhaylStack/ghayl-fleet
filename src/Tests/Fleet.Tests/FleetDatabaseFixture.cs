@@ -63,7 +63,7 @@ public sealed class FleetDatabaseFixture : IAsyncLifetime
         permissionService.HasPermissionAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(call => call.ArgAt<string>(1) == OrganizationsPermissions.AccessAll
                 ? units is null : permissions is null || permissions.Contains(call.ArgAt<string>(1), StringComparer.Ordinal));
-        var activePermissions = new List<string>(permissions ?? [FleetPermissions.Manage, FleetPermissions.Maintain]);
+        var activePermissions = new List<string>(permissions ?? [FleetPermissions.View, FleetPermissions.Manage, FleetPermissions.Maintain]);
         activePermissions.RemoveAll(x => x == OrganizationsPermissions.AccessAll);
         if (units is null) activePermissions.Add(OrganizationsPermissions.AccessAll);
         IReadOnlyCollection<string> current = freshPermissions is null ? activePermissions : freshPermissions;
@@ -72,6 +72,8 @@ public sealed class FleetDatabaseFixture : IAsyncLifetime
         var organizations = Substitute.For<IOrganizationParticipants>();
         organizations.HasActiveUnitGrantAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(call => units is not null && units.Contains(call.ArgAt<Guid>(0)));
+        organizations.ListActiveUnitGrantIdsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns((IReadOnlyList<Guid>)(units ?? []));
         organizations.ListActiveUnitsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns((IReadOnlyList<ScopedOrganizationUnit>)(units ?? []).Select(x => new ScopedOrganizationUnit(x, "Unit", "وحدة")).ToArray());
         organizations.IsActiveUnitAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
