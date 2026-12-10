@@ -1,3 +1,6 @@
+using GhaylFleet.Modules.Auditing.Contracts;
+using GhaylFleet.Modules.Auditing.Persistence;
+using GhaylFleet.Modules.Fleet.Domain;
 using System.Net;
 using GhaylFleet.Framework.Core.Exceptions;
 using GhaylFleet.Modules.Fleet.Contracts;
@@ -20,17 +23,30 @@ public sealed class FleetOfflineInspectionTests(FleetDatabaseFixture database)
         var protection = new EphemeralDataProtectionProvider();
         SubmitFleetInspectionRequest command;
         FleetInspectionDto recorded;
+        var audit = new CapturingPublisher();
+        var interceptor = new AuditingSaveChangesInterceptor(audit, database.Clock);
 
-        await using (var creator = database.Open(tenant, actor: actor))
+        await using (var creator = database.Open(tenant, interceptor: interceptor, actor: actor))
         {
             var vehicle = await creator.Service.CreateVehicleAsync(new("OFF-1", "REG-OFF-1", "Toyota", "Hilux", 2025, UnitId: Guid.NewGuid()), ct);
+            audit.Events.Clear();
             var grant = await creator.Service.GrantOfflineInspectionAsync(vehicle.Id, protection, ct);
             command = new(Guid.NewGuid(), grant.ExpectedVehicleRevision, grant.CaptureGrant,
-                new(vehicle.Id, 10m, [new("Brake", "fail", "Synthetic failure")], BlocksOperation: false, CreateWorkOrder: false));
+                new(vehicle.Id, 10m, [new("Brake", "fail", "Synthetic failure")], BlocksOperation: false, CreateWorkOrder: false, Notes: "Synthetic inspection note"));
             recorded = await creator.Service.SubmitOfflineInspectionAsync(command, protection, ct);
             recorded.BlocksOperation.ShouldBeTrue();
             recorded.WorkOrderId.ShouldNotBeNull();
         }
+
+        var diffs = audit.Events.Select(x => x.Payload).OfType<EntityChangeEventPayload>().ToArray();
+        var inspectionDiff = diffs.Single(x => x.EntityName == nameof(FleetInspection));
+        inspectionDiff.Changes.ShouldContain(change => change.Name == nameof(FleetInspection.Result));
+        inspectionDiff.Changes.ShouldNotContain(change =>
+            change.Name == nameof(FleetInspection.Notes) || change.Name == nameof(FleetInspection.ItemsJson));
+        var workOrderDiff = diffs.Single(x => x.EntityName == nameof(FleetWorkOrder));
+        workOrderDiff.Changes.ShouldNotContain(change => change.Name == nameof(FleetWorkOrder.Notes));
+        diffs.ShouldNotContain(diff => diff.EntityName == nameof(FleetInspectionSyncReceipt));
+        diffs.ShouldContain(diff => diff.EntityName == nameof(FleetActivity));
 
         await using var retry = database.Open(tenant, actor: actor);
         (await retry.Service.SubmitOfflineInspectionAsync(command, protection, ct)).Id.ShouldBe(recorded.Id);
@@ -65,5 +81,17 @@ public sealed class FleetOfflineInspectionTests(FleetDatabaseFixture database)
         await using var revoked = database.Open(tenant, [Guid.NewGuid()], actor: actor);
         (await Should.ThrowAsync<CustomException>(async () => await revoked.Service.SubmitOfflineInspectionAsync(command, protection, ct))).StatusCode.ShouldBe(HttpStatusCode.NotFound);
         (await revoked.Db.InspectionSyncReceipts.CountAsync(ct)).ShouldBe(0);
+    }
+
+    private sealed class CapturingPublisher : IAuditPublisher
+    {
+        internal List<IAuditEvent> Events { get; } = [];
+        public IAuditScope CurrentScope => throw new NotSupportedException();
+
+        public ValueTask PublishAsync(IAuditEvent auditEvent, CancellationToken ct = default)
+        {
+            Events.Add(auditEvent);
+            return ValueTask.CompletedTask;
+        }
     }
 }
