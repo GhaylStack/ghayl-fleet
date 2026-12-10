@@ -25,6 +25,12 @@ internal static partial class FleetEndpoints
         group.MapPost("/import", async (HttpRequest request, FleetService service, CancellationToken ct) =>
             Results.Ok(new { Imported = await service.ImportFuelCardRequestAsync(request, false, ct).ConfigureAwait(false) }))
             .WithName("ImportFleetFuelCards");
+        group.MapPost("/pending", async (HttpRequest request, FleetService service, CancellationToken ct) =>
+        {
+            var page = await FleetFuelCardRequest.ReadPendingAsync(request, ct).ConfigureAwait(false);
+            return Results.Ok(await service.GetPendingFuelCardsAsync(page.VehicleId, page.Limit, page.After, ct)
+                .ConfigureAwait(false));
+        }).WithName("ListPendingFleetFuelCards");
         group.MapPost("/review", async (HttpRequest request, FleetService service, CancellationToken ct) =>
         {
             var id = await FleetFuelCardRequest.ReadPreviewAsync(request, ct).ConfigureAwait(false);

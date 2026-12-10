@@ -73,7 +73,7 @@ public sealed class FleetFuelCardEndpointTests
         FleetEndpoints.MapFuelCardCandidate(app.MapGroup(Prefix));
         var routes = Routes(app);
         routes.Select(x => x.RoutePattern.RawText).Order(StringComparer.Ordinal).ToArray().ShouldBe(
-            new[] { "decisions", "import", "review", "validate" }.Select(x => Prefix + "/fuel-cards/" + x).ToArray());
+            new[] { "decisions", "import", "pending", "review", "validate" }.Select(x => Prefix + "/fuel-cards/" + x).ToArray());
         foreach (var route in routes)
         {
             route.Metadata.GetMetadata<IHttpMethodMetadata>().ShouldNotBeNull().HttpMethods.Single().ShouldBe("POST");
@@ -108,6 +108,30 @@ public sealed class FleetFuelCardEndpointTests
         request.Body = body;
         request.ContentType = "application/json";
         return request;
+    }
+
+    [Fact]
+    public async Task Pending_page_accepts_next_cursor_and_rejects_unbounded_or_foreign_inputs()
+    {
+        var vehicle = Guid.NewGuid();
+        var cursor = new FuelCardPendingCursor(vehicle, 2, DateTimeOffset.UnixEpoch, Guid.Parse(Evidence));
+        string json = JsonSerializer.Serialize(new { VehicleId = vehicle, Limit = 20, After = cursor }, JsonSerializerOptions.Web);
+        await using var valid = new MemoryStream(Encoding.UTF8.GetBytes(json));
+        var pending = await FleetFuelCardRequest.ReadPendingAsync(Request(valid), Ct);
+        pending.VehicleId.ShouldBe(vehicle);
+        pending.Limit.ShouldBe(20);
+        pending.After.ShouldBe(cursor);
+
+        foreach (string invalid in new[]
+        {
+            json.Replace("\"limit\":20", "\"limit\":51", StringComparison.Ordinal),
+            json.Replace("\"after\":", "\"extra\":", StringComparison.Ordinal),
+            JsonSerializer.Serialize(new { VehicleId = Guid.NewGuid(), Limit = 1, After = cursor }, JsonSerializerOptions.Web)
+        })
+        {
+            await using var body = new MemoryStream(Encoding.UTF8.GetBytes(invalid));
+            await Should.ThrowAsync<CustomException>(() => FleetFuelCardRequest.ReadPendingAsync(Request(body), Ct));
+        }
     }
 
     [Fact]

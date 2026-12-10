@@ -4,12 +4,13 @@ The candidate is intentionally absent from ordinary Fleet composition. Keep it u
 
 ## Candidate contract
 
-All four operations use POST under the reserved versioned Fleet prefix `/fuel-cards`. Send UTF-8 application/json, no content encoding and no query string. Never upload a file, payment credential, card number or free-text note. The client must show a localized preview and require explicit confirmation for each write. Never promote validation to import or a suggested candidate to a decision automatically.
+All operations use POST under the reserved versioned Fleet prefix `/fuel-cards`. Send UTF-8 application/json, no content encoding and no query string. Never upload a file, payment credential, card number or free-text note. The client must show a localized preview and require explicit confirmation for each write. Never promote validation to import or a suggested candidate to a decision automatically.
 
 | Suffix | Input | Success |
 | --- | --- | --- |
 | /validate | Canonical evidence array, at most 500 rows and 1 MiB | Validated count only |
 | /import | Same array, independently validated at write time | Imported count only |
+| /pending | `vehicleId`, `limit` (1–50), and `after` (explicit null or the returned cursor), at most 4 KiB | Pending evidence for the selected current owner, excluding provider and transaction references |
 | /review | Object containing the surrogate evidenceId | Evidence and vehicle revisions, current decision if any, candidate status and at most two scoped entry references |
 | /decisions | Explicit camel-case review command, at most 4 KiB | Decision ID, sequence, state and any linked fuel entry ID and revision |
 
@@ -17,7 +18,7 @@ Both review requests have a 4 KiB limit. The command requires evidenceId, eviden
 
 Every route requires authentication and Fleet Manage. Even if an ordinary policy cache admits the caller, the candidate filter verifies active Manage before parsing any body. The internal import adapter independently verifies active Manage before reading the body. Import checks current grants again under the tenant lock and checks each distinct owner. Review verifies active Manage, current owner and eligibility before returning evidence or replaying a receipt. Shared null-unit vehicles require active workspace-wide organization authority. Other owners require a live unit grant or current workspace authority over an active unit. Temporary beneficiary access confers no review rights. Review requires evidence and current vehicle to have the same unit. Retired and electric vehicles are ineligible.
 
-Before activation verify revocation in the installed system, including a fresh permission check before parsing review and decision bodies. Settle transfers away and back and cross-unit duplicate-reference disclosure. No broader evidence search is supplied. A future discovery operation needs its own bounded, freshly scoped projection.
+Before activation verify revocation in the installed system, including a fresh permission check before parsing discovery, review and decision bodies. Settle transfers away and back and cross-unit duplicate-reference disclosure. The cursor is a position in the selected vehicle's live queue. Each page rechecks the current owner and vehicle revision.
 
 ## Required verification before enabling
 

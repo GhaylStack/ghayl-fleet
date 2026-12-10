@@ -26,6 +26,10 @@ internal static class FleetFuelCardRequest
     };
 
     private readonly record struct Preview(Guid EvidenceId);
+    internal sealed record Pending(Guid VehicleId, int Limit, FuelCardPendingCursor? After)
+    {
+        public override string ToString() => nameof(Pending);
+    }
 
     internal static Task<IReadOnlyList<FuelCardImportRow?>> ReadAsync(HttpRequest request, CancellationToken ct) =>
         ReadBoundedAsync(request, FleetFuelCardJson.MaximumBytes, FleetFuelCardJson.Read, ct);
@@ -35,6 +39,17 @@ internal static class FleetFuelCardRequest
         {
             var preview = Parse<Preview>(body);
             return preview.EvidenceId != Guid.Empty ? preview.EvidenceId : throw InvalidPayload();
+        }, ct);
+
+    internal static Task<Pending> ReadPendingAsync(HttpRequest request, CancellationToken ct) =>
+        ReadBoundedAsync(request, ReviewLimit, static body =>
+        {
+            var pending = Parse<Pending>(body);
+            if (pending.VehicleId == Guid.Empty || pending.Limit is < 1 or > 50 ||
+                (pending.After is { } cursor && (cursor.VehicleId != pending.VehicleId ||
+                    cursor.VehicleRevision <= 0 || cursor.EvidenceId == Guid.Empty)))
+                throw InvalidPayload();
+            return pending;
         }, ct);
 
     internal static Task<ReviewFleetFuelCardRequest> ReadDecisionAsync(HttpRequest request, CancellationToken ct) =>
