@@ -1,3 +1,4 @@
+using Npgsql;
 using System.Net;
 using System.Text.Json;
 using GhaylFleet.Framework.Core.Exceptions;
@@ -82,6 +83,12 @@ public sealed class FleetFuelCardReviewPersistenceTests(FleetDatabaseFixture dat
             history.Any(d => d.Id == x.EntityId && d.Action == x.Action && d.CreatedBy == x.CreatedBy)).ShouldBeTrue();
         (await read.Db.FuelEntries.CountAsync(Ct)).ShouldBe(1);
         (await read.Service.GetCostSummaryAsync(new(), Ct)).TotalCost.ShouldBe(3);
+        var decisionUpdate = await Should.ThrowAsync<PostgresException>(() => read.Db.FuelCardDecisions
+            .Where(x => x.Id == first.Id).ExecuteUpdateAsync(change => change.SetProperty(x => x.Revision, 2), Ct));
+        decisionUpdate.SqlState.ShouldBe("55000");
+        var evidenceDelete = await Should.ThrowAsync<PostgresException>(() => read.Db.FuelCardTransactions
+            .Where(x => x.Id == match.EvidenceId).ExecuteDeleteAsync(Ct));
+        evidenceDelete.SqlState.ShouldBe("55000");
         read.Db.Remove(history[0]);
         await Should.ThrowAsync<InvalidOperationException>(() => read.Db.SaveChangesAsync(Ct));
     }
