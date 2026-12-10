@@ -19,6 +19,12 @@ docs/engineering/EXECUTION-RULES.md text eol=lf
 licenses/packages/Microsoft.NETCore.Platforms/1.1.0/*.txt -text
 licenses/packages/NETStandard.Library/1.6.1/*.txt -text
 
+# Preserve the upstream font notices and the hashed local stylesheet bytes.
+clients/*/public/fonts/core/*-OFL.txt -text whitespace=-blank-at-eol
+clients/dashboard/public/fonts/appearance/*-OFL.txt -text whitespace=-blank-at-eol
+clients/*/public/fonts/core/*.css text eol=lf
+clients/dashboard/public/fonts/appearance/*.css text eol=lf
+
 # EF Core generates migration metadata. Keep migration logic in language statistics.
 src/Host/GhaylFleet.Migrations.PostgreSQL/**/*.Designer.cs linguist-generated=true
 src/Host/GhaylFleet.Migrations.PostgreSQL/**/*ModelSnapshot.cs linguist-generated=true

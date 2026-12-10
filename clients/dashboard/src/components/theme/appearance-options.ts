@@ -163,27 +163,12 @@ export const DEFAULT_CUSTOM_ACCENT: CustomAccentSpec = { h: 12, c: 1.0 };
 
 // ────────────────────────────────────────────────────────────────────────
 // Lazy fonts — the index.html boot only loads Figtree + Outfit +
-// JetBrains Mono so cold start stays cheap. The other nine selectable
-// families are fetched on demand the first time the user opens the
-// Appearance settings (where their swatches need to render correctly).
+// JetBrains Mono first. The other selectable families use a separate
+// same-origin stylesheet for the stored preference and Appearance settings.
 // Idempotent: a second call is a no-op.
 // ────────────────────────────────────────────────────────────────────────
 
-const LAZY_FONTS_HREF =
-  "https://fonts.googleapis.com/css2?" +
-  [
-    "family=DM+Sans:opsz,wght@9..40,100..1000",
-    "family=Geist:wght@100..900",
-    "family=IBM+Plex+Sans:wght@100;200;300;400;500;600;700",
-    "family=Inter+Tight:wght@100..900",
-    "family=Lexend:wght@100..900",
-    "family=Manrope:wght@200..800",
-    "family=Onest:wght@100..900",
-    "family=Plus+Jakarta+Sans:wght@200..800",
-    "family=Roboto+Flex:opsz,wght@8..144,100..1000",
-    "family=Sora:wght@100..800",
-    "display=swap",
-  ].join("&");
+const LAZY_FONTS_HREF = "/fonts/appearance/fonts.css";
 
 const LAZY_FONTS_LINK_ID = "fsh-lazy-fonts";
 
