@@ -95,9 +95,9 @@ public sealed class FleetTripRouteTests
             .ToString().ShouldNotContain(Marker);
 
         using var cancelled = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        var interrupted = Grant(new Provider(token =>
+        var interrupted = Grant(new Provider(async token =>
         {
-            cancelled.Cancel();
+            await cancelled.CancelAsync();
             throw new OperationCanceledException(Marker, token);
         }));
         (await Should.ThrowAsync<OperationCanceledException>(() =>
