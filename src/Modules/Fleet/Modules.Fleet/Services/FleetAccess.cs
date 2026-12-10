@@ -42,12 +42,16 @@ public sealed class FleetAccess(FleetDbContext db, ICurrentUser caller, IUserPer
     internal async Task RequireCurrentPermissionAsync(string permission, CancellationToken ct) =>
         _ = await CurrentGlobalScopeAsync(permission, ct).ConfigureAwait(false);
 
-    internal async Task RequireCurrentSensitiveOwnersAsync(IEnumerable<Guid?> owners, string permission, CancellationToken ct)
+    internal Task RequireCurrentSensitiveOwnersAsync(IEnumerable<Guid?> owners, string permission, CancellationToken ct) =>
+        RequireCurrentEvidenceOwnersAsync(owners, permission, requireAllForShared: true, ct);
+
+    internal async Task RequireCurrentEvidenceOwnersAsync(IEnumerable<Guid?> owners, string permission, bool requireAllForShared,
+        CancellationToken ct)
     {
         bool global = await CurrentGlobalScopeAsync(permission, ct).ConfigureAwait(false);
         foreach (Guid? owner in owners.Distinct())
         {
-            if (owner is null && !global) throw FleetRules.Missing();
+            if (owner is null && requireAllForShared && !global) throw FleetRules.Missing();
             await CheckCurrentUnitAsync(owner, permission, global, ct).ConfigureAwait(false);
         }
     }

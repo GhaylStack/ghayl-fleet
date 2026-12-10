@@ -1,8 +1,17 @@
+using System.Data.Common;
 using System.Net;
 using GhaylFleet.Framework.Core.Exceptions;
+using GhaylFleet.Framework.Shared.Auditing;
+using GhaylFleet.Modules.Fleet;
 using GhaylFleet.Modules.Fleet.Contracts;
 using GhaylFleet.Modules.Fleet.Domain;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
 
@@ -55,10 +64,10 @@ public sealed class FleetMaintenanceOutlookPersistenceTests(FleetDatabaseFixture
         reader.Db.ChangeTracker.Entries().ShouldBeEmpty();
         (await reader.Db.WorkOrders.CountAsync(Ct)).ShouldBe(0);
 
-        await using var temporary = database.Open(tenant, units: [borrower]);
+        await using var temporary = database.Open(tenant, units: [borrower], permissions: [FleetPermissions.View]);
         var denied = await Should.ThrowAsync<CustomException>(() => temporary.Service.GetMaintenanceOutlookAsync(rule.Id, Ct));
         denied.StatusCode.ShouldBe(HttpStatusCode.NotFound);
-        await using var otherTenant = database.Open("other-" + tenant, units: [owner]);
+        await using var otherTenant = database.Open("other-" + tenant, units: [owner], permissions: [FleetPermissions.View]);
         var hidden = await Should.ThrowAsync<CustomException>(() => otherTenant.Service.GetMaintenanceOutlookAsync(rule.Id, Ct));
         hidden.StatusCode.ShouldBe(HttpStatusCode.NotFound);
         await using var revoked = database.Open(tenant, units: [owner], permissions: []);
@@ -74,5 +83,91 @@ public sealed class FleetMaintenanceOutlookPersistenceTests(FleetDatabaseFixture
         changed.Evidence.Trips[1].Revision.ShouldBe(5);
         changed.OdometerStatus.ShouldBe("discontinuous-trips");
         changed.OdometerProjection.ShouldBeNull();
+    }
+
+    [Fact(Skip = "Requires FLEET_TEST_CONNECTION", SkipUnless = nameof(FleetDatabaseFixture.Available), SkipType = typeof(FleetDatabaseFixture))]
+    public async Task Current_view_and_each_cited_owner_are_required_through_the_final_read()
+    {
+        string tenant = "outlook-" + Guid.NewGuid().ToString("N");
+        var owner = Guid.NewGuid();
+        var previous = Guid.NewGuid();
+        var now = database.Clock.GetUtcNow();
+        var vehicle = await database.RunAsync(tenant, service => service.CreateVehicleAsync(
+            new("CAR", "REG-CAR", "Make", "Model", 2025, UnitId: owner), Ct));
+        var rule = await database.RunAsync(tenant, service => service.CreateMaintenanceRuleAsync(
+            new(vehicle.Id, "Recorded threshold", IntervalKm: 150, NextDueOdometerKm: 450), Ct));
+        await using (var seed = database.Open(tenant))
+        {
+            seed.Db.Trips.Add(new FleetTrip
+            {
+                TenantId = tenant, UnitId = previous, VehicleId = vehicle.Id, Reference = "HISTORY",
+                Title = "Recorded", Origin = "A", Destination = "B", RequesterId = Guid.NewGuid(),
+                Revision = 1, CreatedOnUtc = now.AddDays(-2), StartUtc = now.AddDays(-2), EndUtc = now.AddDays(-1),
+                Status = "completed", StartedOnUtc = now.AddDays(-2), CompletedOnUtc = now.AddDays(-1),
+                StartOdometerKm = 0, EndOdometerKm = 100
+            });
+            await seed.Db.SaveChangesAsync(Ct);
+        }
+
+        string[] view = [FleetPermissions.View];
+        await using var global = database.Open(tenant, permissions: view);
+        (await global.Service.GetMaintenanceOutlookAsync(rule.Id, Ct)).Evidence.Trips.Count.ShouldBe(1);
+        await using var scoped = database.Open(tenant, [owner], view);
+        (await scoped.Service.GetMaintenanceOutlookAsync(rule.Id, Ct)).Evidence.Trips.ShouldBeEmpty();
+        await using var lostView = database.Open(tenant, [owner], view, freshPermissions: []);
+        await Should.ThrowAsync<ForbiddenException>(() => lostView.Service.GetMaintenanceOutlookAsync(rule.Id, Ct));
+        await using var lostGlobal = database.Open(tenant, permissions: view, freshPermissions: view);
+        var hidden = await Should.ThrowAsync<CustomException>(() => lostGlobal.Service.GetMaintenanceOutlookAsync(rule.Id, Ct));
+        hidden.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+
+        // Keep the ordinary candidate list unchanged while the previous owner's
+        // live grant expires during the final evidence read.
+        Guid[] units = [owner, previous];
+        var revoke = new RevokeDuringReread(() => units[1] = Guid.Empty);
+        await using var changing = database.Open(tenant, units, view, interceptor: revoke);
+        var denied = await Should.ThrowAsync<CustomException>(() => changing.Service.GetMaintenanceOutlookAsync(rule.Id, Ct));
+        denied.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        units[1].ShouldBe(Guid.Empty);
+    }
+
+    private sealed class RevokeDuringReread(Action revoke) : DbCommandInterceptor
+    {
+        private int reads;
+
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command,
+            CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+        {
+            if (command.CommandText.Contains("MaintenanceOccurrences", StringComparison.Ordinal) && ++reads == 2)
+                revoke();
+            return ValueTask.FromResult(result);
+        }
+    }
+
+    [Fact(Skip = "Requires FLEET_TEST_CONNECTION", SkipUnless = nameof(FleetDatabaseFixture.Available), SkipType = typeof(FleetDatabaseFixture))]
+    public async Task Shared_view_keeps_ordinary_access_and_the_mapped_response_is_sensitive_and_no_store()
+    {
+        string tenant = "outlook-" + Guid.NewGuid().ToString("N");
+        var vehicle = await database.RunAsync(tenant, service => service.CreateVehicleAsync(
+            new("CAR", "REG-CAR", "Make", "Model", 2025), Ct));
+        var rule = await database.RunAsync(tenant, service => service.CreateMaintenanceRuleAsync(
+            new(vehicle.Id, "Recorded threshold", IntervalKm: 150, NextDueOdometerKm: 450), Ct));
+        await using var reader = database.Open(tenant, units: [], permissions: [FleetPermissions.View]);
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.Services.AddSingleton(reader.Service);
+        builder.Services.AddSingleton<IDataProtectionProvider>(_ => throw new InvalidOperationException());
+        await using var app = builder.Build();
+        app.MapGroup("/api/v1/fleet").MapFleetEndpoints();
+        var endpoint = ((IEndpointRouteBuilder)app).DataSources.SelectMany(x => x.Endpoints)
+            .Single(x => x.Metadata.GetMetadata<IEndpointNameMetadata>()?.EndpointName == "GetFleetMaintenanceOutlook");
+        endpoint.Metadata.GetMetadata<SensitiveHttpAuditAttribute>().ShouldNotBeNull();
+        var context = new DefaultHttpContext { RequestServices = app.Services, RequestAborted = Ct };
+        context.Request.Method = HttpMethods.Get;
+        context.Request.RouteValues["id"] = rule.Id.ToString();
+        await using var body = new MemoryStream();
+        context.Response.Body = body;
+        await endpoint.RequestDelegate!(context);
+        context.Response.StatusCode.ShouldBe(StatusCodes.Status200OK);
+        context.Response.Headers.CacheControl.ToString().ShouldBe("no-store");
+        body.Length.ShouldBeGreaterThan(0);
     }
 }

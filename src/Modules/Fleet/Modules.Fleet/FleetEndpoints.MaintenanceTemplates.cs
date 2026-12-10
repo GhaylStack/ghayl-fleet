@@ -1,3 +1,4 @@
+using GhaylFleet.Framework.Shared.Auditing;
 using GhaylFleet.Framework.Shared.Identity.Authorization;
 using GhaylFleet.Modules.Fleet.Contracts;
 using GhaylFleet.Modules.Fleet.Services;
@@ -32,8 +33,12 @@ internal static partial class FleetEndpoints
             .WithName("PublishFleetServiceTemplateVersion").RequirePermission(FleetPermissions.Maintain);
 
         var rules = group.MapGroup("/maintenance-rules");
-        rules.MapGet("/{id:guid}/outlook", (Guid id, FleetService service, CancellationToken ct) =>
-                service.GetMaintenanceOutlookAsync(id, ct))
+        rules.MapGet("/{id:guid}/outlook", (Guid id, HttpContext context, FleetService service, CancellationToken ct) =>
+            {
+                context.Response.Headers.CacheControl = "no-store";
+                return service.GetMaintenanceOutlookAsync(id, ct);
+            })
+            .WithMetadata(new SensitiveHttpAuditAttribute())
             .WithName("GetFleetMaintenanceOutlook").RequirePermission(FleetPermissions.View);
         rules.MapPost("/from-template", (CreateFleetMaintenanceRuleFromTemplateRequest request, FleetService service, CancellationToken ct) =>
                 service.CreateMaintenanceRuleFromTemplateAsync(request, ct))
