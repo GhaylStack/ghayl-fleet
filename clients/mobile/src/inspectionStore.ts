@@ -166,7 +166,7 @@ export function unlock(
       await db.closeAsync();
       throw Error("Unlock failed");
     }
-    const use = <T>(fn: (db: SQLiteDatabase) => Promise<T>) =>
+    const withDatabase = <T>(fn: (db: SQLiteDatabase) => Promise<T>) =>
       serial(async () => {
         signal.throwIfAborted();
         if (current?.lease !== lease || Date.now() >= current.expires)
@@ -182,7 +182,7 @@ export function unlock(
           if (current?.lease === lease) await close();
         }),
       signal,
-      ...operations(use),
+      ...operations(withDatabase),
     };
   });
 }

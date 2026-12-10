@@ -115,15 +115,15 @@ export function sameScope(
 export const schema =
   "CREATE TABLE queue(id TEXT PRIMARY KEY,state TEXT NOT NULL,draft TEXT NOT NULL,payload TEXT)";
 export function operations(
-  use: <T>(fn: (db: SQLiteDatabase) => Promise<T>) => Promise<T>,
+  withDatabase: <T>(fn: (db: SQLiteDatabase) => Promise<T>) => Promise<T>,
 ) {
   return {
     list: () =>
-      use((db) =>
+      withDatabase((db) =>
         db.getAllAsync<Entry>("SELECT * FROM queue ORDER BY rowid DESC"),
       ),
     save: (d: Draft) =>
-      use(async (db) => {
+      withDatabase(async (db) => {
         const r = await db.runAsync(
           "INSERT INTO queue(id,state,draft) VALUES(?,'draft',?) ON CONFLICT(id) DO UPDATE SET draft=excluded.draft WHERE queue.payload IS NULL",
           d.operationId,
@@ -134,7 +134,7 @@ export function operations(
     // Commit the exact request before transport. A crash, timeout or cancellation
     // leaves these bytes available even if the server already committed.
     freeze: (id: string) =>
-      use(async (db) => {
+      withDatabase(async (db) => {
         const row = await db.getFirstAsync<Entry>(
           "SELECT * FROM queue WHERE id=?",
           id,
@@ -151,7 +151,7 @@ export function operations(
         return { body, vehicleId: draft.vehicleId };
       }),
     mark: (id: string, state: Exclude<State, "draft">) =>
-      use((db) =>
+      withDatabase((db) =>
         db.runAsync(
           "UPDATE queue SET state=? WHERE id=? AND payload IS NOT NULL",
           state,
@@ -159,6 +159,6 @@ export function operations(
         ),
       ),
     remove: (id: string) =>
-      use((db) => db.runAsync("DELETE FROM queue WHERE id=?", id)),
+      withDatabase((db) => db.runAsync("DELETE FROM queue WHERE id=?", id)),
   };
 }
