@@ -16,6 +16,7 @@ import {
   Feedback,
 } from "../src/ui";
 import { Fleet, useConfirmSessionChange } from "../src/features/fleet";
+import { SqlCipherNotice } from "../src/features/sqlcipher-notice";
 import { Languages } from "../src/features/account";
 import { Inbox } from "../src/features/inbox";
 export default function Index() {
@@ -121,6 +122,7 @@ function Login() {
         )}
       </Card>
       <Languages />
+      <SqlCipherNotice />
     </Page>
   );
 }

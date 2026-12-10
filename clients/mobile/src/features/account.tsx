@@ -4,6 +4,7 @@ import { api, call } from "../native";
 import { Button, Card, Field, Row, Txt, useAction, useUI } from "../ui";
 import { type Language } from "../labels";
 import { useConfirmSessionChange } from "./fleet";
+import { SqlCipherNotice } from "./sqlcipher-notice";
 import { Status } from "./shared";
 
 export function Languages() {
@@ -132,6 +133,7 @@ export function Account() {
         <Button title={u.t("logout")} onPress={() => void signout()} />
       </Row>
       <Status text={a.message} />
+      <SqlCipherNotice />
     </>
   );
 }
