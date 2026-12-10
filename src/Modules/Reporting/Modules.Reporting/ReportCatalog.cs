@@ -22,10 +22,13 @@ internal static class ReportCatalog
             _ => throw new InvalidOperationException("Missing report definition.")
         };
         var columns = schema.Split(' ').Select(pair => pair.Split(':')).Select(parts =>
-            new ReportColumn(parts[0], Label(parts[0], culture), parts[1])).ToArray();
+            new ReportColumn(parts[0], Label(ColumnLabel(id, parts[0]), culture), parts[1])).ToArray();
         return new(id, Label(id, culture), Label(id + "Desc", culture), provider.Permissions, filters, columns,
             ["pdf", "xlsx", "csv", "print"], options.MaxPreviewSize, options.MaxExportRows);
     }
+    private static string ColumnLabel(string id, string key) =>
+        id is "fleet-summary" or "fleet-costs" && key is "currency" or "from" or "to" ? "fleet-" + key : key;
+
     internal static void Validate(ReportDefinition definition, ReportParameters p, bool export)
     {
         if (p.Page < 1 || p.Page > 100000 || p.PageSize < 1 || p.PageSize > definition.MaxPreviewSize ||

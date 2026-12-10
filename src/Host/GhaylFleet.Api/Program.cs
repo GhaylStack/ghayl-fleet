@@ -128,10 +128,29 @@ builder.Services.AddHostedService<GhaylFleet.Api.OrphanedOutboxRecurringJobClean
 // Demo data is provisioned by the DbMigrator's `seed-demo` verb, not the API — the API never mutates data on startup.
 // See src/Host/GhaylFleet.DbMigrator/README.md.
 
+static bool IsReportRequest(PathString path)
+{
+    if (!path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase, out var rest) ||
+        rest.Value is not { } versioned || !versioned.StartsWith("/v", StringComparison.OrdinalIgnoreCase))
+        return false;
+    int separator = versioned.IndexOf('/', 2, StringComparison.Ordinal);
+    return separator > 2 && new PathString(versioned[separator..]).StartsWithSegments("/reports", StringComparison.OrdinalIgnoreCase);
+}
+
 var app = builder.Build();
 
 app.Use(async (context, next) =>
 {
+    // Register before authorization, request binding and exception handling so rejections
+    // and successful previews, unit lists and downloads all stay out of shared caches.
+    if (IsReportRequest(context.Request.Path))
+    {
+        context.Response.OnStarting(static state =>
+        {
+            ((HttpResponse)state).Headers.CacheControl = "private, no-store";
+            return Task.CompletedTask;
+        }, context.Response);
+    }
     if (!SensitiveHttpRequest.IsProtectedFleetPath(context.Request.Path))
     {
         await next(context);

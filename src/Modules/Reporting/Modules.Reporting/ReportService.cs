@@ -2,7 +2,6 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Net;
 using GhaylFleet.Modules.Organizations.Contracts;
-using GhaylFleet.Modules.Organizations.Contracts.Authorization;
 using Finbuckle.MultiTenant.Abstractions;
 using GhaylFleet.Framework.Core.Context;
 using GhaylFleet.Framework.Core.Exceptions;
@@ -50,23 +49,24 @@ public sealed class ReportService(IEnumerable<IReportDataProvider> providers, IE
         var provider = providers.SingleOrDefault(p => p.Id == id);
         if (provider is null || !await AllowedAsync(provider, ct).ConfigureAwait(false)) throw new ForbiddenException();
         if (id is not ("directory" or "tickets" or "fleet-costs")) throw Error("invalid", HttpStatusCode.BadRequest);
-        string permission = id switch
-        {
-            "tickets" => "Permissions.Tickets.View",
-            "fleet-costs" => provider.Permissions.Single(),
-            _ => "Permissions.Organizations.ManageMembers"
-        };
-        var units = await organizations.ListActiveUnitsAsync(permission, ct).ConfigureAwait(false);
+        IReadOnlyList<ScopedOrganizationUnit> units;
         if (id == "fleet-costs")
         {
-            var active = await permissions.GetActivePermissionsAsync(caller.GetUserId().ToString(), ct).ConfigureAwait(false);
-            if (!active.Contains(ReportPermissions.View, StringComparer.Ordinal) || !active.Contains(permission, StringComparer.Ordinal))
-                throw new ForbiddenException();
-            if (!active.Contains(OrganizationsPermissions.AccessAll, StringComparer.Ordinal))
+            using var time = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            time.CancelAfter(TimeSpan.FromSeconds(_limits.TimeoutSeconds));
+            try
             {
-                var grants = (await organizations.ListActiveUnitGrantIdsAsync(permission, ct).ConfigureAwait(false)).ToHashSet();
-                units = units.Where(unit => grants.Contains(unit.Id)).ToArray();
+                var active = await permissions.GetActivePermissionsAsync(caller.GetUserId().ToString(), time.Token).ConfigureAwait(false);
+                if (!active.Contains(ReportPermissions.View, StringComparer.Ordinal)) throw new ForbiddenException();
+                units = await organizations.ListCurrentUnitsAsync(provider.Permissions.Single(), _limits.MaxScopeMemberships + 1, time.Token).ConfigureAwait(false);
+                if (units.Count > _limits.MaxScopeMemberships) throw Error("large", HttpStatusCode.RequestEntityTooLarge);
             }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested) { throw Error("timeout", HttpStatusCode.RequestTimeout); }
+        }
+        else
+        {
+            string permission = id == "tickets" ? "Permissions.Tickets.View" : "Permissions.Organizations.ManageMembers";
+            units = await organizations.ListActiveUnitsAsync(permission, ct).ConfigureAwait(false);
         }
         bool arabic = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
         return units.Select(u => new ReportUnit(u.Id, arabic ? u.ArabicName ?? u.Name : u.Name)).ToList();
@@ -94,8 +94,12 @@ public sealed class ReportService(IEnumerable<IReportDataProvider> providers, IE
             int previewSize = parameters.PageSize ?? Math.Min(25, definition.MaxPreviewSize);
             int size = format is null ? previewSize : _limits.MaxExportRows + 1;
             int offset = format is null ? (parameters.Page - 1) * previewSize : 0;
-            var result = await provider.ReadAsync(parameters, new(offset, size, _limits.MaxScopeMemberships)
-            { IsExport = format is not null, MaxRows = _limits.MaxExportRows }, time.Token).ConfigureAwait(false);
+            var window = new ReportWindow(offset, size, _limits.MaxScopeMemberships)
+            {
+                IsExport = format is not null,
+                MaxRows = _limits.MaxExportRows
+            };
+            var result = await provider.ReadAsync(parameters, window, time.Token).ConfigureAwait(false);
             if (renderer is null) return new(result, null, null);
             if (result.TotalCount > _limits.MaxExportRows || result.Rows.Count > _limits.MaxExportRows || result.Rows.Count != result.TotalCount) throw new ReportLimitException();
             long textBytes = result.Rows.Sum(row => row.Sum(value => value is string s ? 2L * s.Length : 32L));
@@ -112,6 +116,18 @@ public sealed class ReportService(IEnumerable<IReportDataProvider> providers, IE
             var file = await renderer.RenderAsync(doc, time.Token).ConfigureAwait(false);
             time.Token.ThrowIfCancellationRequested();
             if (file.Length > _limits.MaxFileBytes) throw new ReportLimitException();
+            if (result.RecheckRowIds is { } ids)
+            {
+                // Do not hold a tenant lock while Chromium or a spreadsheet renderer runs.
+                // Re-enter the provider's normal authorization and scope checks before delivery.
+                var current = await provider.ReadAsync(parameters, window, time.Token).ConfigureAwait(false);
+                if (current.RecheckRowIds is not { } currentIds || ids.Count != result.Rows.Count ||
+                    !ids.SequenceEqual(currentIds) || result.TotalCount != current.TotalCount ||
+                    result.EffectiveFrom != current.EffectiveFrom || result.EffectiveTo != current.EffectiveTo ||
+                    !result.Totals.SequenceEqual(current.Totals) || result.Rows.Count != current.Rows.Count ||
+                    !result.Rows.Zip(current.Rows).All(pair => pair.First.SequenceEqual(pair.Second)))
+                    throw Error("changed", HttpStatusCode.Conflict);
+            }
             await audit.WriteActivityAsync(GhaylFleet.Modules.Auditing.Contracts.ActivityKind.Query, "ReportExport/" + id + "/" + format, 200, (int)elapsed.ElapsedMilliseconds,
                 responseSize: file.Length, source: "Reporting", ct: time.Token).ConfigureAwait(false);
             return new(null, file, renderer.MediaType);

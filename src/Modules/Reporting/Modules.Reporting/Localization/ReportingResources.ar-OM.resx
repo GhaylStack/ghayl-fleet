@@ -69,15 +69,19 @@
   <data name="fleet-costs" xml:space="preserve"><value>تكاليف الأسطول</value></data>
   <data name="fleet-costsDesc" xml:space="preserve"><value>التكاليف المسجلة والشحن لكل مركبة. الفترة الافتراضية من بداية الشهر حتى اليوم بتوقيت مساحة العمل.</value></data>
   <data name="vehicleId" xml:space="preserve"><value>المركبة</value></data>
-  <data name="vehicleCode" xml:space="preserve"><value>الرمز</value></data>
-  <data name="registration" xml:space="preserve"><value>رقم التسجيل</value></data>
-  <data name="distanceKm" xml:space="preserve"><value>المسافة (كم)</value></data>
+  <data name="vehicleCode" xml:space="preserve"><value>رمز المركبة</value></data>
+  <data name="registration" xml:space="preserve"><value>التسجيل / اللوحة</value></data>
+  <data name="distanceKm" xml:space="preserve"><value>المسافة (km)</value></data>
   <data name="fuelLitres" xml:space="preserve"><value>الوقود السائل (لتر)</value></data>
   <data name="fuelCost" xml:space="preserve"><value>تكلفة الوقود</value></data>
   <data name="maintenanceCost" xml:space="preserve"><value>تكلفة الصيانة</value></data>
-  <data name="additionalExpenseCost" xml:space="preserve"><value>مصروفات إضافية</value></data>
+  <data name="additionalExpenseCost" xml:space="preserve"><value>المصروفات الإضافية</value></data>
   <data name="totalCost" xml:space="preserve"><value>التكلفة الإجمالية</value></data>
   <data name="costPerKm" xml:space="preserve"><value>التكلفة لكل كم</value></data>
-  <data name="chargingEnergyKwh" xml:space="preserve"><value>طاقة الشحن (ك.و.س)</value></data>
+  <data name="chargingEnergyKwh" xml:space="preserve"><value>طاقة الشحن (كيلوواط ساعة)</value></data>
   <data name="chargingCost" xml:space="preserve"><value>تكلفة الشحن</value></data>
+  <data name="changed" xml:space="preserve"><value>تغيّرت بيانات التقرير أو صلاحيات الوصول. حدّث التقرير ثم صدّره مجددًا.</value></data>
+  <data name="fleet-currency" xml:space="preserve"><value>عملة مساحة العمل</value></data>
+  <data name="fleet-from" xml:space="preserve"><value>من تاريخ</value></data>
+  <data name="fleet-to" xml:space="preserve"><value>إلى تاريخ</value></data>
 </root>

@@ -248,7 +248,7 @@ public sealed partial class FleetService
         var vehicles = scope?.Vehicles ?? await access.VehiclesAsync(FleetPermissions.View, ct).ConfigureAwait(false);
         if (query.VehicleId is { } vehicleId) vehicles = vehicles.Where(x => x.Id == vehicleId);
         if (query.UnitId is { } unitId) vehicles = vehicles.Where(x => x.UnitId == unitId);
-        var settings = await SettingsAsync(ct).ConfigureAwait(false);
+        var settings = await ReportSettingsAsync(ct).ConfigureAwait(false);
         DateOnly today = LocalDate(Now, settings);
         DateOnly from = query.From ?? new DateOnly(today.Year, today.Month, 1), to = query.To ?? today;
         if (!ValidFinanceDate(from) || !ValidFinanceDate(to) || to < from || to.DayNumber - from.DayNumber > 366)
@@ -262,7 +262,7 @@ public sealed partial class FleetService
             .GroupBy(x => x.VehicleId).Select(x => new { VehicleId = x.Key, Cost = x.Sum(y => y.TotalCost) }).ToDictionaryAsync(x => x.VehicleId, x => x.Cost, ct).ConfigureAwait(false);
         // A session belongs to the workspace date on which charging ended.
         // Count only current records. The correction history is evidence, not another cost.
-        var charging = await ChargingRowsAsync(FleetPermissions.View, ct).ConfigureAwait(false);
+        var charging = scope?.Charging ?? await ChargingRowsAsync(FleetPermissions.View, ct).ConfigureAwait(false);
         var chargingTotals = await charging.Where(x => ids.Contains(x.VehicleId) &&
                 x.EndedOnUtc >= startUtc && x.EndedOnUtc < endUtc)
             .GroupBy(x => new { x.VehicleId, x.Currency })

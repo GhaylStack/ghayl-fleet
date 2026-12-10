@@ -1,4 +1,8 @@
+using System.Text;
 using System.Text.Json;
+using GhaylFleet.Modules.Reporting;
+using GhaylFleet.Modules.Reporting.Rendering;
+using Microsoft.Extensions.Options;
 using Finbuckle.MultiTenant;
 using Finbuckle.MultiTenant.Abstractions;
 using GhaylFleet.Framework.Shared.Constants;
@@ -59,6 +63,38 @@ public sealed class ReportAccessTests(FshWebApplicationFactory factory)
         workbook.Worksheet(1).Row(1).CellsUsed().Count().ShouldBe(columns);
         using var invalid = await admin.PostAsJsonAsync(path, new { status = "Active" });
         invalid.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        invalid.Headers.CacheControl!.NoStore.ShouldBeTrue();
+    }
+
+    [Theory]
+    [InlineData("en-US")]
+    [InlineData("ar-OM")]
+    public async Task Fleet_cost_renderers_preserve_headers_literal_text_precision_and_blank_fields(string culture)
+    {
+        using var admin = await _auth.CreateRootAdminClientAsync();
+        admin.DefaultRequestHeaders.AcceptLanguage.ParseAdd(culture);
+        var catalog = await admin.GetFromJsonAsync<List<ReportDefinition>>(Base);
+        var definition = catalog!.Single(x => x.Id == "fleet-costs");
+        string[] labels = culture == "ar-OM"
+            ? ["رمز المركبة", "التسجيل / اللوحة", "عملة مساحة العمل", "المسافة (km)", "تكلفة الوقود", "تكلفة الصيانة",
+                "المصروفات الإضافية", "التكلفة الإجمالية", "التكلفة لكل كم", "طاقة الشحن (كيلوواط ساعة)", "تكلفة الشحن", "من تاريخ", "إلى تاريخ"]
+            : ["Vehicle code", "Registration / plate", "Workspace currency", "Distance (km)", "Fuel cost", "Maintenance cost",
+                "Additional expenses", "Total cost", "Cost per km", "Charging energy (kWh)", "Charging cost", "From date", "To date"];
+        definition.Columns.Select(column => column.Label).ShouldBe(labels);
+        object?[] row = ["=1+2", "REG", "OMR", 0m, 4.125m, 0m, 0m, 6.375m, null, 13.375m, 2.25m, "2026-01-01", "2026-01-31"];
+        var doc = new ReportDocument(definition, new(), new([row], 1, []), "Test", "", culture, DateTime.UtcNow);
+        var options = Options.Create(new ReportingOptions());
+        var csv = Encoding.UTF8.GetString(await new CsvReportRenderer(options).RenderAsync(doc));
+        csv.ShouldContain(string.Join(",", labels.Select(label => "\""+label+"\"")));
+        csv.ShouldContain("\"'=1+2\",\"REG\",\"OMR\",0,4.125,0,0,6.375,\"\",13.375,2.25");
+        using var stream = new MemoryStream(await new ExcelReportRenderer(options).RenderAsync(doc));
+        using var workbook = new XLWorkbook(stream);
+        var sheet = workbook.Worksheet(1);
+        sheet.Cell("A2").HasFormula.ShouldBeFalse();
+        sheet.Cell("A2").GetString().ShouldBe("=1+2");
+        sheet.Cell("I2").IsEmpty().ShouldBeTrue();
+        sheet.Cell("J2").DataType.ShouldBe(XLDataType.Number);
+        sheet.Cell("J2").GetValue<decimal>().ShouldBe(13.375m);
     }
 
     [Theory]

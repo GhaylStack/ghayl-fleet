@@ -80,4 +80,8 @@
   <data name="costPerKm" xml:space="preserve"><value>Custo por km</value></data>
   <data name="chargingEnergyKwh" xml:space="preserve"><value>Recarga (kWh)</value></data>
   <data name="chargingCost" xml:space="preserve"><value>Custo de recarga</value></data>
+  <data name="changed" xml:space="preserve"><value>Os dados ou as permissões mudaram. Atualize o relatório e exporte novamente.</value></data>
+  <data name="fleet-currency" xml:space="preserve"><value>Moeda do espaço de trabalho</value></data>
+  <data name="fleet-from" xml:space="preserve"><value>Data inicial</value></data>
+  <data name="fleet-to" xml:space="preserve"><value>Data final</value></data>
 </root>

@@ -11,6 +11,11 @@ public sealed partial class FleetService
     private async Task<IQueryable<FleetChargingEvent>> ChargingRowsAsync(string permission, CancellationToken ct)
     {
         var (global, units) = await access.CurrentOwnerScopesAsync(permission, ct).ConfigureAwait(false);
+        return ChargingRows(global, units);
+    }
+
+    private IQueryable<FleetChargingEvent> ChargingRows(bool global, Guid[] units)
+    {
         if (global) return db.ChargingEvents;
 
         // Current unit grants cover both sources. Workspace-wide authority

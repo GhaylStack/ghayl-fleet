@@ -35,6 +35,11 @@ public sealed record ReportResult(IReadOnlyList<object?[]> Rows, long TotalCount
     public DateOnly? EffectiveFrom { get; init; }
     [JsonIgnore]
     public DateOnly? EffectiveTo { get; init; }
+
+    // A provider supplying identities requests a fresh, ordered comparison after rendering.
+    // These internal identifiers never enter the serialized preview or rendered document.
+    [JsonIgnore]
+    public IReadOnlyList<Guid>? RecheckRowIds { get; init; }
 }
 public interface IReportDataProvider
 {

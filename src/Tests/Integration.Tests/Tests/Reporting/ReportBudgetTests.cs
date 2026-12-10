@@ -9,6 +9,36 @@ namespace Integration.Tests.Tests.Reporting;
 [Collection(FshCollectionDefinition.Name)]
 public sealed class ReportBudgetTests(FshWebApplicationFactory factory)
 {
+    private sealed class ChangedScopeProvider : IReportDataProvider
+    {
+        public string Id => "fleet-summary";
+        public IReadOnlyList<string> Permissions => [];
+        public Task<ReportResult> ReadAsync(ReportParameters parameters, ReportWindow window, CancellationToken cancellationToken = default)
+        {
+            // Identical displayed values but a different authorized vehicle on each read.
+            object?[] row = ["A", "REG", 0m, 0m, 0m, 0m, "OMR", "2026-01-01", "2026-01-01"];
+            return Task.FromResult(new ReportResult([row], 1, []) { RecheckRowIds = [Guid.NewGuid()] });
+        }
+    }
+
+    [Fact]
+    public async Task Changed_vehicle_scope_during_render_discards_file_and_prevents_caching()
+    {
+        using var host = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IReportDataProvider>();
+            services.AddSingleton<IReportDataProvider>(new ChangedScopeProvider());
+        }));
+        using var client = host.CreateClient();
+        var token = await new AuthHelper(factory).GetRootAdminTokenAsync();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token.AccessToken);
+        client.DefaultRequestHeaders.Add("tenant", "root");
+        using var result = await client.PostAsJsonAsync("/api/v1/reports/fleet-summary/export/csv", new { });
+        result.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        result.Headers.CacheControl!.NoStore.ShouldBeTrue();
+        result.Content.Headers.ContentDisposition.ShouldBeNull();
+    }
+
     private sealed class SlowProvider : IReportDataProvider
     {
         public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);

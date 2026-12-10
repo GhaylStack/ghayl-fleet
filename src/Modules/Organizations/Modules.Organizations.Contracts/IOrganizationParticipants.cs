@@ -5,6 +5,8 @@ public sealed record ScopedOrganizationUnit(Guid Id, string Name, string? Arabic
 public interface IOrganizationParticipants
 {
     Task<IReadOnlyList<ScopedOrganizationUnit>> ListActiveUnitsAsync(string permission, CancellationToken cancellationToken = default);
+    /// <summary>Fresh permission and current active unit scope, ordered and limited in the database.</summary>
+    Task<IReadOnlyList<ScopedOrganizationUnit>> ListCurrentUnitsAsync(string permission, int take, CancellationToken cancellationToken = default);
     Task<bool> HasScopeAsync(Guid subject, Guid unitId, string permission, CancellationToken cancellationToken = default);
     /// <summary>
     /// Checks only the caller's live organization grant, including descendants, for an active unit.

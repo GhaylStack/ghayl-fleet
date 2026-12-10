@@ -99,7 +99,7 @@ public sealed partial class FleetService
     private async Task<FleetReportDto> ReadSummaryAsync(DateOnly? from, DateOnly? to, ReportScope? scope, CancellationToken ct)
     {
         var vehicles = scope?.Vehicles ?? await access.VehiclesAsync(FleetPermissions.View, ct).ConfigureAwait(false);
-        var settings = await SettingsAsync(ct).ConfigureAwait(false);
+        var settings = await ReportSettingsAsync(ct).ConfigureAwait(false);
         DateOnly today = LocalDate(Now, settings);
         DateOnly start = from ?? new DateOnly(today.Year, today.Month, 1);
         DateOnly end = to ?? today;

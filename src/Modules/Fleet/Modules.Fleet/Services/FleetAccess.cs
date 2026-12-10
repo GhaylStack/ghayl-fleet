@@ -129,6 +129,13 @@ public sealed class FleetAccess(FleetDbContext db, ICurrentUser caller, IUserPer
         return (false, units.ToArray());
     }
 
+    internal async Task<(bool Global, Guid[] Units)> CurrentReportScopesAsync(int take, CancellationToken ct)
+    {
+        if (await CurrentGlobalScopeAsync(FleetPermissions.View, ct).ConfigureAwait(false)) return (true, []);
+        var units = await organizations.ListCurrentUnitsAsync(FleetPermissions.View, take, ct).ConfigureAwait(false);
+        return (false, units.Select(unit => unit.Id).ToArray());
+    }
+
     internal async Task<IQueryable<FleetVehicle>> VehiclesAsync(string permission, CancellationToken ct)
     {
         await RequireAsync(permission, ct).ConfigureAwait(false);

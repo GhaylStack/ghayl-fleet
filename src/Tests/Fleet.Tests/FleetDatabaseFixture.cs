@@ -76,6 +76,9 @@ public sealed class FleetDatabaseFixture : IAsyncLifetime
             .Returns((IReadOnlyList<Guid>)(units ?? []));
         organizations.ListActiveUnitsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns((IReadOnlyList<ScopedOrganizationUnit>)(units ?? []).Select(x => new ScopedOrganizationUnit(x, "Unit", "وحدة")).ToArray());
+        organizations.ListCurrentUnitsAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(call => (IReadOnlyList<ScopedOrganizationUnit>)(units ?? []).Take(call.ArgAt<int>(1))
+                .Select(x => new ScopedOrganizationUnit(x, "Unit", "وحدة")).ToArray());
         organizations.IsActiveUnitAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
         organizations.HasScopeAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(call => units is null || units.Contains(call.ArgAt<Guid>(1)));

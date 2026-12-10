@@ -106,6 +106,19 @@ public sealed class OrganizationAccess(
             .Select(u => new ScopedOrganizationUnit(u.Id, u.Name, u.ArabicName)).ToListAsync(cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task<IReadOnlyList<ScopedOrganizationUnit>> ListCurrentUnitsAsync(string permission, int take, CancellationToken cancellationToken = default)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(take);
+        string tenant = RequireTenant();
+        var active = await permissions.GetActivePermissionsAsync(Actor.ToString(), cancellationToken).ConfigureAwait(false);
+        if (!CanScope(permission) || !active.Contains(permission, StringComparer.Ordinal)) throw new ForbiddenException();
+        var units = active.Contains(OrganizationsPermissions.AccessAll, StringComparer.Ordinal)
+            ? db.Units.AsQueryable()
+            : GrantedUnits(tenant, Actor, permission);
+        return await units.Where(u => u.IsActive).OrderBy(u => u.Name).ThenBy(u => u.Id).Take(take)
+            .Select(u => new ScopedOrganizationUnit(u.Id, u.Name, u.ArabicName)).ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
     public Task<bool> CanAccessAsync(Guid unitId, string permission, CancellationToken cancellationToken = default) =>
         HasScopeAsync(Actor, unitId, permission, cancellationToken);
 
