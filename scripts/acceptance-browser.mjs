@@ -42,6 +42,7 @@ const out = resolve(env.FLEET_ACCEPTANCE_OUTPUT_DIR || join(root, '.artifacts/in
 mkdirSync(out, { recursive: true });
 const tenant = env.FLEET_ACCEPTANCE_TENANT || 'installed-ui';
 assert(/^[a-z0-9][a-z0-9-]{2,63}$/.test(tenant), 'Acceptance tenant must be a valid, fresh identifier');
+const tenantName = tenant === 'installed-ui' ? 'Installed UI acceptance' : `Installed UI acceptance (${tenant})`;
 const tenantEmail = 'browser-admin@example.test';
 const viewerEmail = 'browser-viewer@example.test';
 const password = () => randomBytes(24).toString('base64url') + 'aA1!';
@@ -240,7 +241,7 @@ try {
   await adminPage.waitForURL(value => !value.pathname.startsWith('/login'));
   await go(adminPage, admin + '/tenants?culture=en-US');
   await adminPage.getByRole('button', { name: 'New tenant', exact: true }).click();
-  await dlg(adminPage).locator('#ct-name').fill('Installed UI acceptance');
+  await dlg(adminPage).locator('#ct-name').fill(tenantName);
   await dlg(adminPage).getByRole('button', { name: 'Edit', exact: true }).click();
   await dlg(adminPage).locator('#ct-id').fill(tenant);
   await dlg(adminPage).locator('#ct-adminEmail').fill(tenantEmail);
@@ -252,7 +253,7 @@ try {
   await tenantDialog.getByRole('button', { name: /advanced/i }).click();
   await expect(tenantDialog.locator('#ct-issuer')).toHaveValue(tenant);
   await expect(tenantDialog.locator('#ct-id')).toHaveValue(tenant);
-  await expect(tenantDialog.locator('#ct-name')).toHaveValue('Installed UI acceptance');
+  await expect(tenantDialog.locator('#ct-name')).toHaveValue(tenantName);
   await expect(tenantDialog.locator('#ct-adminEmail')).toHaveValue(tenantEmail);
   // Inspect only field IDs and validity flags; never log input values or secrets.
   const invalidFields = async () => tenantDialog.locator('form').evaluate(form =>
