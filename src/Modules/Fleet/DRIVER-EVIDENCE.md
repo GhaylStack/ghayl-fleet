@@ -4,10 +4,24 @@ The internal Fleet reader reports observed live speed samples against an explici
 
 ## Trusted inputs
 
-* Use the committed private reference from `ImportDiagnosticEvidenceAsync` together with its normalized snapshot to identify the exact tenant, installation, vehicle, mapping ID and revision, device and event instant. An identical replay returns the same row ID and source digest. Keep this evidence out of logs, browser requests and ordinary activity feeds.
+* For labeled reporting use `Diagnostics(...).ImportEvidenceAsync` in trusted ingestion. It applies the [operator diagnostic policy](DIAGNOSTIC-IMPORT.md) to the existing storage path and returns the private committed reference and normalized snapshot. Together they identify the exact tenant, installation, vehicle, mapping ID and revision, device and event instant. An identical replay returns the same row ID and source digest. Keep the entire return value out of logs, browser requests and ordinary activity feeds. A missing receipt cannot establish coverage.
 * Independently establish driver identity and reporting rights for the whole requested interval. Bind the verified attribution ID and revision, driver revision and exact ingestion receipts to that decision. A trip assignment, an approved device mapping or the presence of local rows alone cannot establish who drove or whether the history is complete.
 * Supply a trusted local `IFleetDriverCoveragePolicy` only when the source confirms completeness, including late arrivals, corrections, changes of driver, revocation and retention. Serialize policy changes with the tenant lock or provide equivalent consistency. Never construct coverage by enumerating stored rows or accepting a client assertion. Return no proof whenever provenance is uncertain.
 * `StoredDriverSpeedAsync` rechecks current Manage and vehicle owner access, active mapping and diagnostics policy, active same-unit driver, and the entire coverage decision before returning data. Shared vehicles require unrestricted organization scope. The closed-open UTC interval is at most one day with microsecond precision. More than 1,000 captures, more than 4 MiB of stored JSON, mismatched or expired evidence and missing approvals make this path unavailable. A confirmed complete interval with no valid live speed returns insufficient-data and null metrics.
+
+## Operator summary
+
+Construct the scoped adapter only with server-selected policies. The coverage authority independently classifies its evidence as `synthetic` or `device`. Require agreement with the active source profile and each restored receipt. Unclassified history stays outside this view.
+
+```csharp
+var diagnostics = service.Diagnostics(installation, registry, sources);
+var report = await diagnostics.DriverSpeedAsync(driverId, vehicleId, fromInclusive,
+    untilExclusive, thresholdKmh, coverage, ct);
+```
+
+This local read returns only the source label, UTC bounds, explicit km/h threshold, sample counts and nullable peak and above-threshold count. Show the label with every summary. An observed zero means zero speed at that sample. It cannot establish that the vehicle stayed still throughout the interval. A verified empty interval or one without usable live readings returns `insufficient-data` and null metrics. Missing permission or uncertain coverage returns `unavailable` without a summary. Never turn either state into a driver score.
+
+The Fleet test filter `FullyQualifiedName~FleetDriverOperator` includes an isolated PostgreSQL case. Supply the disposable test connection and check that the database case ran. The synthetic attribution manifest is independent of the stored rows. No hardware or external provider participates.
 
 ## Activation remains pending
 

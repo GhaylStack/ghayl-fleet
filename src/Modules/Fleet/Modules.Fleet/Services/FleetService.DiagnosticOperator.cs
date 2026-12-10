@@ -29,6 +29,44 @@ public sealed partial class FleetService
     internal sealed class DiagnosticOperator(FleetService service, ApprovedFleetInstallation installation,
         IFleetDeviceApprovalRegistry? registry, IFleetDiagnosticStoragePolicy? sources)
     {
+        // Trusted ingestion only. Keep the committed reference and binding in the
+        // private coverage ledger. A receipt alone never confers driver attribution.
+        internal Task<FleetDiagnosticImport> ImportEvidenceAsync(Guid vehicleId, DateTimeOffset fromUtc,
+            DateTimeOffset toUtc, CancellationToken ct)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (vehicleId == Guid.Empty || registry is null || sources is null || service.HasDiagnosticTransaction)
+                return Task.FromResult(new FleetDiagnosticImport(new("unavailable"), null));
+
+            return service.ImportDiagnosticEvidenceAsync(installation, vehicleId, fromUtc, toUtc,
+                new OperatorPolicy(service, registry, sources, fromUtc, toUtc), ct);
+        }
+
+        internal async Task<FleetDriverSpeedViewResult> DriverSpeedAsync(Guid driverId, Guid vehicleId,
+            DateTimeOffset fromInclusive, DateTimeOffset untilExclusive, decimal? thresholdKmh,
+            IFleetDriverCoveragePolicy? coverage, CancellationToken ct)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (registry is null || sources is null || coverage is null || service.HasDiagnosticTransaction)
+                return new("unavailable");
+            if (untilExclusive <= fromInclusive || untilExclusive.UtcTicks < TimeSpan.TicksPerMicrosecond)
+                return new("invalid-window");
+
+            // StoredDriverSpeedAsync validates the half-open window and verifies
+            // both policies twice under the tenant lock. Registry bounds are closed.
+            var start = fromInclusive.ToUniversalTime();
+            var last = untilExclusive.ToUniversalTime().AddTicks(-TimeSpan.TicksPerMicrosecond);
+            var policy = new OperatorPolicy(service, registry, sources, start, last);
+            var result = await service.StoredDriverSpeedAsync(installation, driverId, vehicleId, start,
+                untilExclusive, thresholdKmh, policy, coverage, ct).ConfigureAwait(false);
+            if (result.Summary is null) return new(result.Status);
+            if (policy.Last is not { Origin: { } origin, Authority: { } approval } ||
+                !approval.Covers(FleetDeviceCapability.Diagnostics, start, last, service.MappingClock()))
+                return new("unavailable");
+
+            return new(result.Status, FleetDriverSpeedView.Project(origin, result.Summary));
+        }
+
         internal Task<FleetDiagnosticViewResult> ImportAsync(Guid vehicleId, DateTimeOffset fromUtc,
             DateTimeOffset toUtc, CancellationToken ct) => ExecuteAsync(vehicleId, fromUtc, toUtc, true, ct);
 

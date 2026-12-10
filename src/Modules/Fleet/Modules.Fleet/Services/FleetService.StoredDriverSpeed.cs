@@ -16,6 +16,10 @@ internal sealed record FleetDriverCoverage(
     DateTimeOffset FromInclusiveUtc, DateTimeOffset UntilExclusiveUtc, bool Complete,
     IReadOnlyList<FleetStoredCaptureReference> Sources)
 {
+    // The independent attribution authority must classify its own evidence.
+    // Unclassified legacy coverage cannot authorize a labeled operator report.
+    internal string? Origin { get; init; }
+
     public override string ToString() => nameof(FleetDriverCoverage);
 
     internal FleetDriverCoverage? Verified(FleetDeviceAuthorization mapping, Guid driverId, int driverRevision,
@@ -83,7 +87,7 @@ public sealed partial class FleetService
                 var policy = await DiagnosticApprovalAsync(installation, vehicleId, start, last, diagnostics, ct).ConfigureAwait(false);
                 if (policy is null) return unavailable;
                 var approved = await DriverCoverageAsync(policy.Mapping, driverId, start, end, coverage, ct).ConfigureAwait(false);
-                if (approved is null) return unavailable;
+                if (approved is null || approved.Origin != policy.Origin) return unavailable;
                 var remaining = approved.Sources.ToDictionary(x => x.Id, x => x.SourceDigest);
                 var observations = new List<FleetDiagnosticSnapshot>();
                 var expires = DateTimeOffset.MaxValue;
