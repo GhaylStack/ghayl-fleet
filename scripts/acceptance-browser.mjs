@@ -814,7 +814,7 @@ try {
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    await go(page, dashboard + '/');
+    await go(page, dashboard + '/?culture=ar-OM');
     await expect(page.getByRole('heading', { name: 'أسطولك في لمحة', exact: true })).toBeVisible();
     const overviewFits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
     check(overviewFits, 'Installed Arabic overview has no document overflow at ' + width + ' px');
