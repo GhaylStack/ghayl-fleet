@@ -588,4 +588,46 @@
   <data name="FleetField.PurchaseOrderStatus" xml:space="preserve">
     <value>Purchase order status</value>
   </data>
+  <data name="Fleet.RetiredTireFitment" xml:space="preserve">
+    <value>A retired vehicle cannot receive a tire fitment.</value>
+  </data>
+  <data name="Fleet.TireStockQuantity" xml:space="preserve">
+    <value>A stock-sourced tire requires an issue of exactly one unit.</value>
+  </data>
+  <data name="Fleet.TirePositionOccupied" xml:space="preserve">
+    <value>A target tire position is already occupied.</value>
+  </data>
+  <data name="Fleet.TireFitmentCount" xml:space="preserve">
+    <value>A tire change requires between 1 and 16 positions.</value>
+  </data>
+  <data name="Fleet.TireFitmentIdentifiers" xml:space="preserve">
+    <value>A valid tire vehicle or work order is required.</value>
+  </data>
+  <data name="Fleet.TireSourceRequired" xml:space="preserve">
+    <value>Choose one tire source, either a stock issue or an external reference.</value>
+  </data>
+  <data name="Fleet.TirePositionCode" xml:space="preserve">
+    <value>Each target tire position must be a unique alphanumeric code.</value>
+  </data>
+  <data name="Fleet.TireRevisionRequired" xml:space="preserve">
+    <value>Each tire change requires a unique tire and its revision.</value>
+  </data>
+  <data name="Fleet.TireStockAlreadyLinked" xml:space="preserve">
+    <value>This stock issue is already linked to a tire.</value>
+  </data>
+  <data name="Fleet.TireAlreadyPositioned" xml:space="preserve">
+    <value>This tire is already in the requested position.</value>
+  </data>
+  <data name="Fleet.TireSerialDuplicate" xml:space="preserve">
+    <value>This tire serial number is already registered.</value>
+  </data>
+  <data name="FleetField.TireStatus" xml:space="preserve">
+    <value>tire status</value>
+  </data>
+  <data name="FleetField.TireSerialNumber" xml:space="preserve">
+    <value>tire serial number</value>
+  </data>
+  <data name="FleetField.TirePosition" xml:space="preserve">
+    <value>tire position</value>
+  </data>
 </root>

@@ -588,4 +588,46 @@
   <data name="FleetField.PurchaseOrderStatus" xml:space="preserve">
     <value>حالة أمر الشراء</value>
   </data>
+  <data name="Fleet.RetiredTireFitment" xml:space="preserve">
+    <value>لا يمكن تركيب إطار على مركبة متقاعدة.</value>
+  </data>
+  <data name="Fleet.TireStockQuantity" xml:space="preserve">
+    <value>يتطلب تسجيل إطار من المخزون حركة صرف لوحدة واحدة فقط.</value>
+  </data>
+  <data name="Fleet.TirePositionOccupied" xml:space="preserve">
+    <value>يوجد إطار في أحد المواضع المطلوبة.</value>
+  </data>
+  <data name="Fleet.TireFitmentCount" xml:space="preserve">
+    <value>يجب أن يتضمن تغيير الإطارات من موضع واحد إلى 16 موضعًا.</value>
+  </data>
+  <data name="Fleet.TireFitmentIdentifiers" xml:space="preserve">
+    <value>اختر مركبة أو أمر عمل صالحًا لسجل الإطار.</value>
+  </data>
+  <data name="Fleet.TireSourceRequired" xml:space="preserve">
+    <value>اختر مصدرًا واحدًا للإطار، إما حركة صرف من المخزون أو مرجعًا خارجيًا.</value>
+  </data>
+  <data name="Fleet.TirePositionCode" xml:space="preserve">
+    <value>استخدم رمزًا فريدًا لكل موضع، يتكون من أحرف لاتينية أو أرقام ويمكن أن يحتوي على شرطات.</value>
+  </data>
+  <data name="Fleet.TireRevisionRequired" xml:space="preserve">
+    <value>حدّد إطارًا مختلفًا لكل تغيير وأرفق رقم مراجعته الحالية.</value>
+  </data>
+  <data name="Fleet.TireStockAlreadyLinked" xml:space="preserve">
+    <value>حركة الصرف هذه مرتبطة بإطار بالفعل.</value>
+  </data>
+  <data name="Fleet.TireAlreadyPositioned" xml:space="preserve">
+    <value>الإطار في الموضع المطلوب بالفعل.</value>
+  </data>
+  <data name="Fleet.TireSerialDuplicate" xml:space="preserve">
+    <value>الرقم التسلسلي لهذا الإطار مسجّل بالفعل.</value>
+  </data>
+  <data name="FleetField.TireStatus" xml:space="preserve">
+    <value>حالة الإطار</value>
+  </data>
+  <data name="FleetField.TireSerialNumber" xml:space="preserve">
+    <value>الرقم التسلسلي للإطار</value>
+  </data>
+  <data name="FleetField.TirePosition" xml:space="preserve">
+    <value>موضع الإطار</value>
+  </data>
 </root>

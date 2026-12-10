@@ -123,6 +123,17 @@ internal static class FleetMessages
         "The receipt exceeds the remaining purchase quantity." => "Fleet.PurchaseReceiptExceedsRemaining",
         "A purchase receipt is required." => "Fleet.PurchaseReceiptRequired",
         "The reversal exceeds the unreversed receipt quantity." => "Fleet.PurchaseReversalExceedsRemaining",
+        "A retired vehicle cannot receive a tire fitment." => "Fleet.RetiredTireFitment",
+        "A stock-sourced tire requires an issue of exactly one unit." => "Fleet.TireStockQuantity",
+        "A target tire position is already occupied." => "Fleet.TirePositionOccupied",
+        "A tire change requires between 1 and 16 positions." => "Fleet.TireFitmentCount",
+        "A valid tire vehicle or work order is required." => "Fleet.TireFitmentIdentifiers",
+        "Choose one tire source, either a stock issue or an external reference." => "Fleet.TireSourceRequired",
+        "Each target tire position must be a unique alphanumeric code." => "Fleet.TirePositionCode",
+        "Each tire change requires a unique tire and its revision." => "Fleet.TireRevisionRequired",
+        "This stock issue is already linked to a tire." => "Fleet.TireStockAlreadyLinked",
+        "This tire is already in the requested position." => "Fleet.TireAlreadyPositioned",
+        "This tire serial number is already registered." => "Fleet.TireSerialDuplicate",
         _ => "Fleet.InvalidState"
     };
 
@@ -208,4 +219,7 @@ internal enum FleetField
     CorrectionReason,
     Supplier,
     PurchaseOrderStatus,
+    TireStatus,
+    TireSerialNumber,
+    TirePosition,
 }
