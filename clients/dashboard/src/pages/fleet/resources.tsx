@@ -404,7 +404,7 @@ function RecordDialog({
   actions: React.ReactNode;
 }) {
   const { t } = useTranslation("fleet");
-  const { settings } = useFleet();
+  const { can, settings } = useFleet();
   const fields = Object.entries(record).filter(
     ([key, value]) =>
       ![
@@ -525,6 +525,14 @@ function RecordDialog({
             </div>
           )}
           <div className="flex flex-wrap gap-2 border-t border-[var(--color-border)] pt-4">
+            {resource === "work-orders" && typeof record.vehicleId === "string" && can("Maintain") &&
+              (record.status === "open" || record.status === "in-progress") && (
+                <Button asChild variant="outline">
+                  <Link to={`/fleet/vehicles/${record.vehicleId}?${new URLSearchParams({ tab: "tires", workOrderId: record.id })}`}>
+                    {t("vehicle.workOrderTires")}
+                  </Link>
+                </Button>
+              )}
             {actions}
           </div>
         </div>

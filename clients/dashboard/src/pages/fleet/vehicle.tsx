@@ -194,7 +194,7 @@ export function VehiclePage() {
           embedded
         />
       )}
-      {tab === "tires" && <TirePanel vehicleId={id} />}
+      {tab === "tires" && <TirePanel vehicleId={id} workOrderId={params.get("workOrderId") ?? undefined} />}
       {tab === "qr" && <VehicleQr id={id} code={vehicle.code} />}
       {editing && (
         <ResourceEditor
