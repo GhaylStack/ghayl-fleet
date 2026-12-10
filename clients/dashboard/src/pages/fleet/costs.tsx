@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import { Download } from "lucide-react";
 import { fleetCostSummary, type FleetRecord } from "@/api/fleet";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/auth/use-auth";
+import { DepreciationPanel } from "./depreciation-panel";
 import { useFleet } from "./context";
 import { useFleetFormat } from "./hooks";
 import { FleetError, FleetLoading, FleetSection, FleetTable, Metric } from "./ui";
@@ -13,8 +15,10 @@ export function FleetCosts({ from, to, vehicleId }: { from: string; to: string; 
   const { tenant, settings } = useFleet();
   const { t } = useTranslation("fleet");
   const format = useFleetFormat();
+  const { user, impersonation } = useAuth();
+  const scope = [tenant, user?.id, impersonation?.actorUserId, from, to, vehicleId];
   const query = useQuery({
-    queryKey: ["fleet", tenant, "cost-summary", { from, to, vehicleId }],
+    queryKey: ["fleet", tenant, "cost-summary", { from, to, vehicleId }, user?.id, impersonation?.actorUserId],
     queryFn: () => fleetCostSummary(from, to, vehicleId),
   });
   if (query.isPending) return <FleetLoading />;
@@ -79,5 +83,6 @@ export function FleetCosts({ from, to, vehicleId }: { from: string; to: string; 
       columns={[{ name: "vehicleId", type: "vehicle" }, { name: "fuelCost" },
         ...(showCharging ? [{ name: "chargingEnergyKwh" }, { name: "chargingCost" }] : []),
         { name: "additionalExpenseCost" }, { name: "totalCost" }, { name: "costPerDistance" }]} />
+    <DepreciationPanel key={JSON.stringify([...scope, data.currency])} data={data} />
   </FleetSection>;
 }
