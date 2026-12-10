@@ -16,14 +16,14 @@ partial class FleetDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261207043313_FuelCardImportStorage";
+    public override string LastMigrationId => "20261210150958_ChargingSessionLedger";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder
             .HasDefaultSchema("fleet")
-            .HasAnnotation("ProductVersion", "11.0.0")
+            .HasAnnotation("ProductVersion", "11.0.1")
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -137,6 +137,195 @@ partial class FleetDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("TenantId", "VehicleId", "StartUtc", "EndUtc");
 
                 b.ToTable("Assignments", "fleet");
+
+                b.HasAnnotation("Finbuckle:MultiTenant", true);
+            });
+
+        modelBuilder.Entity("GhaylFleet.Modules.Fleet.Domain.FleetChargingEvent", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("CreatedBy")
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset>("CreatedOnUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Currency")
+                    .IsRequired()
+                    .HasMaxLength(3)
+                    .HasColumnType("character varying(3)");
+
+                b.Property<int>("EndOffsetMinutes")
+                    .HasColumnType("integer");
+
+                b.Property<DateTimeOffset>("EndedOnUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<decimal>("EnergyKwh")
+                    .HasPrecision(18, 3)
+                    .HasColumnType("numeric(18,3)");
+
+                b.Property<string>("LastModifiedBy")
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset?>("LastModifiedOnUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Location")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<int>("Revision")
+                    .IsConcurrencyToken()
+                    .HasColumnType("integer");
+
+                b.Property<string>("Source")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<int>("StartOffsetMinutes")
+                    .HasColumnType("integer");
+
+                b.Property<DateTimeOffset>("StartedOnUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("TenantId")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<decimal>("TotalCost")
+                    .HasPrecision(18, 3)
+                    .HasColumnType("numeric(18,3)");
+
+                b.Property<Guid>("TransactionId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("UnitId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("VehicleId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("TenantId", "TransactionId")
+                    .IsUnique();
+
+                b.HasIndex("TenantId", "UnitId");
+
+                b.HasIndex("TenantId", "VehicleId", "EndedOnUtc");
+
+                b.ToTable("ChargingEvents", "fleet", t =>
+                    {
+                        t.HasCheckConstraint("CK_ChargingEvents_Cost", "\"TotalCost\" BETWEEN 0 AND 1000000000");
+
+                        t.HasCheckConstraint("CK_ChargingEvents_Currency", "\"Currency\" ~ '^[A-Z]{3}$'");
+
+                        t.HasCheckConstraint("CK_ChargingEvents_Energy", "\"EnergyKwh\" > 0 AND \"EnergyKwh\" <= 1000000000");
+
+                        t.HasCheckConstraint("CK_ChargingEvents_Offsets", "\"StartOffsetMinutes\" BETWEEN -840 AND 840 AND \"EndOffsetMinutes\" BETWEEN -840 AND 840");
+
+                        t.HasCheckConstraint("CK_ChargingEvents_Period", "isfinite(\"StartedOnUtc\") AND isfinite(\"EndedOnUtc\") AND \"EndedOnUtc\" > \"StartedOnUtc\" AND \"EndedOnUtc\" - \"StartedOnUtc\" <= interval '366 days'");
+
+                        t.HasCheckConstraint("CK_ChargingEvents_Transaction", "\"TransactionId\" <> '00000000-0000-0000-0000-000000000000'::uuid");
+                    });
+
+                b.HasAnnotation("Finbuckle:MultiTenant", true);
+            });
+
+        modelBuilder.Entity("GhaylFleet.Modules.Fleet.Domain.FleetChargingRevision", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("CreatedBy")
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset>("CreatedOnUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Currency")
+                    .IsRequired()
+                    .HasMaxLength(3)
+                    .HasColumnType("character varying(3)");
+
+                b.Property<int>("EndOffsetMinutes")
+                    .HasColumnType("integer");
+
+                b.Property<DateTimeOffset>("EndedOnUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<decimal>("EnergyKwh")
+                    .HasPrecision(18, 3)
+                    .HasColumnType("numeric(18,3)");
+
+                b.Property<Guid>("EventId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("EventRevision")
+                    .HasColumnType("integer");
+
+                b.Property<string>("LastModifiedBy")
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset?>("LastModifiedOnUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Location")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<string>("Reason")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<int>("Revision")
+                    .IsConcurrencyToken()
+                    .HasColumnType("integer");
+
+                b.Property<int>("StartOffsetMinutes")
+                    .HasColumnType("integer");
+
+                b.Property<DateTimeOffset>("StartedOnUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("TenantId")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<decimal>("TotalCost")
+                    .HasPrecision(18, 3)
+                    .HasColumnType("numeric(18,3)");
+
+                b.Property<Guid?>("UnitId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("TenantId", "UnitId");
+
+                b.HasIndex("TenantId", "EventId", "EventRevision")
+                    .IsUnique();
+
+                b.ToTable("ChargingRevisions", "fleet", t =>
+                    {
+                        t.HasCheckConstraint("CK_ChargingRevisions_Cost", "\"TotalCost\" BETWEEN 0 AND 1000000000");
+
+                        t.HasCheckConstraint("CK_ChargingRevisions_Currency", "\"Currency\" ~ '^[A-Z]{3}$'");
+
+                        t.HasCheckConstraint("CK_ChargingRevisions_Energy", "\"EnergyKwh\" > 0 AND \"EnergyKwh\" <= 1000000000");
+
+                        t.HasCheckConstraint("CK_ChargingRevisions_Offsets", "\"StartOffsetMinutes\" BETWEEN -840 AND 840 AND \"EndOffsetMinutes\" BETWEEN -840 AND 840");
+
+                        t.HasCheckConstraint("CK_ChargingRevisions_Period", "isfinite(\"StartedOnUtc\") AND isfinite(\"EndedOnUtc\") AND \"EndedOnUtc\" > \"StartedOnUtc\" AND \"EndedOnUtc\" - \"StartedOnUtc\" <= interval '366 days'");
+
+                        t.HasCheckConstraint("CK_ChargingRevisions_Reason", "(\"EventRevision\" = 1 AND \"Reason\" IS NULL) OR (\"EventRevision\" > 1 AND \"Reason\" IS NOT NULL AND btrim(\"Reason\") <> '')");
+                    });
 
                 b.HasAnnotation("Finbuckle:MultiTenant", true);
             });
@@ -1363,6 +1552,26 @@ partial class FleetDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("GhaylFleet.Modules.Fleet.Domain.FleetVehicle", null)
                     .WithMany()
                     .HasForeignKey("TenantId", "VehicleId")
+                    .HasPrincipalKey("TenantId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("GhaylFleet.Modules.Fleet.Domain.FleetChargingEvent", b =>
+            {
+                b.HasOne("GhaylFleet.Modules.Fleet.Domain.FleetVehicle", null)
+                    .WithMany()
+                    .HasForeignKey("TenantId", "VehicleId")
+                    .HasPrincipalKey("TenantId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("GhaylFleet.Modules.Fleet.Domain.FleetChargingRevision", b =>
+            {
+                b.HasOne("GhaylFleet.Modules.Fleet.Domain.FleetChargingEvent", null)
+                    .WithMany()
+                    .HasForeignKey("TenantId", "EventId")
                     .HasPrincipalKey("TenantId", "Id")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
