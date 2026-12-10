@@ -10,6 +10,7 @@ public sealed record FleetDiagnosticGrant(string TenantId, Guid InstallationId, 
     long MappingRevision, FleetPidSupport Live, bool TroubleCodes, FleetPidSupport? FreezeFrame)
 {
     public Guid? MappingId { get; init; }
+    internal FleetLiveDeviceApproval? Authority { get; init; }
     public override string ToString() => nameof(FleetDiagnosticGrant);
 }
 
@@ -65,24 +66,29 @@ public sealed class FleetDiagnosticReader(string? configuredTenant, Guid approve
         var grant = await access.ResolveAsync(vehicleId, start, end, ct).ConfigureAwait(false);
         ct.ThrowIfCancellationRequested();
         if (grant is null || grant.TenantId != configuredTenant || grant.InstallationId != approvedInstallation ||
-            grant.VehicleId != vehicleId || grant.DeviceId <= 0 || grant.MappingRevision <= 0 || grant.Live is null)
+            grant.VehicleId != vehicleId || grant.DeviceId <= 0 || grant.Live is null || grant.Authority is not { } approval ||
+            !approval.Matches(grant.TenantId, grant.InstallationId, vehicleId, grant.DeviceId, grant.MappingId, grant.MappingRevision) ||
+            !approval.Covers(FleetDeviceCapability.Diagnostics, start, end, clock.GetUtcNow()))
             return Unavailable;
 
-        var capture = await source.ReadAsync(grant, start, end, ct).ConfigureAwait(false);
+        // Keep actor, owner and registry decisions inside the authorization boundary.
+        var capture = await source.ReadAsync(grant with { Authority = null }, start, end, ct).ConfigureAwait(false);
         ct.ThrowIfCancellationRequested();
         if (capture is null || !MatchesGrant(capture, grant)) return Unavailable;
         var observed = clock.GetUtcNow();
         var snapshot = Normalize(capture, grant, start, end, observed);
         var current = await access.ResolveAsync(vehicleId, start, end, ct).ConfigureAwait(false);
         ct.ThrowIfCancellationRequested();
-        if (current != grant) return Unavailable;
+        if (current != grant || !approval.Covers(FleetDeviceCapability.Diagnostics, start, end, clock.GetUtcNow()))
+            return Unavailable;
         return snapshot is null ? new("invalid-capture") : new("ok", snapshot);
     }
 
     private static bool MatchesGrant(FleetDiagnosticCapture capture, FleetDiagnosticGrant grant) =>
         capture.TenantId == grant.TenantId && capture.InstallationId == grant.InstallationId &&
         capture.VehicleId == grant.VehicleId && capture.DeviceId == grant.DeviceId &&
-        capture.MappingRevision == grant.MappingRevision && capture.MappingId == grant.MappingId;
+        grant.MappingId is { } mappingId && mappingId != Guid.Empty &&
+        capture.MappingRevision == grant.MappingRevision && capture.MappingId == mappingId;
 
     internal static FleetDiagnosticSnapshot? Normalize(FleetDiagnosticCapture capture, FleetDiagnosticGrant grant,
         DateTimeOffset start, DateTimeOffset end, DateTimeOffset observed)

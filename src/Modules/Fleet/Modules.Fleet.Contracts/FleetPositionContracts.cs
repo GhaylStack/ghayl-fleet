@@ -9,7 +9,7 @@ public interface IFleetPositionReader
 public sealed record FleetPositionBatch(string Status, IReadOnlyList<FleetPosition> Positions);
 
 /// <summary>Event, upstream receipt and Fleet observation are separate instants.</summary>
-public sealed record FleetPosition(Guid InstallationId, Guid VehicleId, long MappingRevision, long DeviceId,
+public sealed record FleetPosition(Guid InstallationId, Guid VehicleId, Guid MappingId, long MappingRevision, long DeviceId,
     long PositionId, DateTimeOffset EventTimeUtc, DateTimeOffset ProviderReceivedUtc,
     DateTimeOffset ObservedOnUtc, decimal Latitude, decimal Longitude)
 {

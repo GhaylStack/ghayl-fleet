@@ -1,6 +1,6 @@
 # Device mapping decisions
 
-This internal draft has no route, provider call, registration, activation switch or migration. Keep it isolated until an explicit migration, model snapshot and PostgreSQL tests are reviewed. In particular the ownership change and retirement path now needs the mapping table.
+The internal mapping service has no public route or active provider registration. The FleetDeviceEvidence migration supplies the mapping and capture tables. Apply and verify the reviewed migration before using the ownership change or retirement paths.
 
 ## Authority and scope
 
@@ -13,6 +13,12 @@ Fresh Manage and active current owner scope are required. Temporary beneficiary 
 * Add a bounded half-open interval. Omit its start for immediate effect. Otherwise schedule a future instant. Past starts, sub-microsecond timestamps and spans over the existing 366-day Fleet period limit are rejected. Adjacent intervals are allowed. A device and a vehicle each have at most one overlapping assignment per tenant and installation.
 * Replace by supplying the old ID and revision. This closes the prior decision immediately and inserts a new linked decision atomically. A future replacement therefore creates a gap. To schedule an adjacent handover without that gap, add the next non-overlapping window. Explicit revocation also requires a revision. Neither action erases history.
 * A unit transfer, ownership category change or transition into retirement closes outstanding mappings across installations inside the vehicle transaction. Returning to an earlier owner or operational status never reopens them. Listing is paged and limited to the current owner and chosen installation. A separate restricted retention process must handle historical records after transfer.
-* ResolveDeviceMappingAsync requires a currently live mapping covering both inclusive range endpoints. A single instant is valid. Call before external work, release the lock, then resolve again inside FleetWriter immediately before persistence. Compare the whole snapshot, including actor, capability, evidence, mapping ID and revision. Replacement starts a new revision sequence. The earlier position-reader grant shape needs this identity before activation. A lookup is not permission to expose telemetry to normal Fleet readers.
+* ResolveDeviceMappingAsync requires a currently live mapping covering both inclusive range endpoints. A single instant is valid. Call before external work, release the lock, then resolve again inside FleetWriter immediately before persistence. Compare the whole snapshot, including actor, capability, evidence, mapping ID and revision. Replacement starts a new revision sequence. Keep telemetry restricted to independently authorized callers.
+
+## Standalone reader requirements
+
+The position and diagnostic readers require a server-only FleetLiveDeviceApproval on each grant. The in-module resolver must independently resolve current owner authority and active registry rights before and after external work. Use the intersection of all applicable validity windows and an immutable positive policy revision. Advance that revision whenever authority, source, retention or rights change, including withdrawal followed by reapproval. Refuse ambiguous records. Return no grant if verification is unavailable. An unchanged grant still expires at its exclusive cutoff.
+
+Successful position and diagnostic observations include the exact mapping ID and revision. Never send server policy metadata to an external provider. A provider-supplied identifier alone cannot establish approval. The stored diagnostic path independently checks its own current mapping and storage policy under the tenant lock. The standalone reader check does not supply that registry or activate ingestion.
 
 Before integration, review migration-level overlap protection, concurrent races and rollback, configuration and consent revocation, active account changes, retention enforcement and deletion, metadata-only diagnostics and scoped read permissions. Validate real approved devices and provider behavior independently.

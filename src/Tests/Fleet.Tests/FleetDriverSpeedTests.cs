@@ -63,11 +63,15 @@ public sealed class FleetDriverSpeedTests
     // never production observations or evidence of physical driver identity.
     private sealed class CaptureSource : IFleetDiagnosticAccess, IFleetDiagnosticSource
     {
+        private readonly FleetLiveDeviceApproval approval = new(
+            new("tenant", Guid.NewGuid(), Installation, Vehicle, Guid.NewGuid(), 41, Mapping, 3,
+                FleetDeviceCapability.Diagnostics, Guid.NewGuid(), Guid.NewGuid()), 1, Start, End.AddHours(1));
+
         public Task<FleetDiagnosticGrant?> ResolveAsync(Guid vehicleId, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken ct)
         {
             ct.ThrowIfCancellationRequested();
             return Task.FromResult<FleetDiagnosticGrant?>(new("tenant", Installation, vehicleId, 41, 3,
-                new(false, false, true), false, new(false, false, true)) { MappingId = Mapping });
+                new(false, false, true), false, new(false, false, true)) { MappingId = Mapping, Authority = approval });
         }
 
         public Task<FleetDiagnosticCapture?> ReadAsync(FleetDiagnosticGrant grant, DateTimeOffset fromUtc,

@@ -13,6 +13,8 @@ public sealed record FleetTraccarOptions(bool Enabled = false, string? TenantId 
 /// <summary>Server-side authorization result. Never bind a grant from an HTTP request.</summary>
 public sealed record FleetPositionGrant(string TenantId, Guid InstallationId, Guid VehicleId, long DeviceId, long MappingRevision)
 {
+    public Guid MappingId { get; init; }
+    internal FleetLiveDeviceApproval? Authority { get; init; }
     public override string ToString() => nameof(FleetPositionGrant);
 }
 
@@ -118,7 +120,9 @@ public sealed class FleetTraccarPositionReader : IFleetPositionReader, IDisposab
         var grant = await access.ResolveAsync(vehicleId, start, end, ct).ConfigureAwait(false);
         ct.ThrowIfCancellationRequested();
         if (grant is null || grant.TenantId != options.TenantId || grant.InstallationId != options.InstallationId ||
-            grant.VehicleId != vehicleId || grant.DeviceId <= 0 || grant.MappingRevision <= 0) return Unavailable;
+            grant.VehicleId != vehicleId || grant.DeviceId <= 0 || grant.Authority is not { } approval ||
+            !approval.Matches(grant.TenantId, grant.InstallationId, vehicleId, grant.DeviceId, grant.MappingId, grant.MappingRevision) ||
+            !approval.Covers(FleetDeviceCapability.Position, start, end, clock.GetUtcNow())) return Unavailable;
 
         // Ask for one extra row so a full page cannot be mistaken for a complete window.
         string path = "api/positions?deviceId=" + grant.DeviceId.ToString(CultureInfo.InvariantCulture) +
@@ -153,7 +157,8 @@ public sealed class FleetTraccarPositionReader : IFleetPositionReader, IDisposab
         if (result == Unavailable) return Unavailable;
         var current = await access.ResolveAsync(vehicleId, start, end, ct).ConfigureAwait(false);
         ct.ThrowIfCancellationRequested();
-        return current == grant ? result : Unavailable;
+        return current == grant && approval.Covers(FleetDeviceCapability.Position, start, end, clock.GetUtcNow())
+            ? result : Unavailable;
     }
 
     private static string Timestamp(DateTimeOffset value) =>
@@ -175,7 +180,7 @@ public sealed class FleetTraccarPositionReader : IFleetPositionReader, IDisposab
                 !Coordinate(row, "latitude", 90, out decimal lat) || !Coordinate(row, "longitude", 180, out decimal lon))
                 return Unavailable;
 
-            var position = new FleetPosition(grant.InstallationId, grant.VehicleId, grant.MappingRevision, device, id,
+            var position = new FleetPosition(grant.InstallationId, grant.VehicleId, grant.MappingId, grant.MappingRevision, device, id,
                 fix, received, observed, lat, lon);
             if (!unique.TryAdd(id, position) && unique[id] != position) return Unavailable;
         }

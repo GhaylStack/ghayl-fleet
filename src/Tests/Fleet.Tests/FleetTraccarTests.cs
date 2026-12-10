@@ -15,7 +15,11 @@ public sealed class FleetTraccarTests
     private static readonly DateTimeOffset End = new(2026, 12, 5, 10, 0, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset Start = End.AddHours(-1);
     private static FleetTraccarOptions Approved => new(true, "tenant-a", Installation, "https://10.0.0.8:8443");
-    private static FleetPositionGrant Grant => new("tenant-a", Installation, Vehicle, 41, 3);
+    private static readonly FleetLiveDeviceApproval Approval = new(
+        new("tenant-a", Guid.NewGuid(), Installation, Vehicle, Guid.NewGuid(), 41, Guid.NewGuid(), 3,
+            FleetDeviceCapability.Position, Guid.NewGuid(), Guid.NewGuid()), 1, Start, End.AddHours(1));
+    private static FleetPositionGrant Grant => new("tenant-a", Installation, Vehicle, 41, 3)
+        { MappingId = Approval.Mapping.MappingId, Authority = Approval };
     private const string FixtureBearer = "fixture-only";
     private const string Point = """
         {"id":7,"deviceId":41,"valid":true,"latitude":12.125,"longitude":-30.25,
@@ -25,7 +29,8 @@ public sealed class FleetTraccarTests
 
     private sealed class Clock : TimeProvider
     {
-        public override DateTimeOffset GetUtcNow() => End.AddMinutes(5);
+        internal DateTimeOffset Now { get; set; } = End.AddMinutes(5);
+        public override DateTimeOffset GetUtcNow() => Now;
     }
 
     private sealed class Access : IFleetPositionAccess
@@ -119,6 +124,11 @@ public sealed class FleetTraccarTests
         await DeniedAsync(Approved, FixtureBearer, null);
         FleetPositionGrant?[] rejected =
         [
+            Grant with { MappingId = Guid.Empty }, Grant with { MappingId = Guid.NewGuid() }, Grant with { Authority = null },
+            Grant with { Authority = Approval with { PolicyRevision = 0 } },
+            Grant with { Authority = Approval with { FromInclusiveUtc = Start.AddSeconds(1) } },
+            Grant with { Authority = Approval with { UntilExclusiveUtc = End.AddMinutes(5) } },
+            Grant with { Authority = Approval with { Mapping = Approval.Mapping with { Capability = FleetDeviceCapability.Diagnostics } } },
             null, Grant with { TenantId = "tenant-b" }, Grant with { InstallationId = Guid.NewGuid() },
             Grant with { VehicleId = Guid.NewGuid() }, Grant with { DeviceId = 0 }, Grant with { MappingRevision = 0 }
         ];
@@ -171,6 +181,7 @@ public sealed class FleetTraccarTests
         point.InstallationId.ShouldBe(Installation);
         point.VehicleId.ShouldBe(Vehicle);
         point.MappingRevision.ShouldBe(3);
+        point.MappingId.ShouldBe(Approval.Mapping.MappingId);
         point.DeviceId.ShouldBe(41);
         point.PositionId.ShouldBe(7);
         point.EventTimeUtc.ShouldBe(Start.AddMinutes(15));
@@ -206,6 +217,25 @@ public sealed class FleetTraccarTests
         await RevokedAsync(Grant with { DeviceId = 42 });
         await RevokedAsync(Grant with { VehicleId = Guid.NewGuid() });
         await RevokedAsync(Grant with { InstallationId = Guid.NewGuid() });
+        var replacement = Approval.Mapping with { MappingId = Guid.NewGuid() };
+        await RevokedAsync(Grant with { MappingId = replacement.MappingId, Authority = Approval with { Mapping = replacement } });
+        await RevokedAsync(Grant with { Authority = Approval with { PolicyRevision = 2 } });
+        await RevokedAsync(Grant with { Authority = Approval with { Mapping = Approval.Mapping with { ActorId = Guid.NewGuid() } } });
+    }
+
+    [Fact]
+    public async Task Expiry_during_position_read_discards_even_an_unchanged_grant()
+    {
+        var clock = new Clock();
+        var access = new Access();
+        using var transport = new Transport((_, _) =>
+        {
+            clock.Now = Approval.UntilExclusiveUtc;
+            return Reply("[" + Point + "]");
+        });
+        using var reader = new FleetTraccarPositionReader(Approved, FixtureBearer, access, clock, transport);
+        Unavailable(await reader.ReadAsync(Vehicle, Start, End, Ct));
+        access.Calls.ShouldBe(2);
     }
 
     [Fact]

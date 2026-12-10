@@ -13,13 +13,19 @@ public sealed class FleetDiagnosticTests
     private static readonly DateTimeOffset End = new(2026, 12, 5, 10, 0, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset Start = End.AddHours(-1);
     private static readonly FleetPidSupport All = new(true, true, true);
-    private static FleetDiagnosticGrant Grant => new("tenant", Installation, Vehicle, 41, 3, All, true, All);
+    private static readonly FleetLiveDeviceApproval Approval = new(
+        new("tenant", Guid.NewGuid(), Installation, Vehicle, Guid.NewGuid(), 41, Guid.NewGuid(), 3,
+            FleetDeviceCapability.Diagnostics, Guid.NewGuid(), Guid.NewGuid()), 1, Start, End.AddHours(1));
+    private static FleetDiagnosticGrant Grant => new("tenant", Installation, Vehicle, 41, 3, All, true, All)
+        { MappingId = Approval.Mapping.MappingId, Authority = Approval };
     private static FleetDiagnosticCapture Capture => new("tenant", Installation, Vehicle, 41, 3, "sample-7",
-        End.AddMinutes(-3).ToOffset(TimeSpan.FromHours(4)), End.AddMinutes(-2), null, null, null);
+        End.AddMinutes(-3).ToOffset(TimeSpan.FromHours(4)), End.AddMinutes(-2), null, null, null)
+        { MappingId = Approval.Mapping.MappingId };
 
     private sealed class Clock : TimeProvider
     {
-        public override DateTimeOffset GetUtcNow() => End;
+        internal DateTimeOffset Now { get; set; } = End;
+        public override DateTimeOffset GetUtcNow() => Now;
     }
 
     private sealed class Boundary : IFleetDiagnosticAccess, IFleetDiagnosticSource
@@ -42,7 +48,8 @@ public sealed class FleetDiagnosticTests
             DateTimeOffset toUtc, CancellationToken ct)
         {
             ct.ThrowIfCancellationRequested();
-            grant.ShouldBe(Current);
+            grant.Authority.ShouldBeNull();
+            grant.ShouldBe(Current.ShouldNotBeNull() with { Authority = null });
             fromUtc.ShouldBe(Start);
             toUtc.ShouldBe(End);
             Reads++;
@@ -58,7 +65,9 @@ public sealed class FleetDiagnosticTests
     {
         var result = await new Boundary { Current = grant ?? Grant, Sample = capture }.FetchAsync();
         result.Status.ShouldBe("ok");
-        return result.Snapshot.ShouldNotBeNull();
+        var snapshot = result.Snapshot.ShouldNotBeNull();
+        snapshot.MappingId.ShouldBe(Approval.Mapping.MappingId);
+        return snapshot;
     }
 
     private static async Task InvalidAsync(FleetDiagnosticCapture capture)
@@ -166,6 +175,11 @@ public sealed class FleetDiagnosticTests
     {
         FleetDiagnosticGrant?[] denied =
         [
+            Grant with { MappingId = null }, Grant with { MappingId = Guid.Empty }, Grant with { Authority = null },
+            Grant with { Authority = Approval with { Mapping = Approval.Mapping with { ApprovalId = Guid.Empty } } },
+            Grant with { Authority = Approval with { Mapping = Approval.Mapping with { RetentionPolicyId = Guid.Empty } } },
+            Grant with { Authority = Approval with { Mapping = Approval.Mapping with { ActorId = Guid.Empty } } },
+            Grant with { Authority = Approval with { UntilExclusiveUtc = End } },
             null, Grant with { TenantId = "other" }, Grant with { InstallationId = Guid.NewGuid() },
             Grant with { VehicleId = Guid.NewGuid() }, Grant with { DeviceId = 0 }, Grant with { MappingRevision = 0 }
         ];
@@ -175,8 +189,13 @@ public sealed class FleetDiagnosticTests
             (await boundary.FetchAsync()).Status.ShouldBe("unavailable");
             boundary.Reads.ShouldBe(0);
         }
+        var replacement = Approval.Mapping with { MappingId = Guid.NewGuid() };
         FleetDiagnosticGrant?[] revoked =
         [
+            Grant with { MappingId = replacement.MappingId, Authority = Approval with { Mapping = replacement } },
+            Grant with { Authority = Approval with { PolicyRevision = 2 } },
+            Grant with { Authority = Approval with { Mapping = Approval.Mapping with { UnitId = Guid.NewGuid() } } },
+            Grant with { Authority = Approval with { Mapping = Approval.Mapping with { ApprovalId = Guid.NewGuid() } } },
             null, Grant with { MappingRevision = 4 }, Grant with { TenantId = "other" },
             Grant with { Live = new(false, false, false) }, Grant with { DeviceId = 42 }
         ];
@@ -188,6 +207,21 @@ public sealed class FleetDiagnosticTests
             result.Snapshot.ShouldBeNull();
             boundary.Reads.ShouldBe(1);
         }
+    }
+
+    [Fact]
+    public async Task Capture_identity_and_live_expiry_must_both_hold_at_release()
+    {
+        foreach (Guid? id in new Guid?[] { null, Guid.Empty, Guid.NewGuid() })
+        {
+            var mismatch = new Boundary { Sample = Capture with { MappingId = id } };
+            (await mismatch.FetchAsync()).Status.ShouldBe("unavailable");
+        }
+        var clock = new Clock();
+        var boundary = new Boundary { DuringRead = _ => clock.Now = Approval.UntilExclusiveUtc };
+        var reader = new FleetDiagnosticReader("tenant", Installation, boundary, boundary, clock);
+        (await reader.ReadAsync(Vehicle, Start, End, Ct)).Status.ShouldBe("unavailable");
+        boundary.Reads.ShouldBe(1);
     }
 
     [Fact]
