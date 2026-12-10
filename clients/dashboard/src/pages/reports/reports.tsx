@@ -99,7 +99,7 @@ function ReportPanel({ report }: { report: Definition }) {
     if (request.current || dirty || !query.isSuccess) return;
     const controller = new AbortController();
     const session = captureReportSession(controller, report.id.startsWith("fleet-"));
-    if (!session.isCurrent()) { session.stop(); return; }
+    if (!session.canStart()) { session.stop(); toast.error(t("exportSession")); return; }
     request.current = controller;
     setDownloading(true);
     const endDownload = () => { request.current = null; setDownloading(false); };
@@ -120,7 +120,13 @@ function ReportPanel({ report }: { report: Definition }) {
   }
   return <section className="space-y-4">
     <EntityListCard className="space-y-4 p-4"><h2 className="font-semibold">{report.name}</h2>
-      <form className="flex flex-wrap items-end gap-3" onSubmit={e=>{e.preventDefault();setPage(1);setApplied({...filters});void (!dirty && query.refetch());}}>
+      <form className="flex flex-wrap items-end gap-3" onSubmit={e=>{
+        e.preventDefault();
+        if (dirty) request.current?.abort();
+        setPage(1);
+        setApplied({...filters});
+        if (!dirty) void query.refetch();
+      }}>
         {(["from","to"] as const).filter(key=>report.filters.includes(key)).map(key=><Field key={key} id={"report-"+key} label={t(key)}>
           <Input type="date" id={"report-"+key} value={filters[key] ?? ""} onChange={e=>changed(key,e.target.value)} /></Field>)}
         {report.filters.includes("status") && <Combobox label={t("status")} value={filters.status ?? null} onChange={v=>changed("status",v)}
@@ -134,6 +140,7 @@ function ReportPanel({ report }: { report: Definition }) {
     </EntityListCard>
     {query.error && <ErrorBand message={describe(query.error)} />}
     {query.isPending && <p role="status">{t("loading")}</p>}
+    {downloading && <p role="status" className="text-sm text-muted-foreground">{t("exportPending")}</p>}
     {query.isSuccess && <EntityListCard className="space-y-4 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3"><p>{t("rows")} · {formatNumber(count)}</p>
         {canExport && <div className="flex flex-wrap gap-2">{report.formats.map(format=><Button key={format} variant="outline" disabled={downloading || dirty || query.isFetching}

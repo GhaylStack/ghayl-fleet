@@ -56,3 +56,43 @@ test("Portuguese light shell surfaces a rejected preview", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("lang","pt-BR");
   await expect(page.getByText(/Access changed|403|negado/i).last()).toBeVisible();
 });
+
+test("applying new filters discards the earlier in-flight report download", async ({ page }) => {
+  const downloads: string[] = [];
+  page.on("download", file => downloads.push(file.suggestedFilename()));
+  let finishEarlier = () => {};
+  const earlier = new Promise<void>(resolve => { finishEarlier = resolve; });
+  let staleRequestCancelled = false;
+  page.on("requestfailed", request => {
+    if (request.url().endsWith("/billing/export/csv") && !request.postDataJSON()?.from) staleRequestCancelled = true;
+  });
+  await page.route(base + "/billing/export/csv", async route => {
+    if (!route.request().postDataJSON()?.from) {
+      await earlier;
+      try { await route.fulfill({ contentType: "text/csv", body: "Amount\r\n25" }); } catch { /* cancelled request */ }
+      return;
+    }
+    await route.fulfill({ contentType: "text/csv", body: "Amount\r\n26" });
+  });
+  await page.goto("/reports?culture=en-US", { waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: billing.name }).click();
+  const csv = page.getByRole("button", { name: "Download CSV" });
+  const started = page.waitForRequest(request => request.url().endsWith("/billing/export/csv"));
+  try {
+    await csv.click();
+    await started;
+    await expect(page.getByRole("status").filter({ hasText: "Preparing report…" })).toBeVisible();
+    await page.getByLabel("From", { exact: true }).fill("2031-02-01");
+    const reapplied = page.waitForRequest(request => request.url().endsWith("/billing/preview"));
+    await page.getByRole("button", { name: "Preview", exact: true }).click();
+    expect((await reapplied).postDataJSON()).toMatchObject({ from: "2031-02-01" });
+    await expect.poll(() => staleRequestCancelled).toBe(true);
+    expect(downloads).toEqual([]);
+  } finally {
+    finishEarlier();
+  }
+  const file = page.waitForEvent("download");
+  await csv.click();
+  expect((await file).suggestedFilename()).toBe("billing.csv");
+  expect(downloads).toEqual(["billing.csv"]);
+});

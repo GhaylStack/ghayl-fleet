@@ -183,6 +183,7 @@
   "reports.exportFormat": "تصدير التقرير بصيغة {{format}}",
   "reports.exportPending": "جارٍ تجهيز التقرير…",
   "reports.invalidExport": "لم يُرجع الخادم ملف تقرير صالحًا.",
+  "reports.exportSession": "سجّل الدخول مجددًا لتصدير تقرير.",
   "reports.reportCenter": "مركز التقارير",
   "export.printVehicles": "طباعة المركبات",
   "unit.km": "كم",

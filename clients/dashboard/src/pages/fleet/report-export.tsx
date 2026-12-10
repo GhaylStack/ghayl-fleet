@@ -41,8 +41,9 @@ function ReportDownloads({ id, from, to, vehicleId, disabled }: ReportExportProp
     if (request.current || disabled) return;
     const controller = new AbortController();
     const session = captureReportSession(controller, true);
-    if (!session.isCurrent()) {
+    if (!session.canStart()) {
       session.stop();
+      setError(t("reports.exportSession"));
       return;
     }
     request.current = controller;

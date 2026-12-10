@@ -10,6 +10,8 @@
   "csv": "Download CSV",
   "print": "Print",
   "invalidExport": "The server did not return a valid report file.",
+  "exportSession": "Sign in again to export a report.",
+  "exportPending": "Preparing report…",
   "status": "Status",
   "priority": "Priority",
   "from": "From",

@@ -10,6 +10,8 @@
   "csv": "Baixar CSV",
   "print": "Imprimir",
   "invalidExport": "O servidor não retornou um arquivo de relatório válido.",
+  "exportSession": "Entre novamente para exportar um relatório.",
+  "exportPending": "Preparando relatório…",
   "status": "Status",
   "priority": "Prioridade",
   "from": "De",

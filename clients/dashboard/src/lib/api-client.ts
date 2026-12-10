@@ -231,13 +231,18 @@ export async function apiFetch<T = unknown>(
   }
 
   const url = path.startsWith("http") ? path : `${env.apiBase}${path}`;
-  const initialTimer = withTimeout({ ...rest, headers: mergedHeaders }, timeoutMs, signal);
-  let response: Response;
-  try {
-    response = await fetch(url, initialTimer.init);
-  } finally {
-    initialTimer.cleanup();
-  }
+  const send = async (requestHeaders: Headers) => {
+    const timer = withTimeout({ ...rest, headers: requestHeaders }, timeoutMs, signal);
+    try {
+      const response = await fetch(url, timer.init);
+      // A download can keep receiving bytes after the headers arrive.
+      const blob = responseType === "blob" && response.ok ? await response.blob() : undefined;
+      return { response, blob };
+    } finally {
+      timer.cleanup();
+    }
+  };
+  let { response, blob } = await send(mergedHeaders);
 
   if (response.status === 401 && !skipAuth && tokenStore.getRefreshToken()) {
     const original = decodeJwt(mergedHeaders.get("Authorization")?.slice(7));
@@ -265,12 +270,7 @@ export async function apiFetch<T = unknown>(
     checkSubject();
     const retryHeaders = new Headers(mergedHeaders);
     retryHeaders.set("Authorization", `Bearer ${tokenStore.getAccessToken() ?? ""}`);
-    const retryTimer = withTimeout({ ...rest, headers: retryHeaders }, timeoutMs, signal);
-    try {
-      response = await fetch(url, retryTimer.init);
-    } finally {
-      retryTimer.cleanup();
-    }
+    ({ response, blob } = await send(retryHeaders));
   }
 
   onResponse?.(response);
@@ -284,7 +284,7 @@ export async function apiFetch<T = unknown>(
     );
   }
 
-  if (responseType === "blob") return (await response.blob()) as T;
+  if (blob) return blob as T;
 
   if (response.status === 204) {
     return undefined as T;

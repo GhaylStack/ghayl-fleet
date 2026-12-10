@@ -183,6 +183,7 @@
   "reports.exportFormat": "Export report as {{format}}",
   "reports.exportPending": "Preparing report…",
   "reports.invalidExport": "The server did not return a valid report file.",
+  "reports.exportSession": "Sign in again to export a report.",
   "reports.reportCenter": "Report center",
   "export.printVehicles": "Print vehicles",
   "unit.km": "km",

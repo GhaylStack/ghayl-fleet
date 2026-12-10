@@ -22,14 +22,17 @@ export function captureReportSession(controller: AbortController, fleet = false)
   const activeScope = () => {
     const claims = decodeJwt(tokenStore.getAccessToken());
     const permissions = tokenStore.getPermissions();
-    if (!claims?.sub || isTokenExpired(claims, 0) || !permissions.includes("Permissions.Reporting.View") ||
+    if (!claims?.sub || !permissions.includes("Permissions.Reporting.View") ||
         !permissions.includes("Permissions.Reporting.Export") || (fleet && !permissions.includes("Permissions.Fleet.View"))) return null;
     return JSON.stringify([tokenStore.getTenant(), claims.sub, claims.tenant, claims.act_sub, claims.act_tenant]);
   };
   const scope = activeScope();
-  const isCurrent = () => !controller.signal.aborted && scope !== null && activeScope() === scope;
-  const stop = tokenStore.subscribe(() => { if (!isCurrent()) controller.abort(); });
-  return { isCurrent, stop };
+  const sameScope = () => !controller.signal.aborted && scope !== null && activeScope() === scope;
+  const expired = () => isTokenExpired(decodeJwt(tokenStore.getAccessToken()), 0);
+  const canStart = () => sameScope() && (!expired() || Boolean(tokenStore.getRefreshToken()));
+  const isCurrent = () => sameScope() && !expired();
+  const stop = tokenStore.subscribe(() => { if (!sameScope()) controller.abort(); });
+  return { canStart, isCurrent, stop };
 }
 
 export const listReports = () => apiFetch<Definition[]>("/api/v1/reports");
