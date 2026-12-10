@@ -29,7 +29,7 @@ public sealed partial class FleetService
         if (search.Length > 0)
             located = located.Where(x => x.Location != null && EF.Functions.ILike(x.Location, search, "\\"));
         var groups = located.GroupBy(x => new { x.UnitId, x.Location });
-        if (lowStockOnly) groups = groups.Where(x => x.Count(part => part.LowStock) > 0);
+        if (lowStockOnly) groups = groups.Where(x => x.Any(part => part.LowStock));
         return groups.OrderBy(x => x.Key.UnitId).ThenBy(x => x.Key.Location).Select(group =>
             new FleetStockLocationDto(group.Key.UnitId, group.Key.Location, group.Count(), group.Count(x => x.LowStock)));
     }
