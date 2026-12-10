@@ -52,6 +52,7 @@ import { PurchasingPanel } from "./purchasing";
 import { ServiceTemplateLibrary } from "./service-template-library";
 import { purchasingCopy } from "./purchasing-copy";
 import { fleetPreferenceKey } from "./preferences";
+import { RuleTemplatePanel } from "./rule-template";
 import { MaintenanceOutlookPanel } from "./maintenance-outlook";
 import { VehicleViews } from "./vehicle-views";
 
@@ -471,6 +472,7 @@ function RecordDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="fleet-form-body space-y-5">
+          {resource === "maintenance-rules" && <RuleTemplatePanel key={"template-" + record.id} record={record} onClose={onClose} />}
           {resource === "maintenance-rules" && <MaintenanceOutlookPanel key={record.id} record={record} />}
           <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {fields.map(([key, value]) => (
