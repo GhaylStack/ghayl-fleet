@@ -8,6 +8,7 @@ import { useFleet } from "./context";
 import { useFleetFormat } from "./hooks";
 import { FleetError, FleetFields, FleetLoading, FleetPager, FleetSection, VehicleLink } from "./ui";
 import { ChargingEditor } from "./charging-editor";
+import { ChargingImport } from "./charging-import";
 import { useChargingCopy } from "./charging-copy";
 import { originalTime, type ChargingEvent, type ChargingRevision, type ChargingValues } from "./charging-model";
 
@@ -88,7 +89,7 @@ function Details({ id, edit }: { id: string; edit: (event: ChargingEvent) => voi
         {can("Manage") && <Button onClick={() => edit(event)}>{t("edit")}</Button>}
       </div>
       <Facts row={event}>
-        <div><dt>{t("source")}</dt><dd>{event.source === "manual" ? t("manual") : <bdi>{event.source}</bdi>}</dd></div>
+        <div><dt>{t("source")}</dt><dd>{event.source === "manual" || event.source === "csv" ? t(event.source) : <bdi>{event.source}</bdi>}</dd></div>
       </Facts>
     </FleetSection>
     <History id={id} />
@@ -120,7 +121,7 @@ function Sessions({ page, vehicleId, setPage, open }: {
 }
 
 type Screen = { kind: "list" } | { kind: "detail"; id: string; saved?: boolean }
-  | { kind: "editor"; original?: ChargingEvent };
+  | { kind: "editor"; original?: ChargingEvent } | { kind: "import" };
 
 function ChargingWorkspace() {
   const t = useChargingCopy();
@@ -140,12 +141,15 @@ function ChargingWorkspace() {
   };
   return <div className="grid min-w-0 gap-5 [overflow-wrap:anywhere]">
     <h1 tabIndex={-1} ref={heading} className="text-2xl font-semibold">
-      {screen.kind === "editor" ? t(screen.original ? "edit" : "add") : t("title")}
+      {screen.kind === "editor" ? t(screen.original ? "edit" : "add") : t(screen.kind === "import" ? "importTitle" : "title")}
     </h1>
     {screen.kind === "list" ? <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p>{t("intro")}</p>
-        {can("Manage") && <Button onClick={() => show({ kind: "editor" })}>{t("add")}</Button>}
+        {can("Manage") && <div className="flex flex-wrap gap-2">
+          <Button onClick={() => show({ kind: "editor" })}>{t("add")}</Button>
+          <Button variant="outline" onClick={() => show({ kind: "import" })}>{t("importTitle")}</Button>
+        </div>}
       </div>
       <FleetSection title={t("filter")}>
         <FleetFields fields={[{ name: "vehicleId", type: "vehicle" }]}
@@ -156,7 +160,12 @@ function ChargingWorkspace() {
       <div><Button variant="outline" onClick={back}>{t("back")}</Button></div>
       {screen.saved && <p role="status">{t("saved")}</p>}
       <Details id={screen.id} edit={original => show({ kind: "editor", original })} />
-    </> : can("Manage") ? <FleetSection>
+    </> : screen.kind === "import" && can("Manage") ? <FleetSection>
+      <ChargingImport onClose={back} onSaved={() => {
+        filter("");
+        void client.invalidateQueries({ queryKey: ["fleet", tenant] });
+      }} />
+    </FleetSection> : screen.kind === "editor" && can("Manage") ? <FleetSection>
       <ChargingEditor original={screen.original} onSaved={saved}
         onCancel={() => screen.original ? show({ kind: "detail", id: screen.original.id }) : back()} />
     </FleetSection> : <Button onClick={back}>{t("back")}</Button>}

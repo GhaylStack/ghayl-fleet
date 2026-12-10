@@ -69,6 +69,40 @@ public sealed class FleetChargingTests(FleetDatabaseFixture database)
             entry.EndedOnUtc.ToOffset(TimeSpan.FromMinutes(entry.EndOffsetMinutes)), entry.EnergyKwh, entry.TotalCost, entry.Currency, entry.Location);
 
     [Fact(Skip = "Requires FLEET_TEST_CONNECTION", SkipUnless = nameof(FleetDatabaseFixture.Available), SkipType = typeof(FleetDatabaseFixture))]
+    public async Task Charging_batch_preview_is_read_only_atomic_and_idempotent_after_correction()
+    {
+        string tenant = Tenant();
+        var unit = Guid.NewGuid();
+        var electric = await VehicleAsync(tenant, unit: unit);
+        var hybrid = await VehicleAsync(tenant, "hybrid", unit, "HYBRID");
+        var first = Entry(electric.Id);
+        var second = Entry(hybrid.Id) with { TotalCost = 0 };
+        var batch = new ImportFleetChargingRequest([first, second]);
+        await using var owner = database.Open(tenant, units: [unit], permissions: [FleetPermissions.Manage]);
+        await using var observer = database.Open(tenant);
+        await using var unrelated = database.Open(tenant, units: [Guid.NewGuid()], permissions: [FleetPermissions.Manage]);
+        var missing = await Should.ThrowAsync<CustomException>(() => unrelated.Service.ImportChargingEventsAsync(batch, true, Ct));
+        missing.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+
+        (await owner.Service.ImportChargingEventsAsync(batch, true, Ct)).ShouldBe(new FleetChargingImportResult(2, 2, 0));
+        await Should.ThrowAsync<CustomException>(() => owner.Service.ImportChargingEventsAsync(
+            new([first, second with { TotalCost = null }]), false, Ct));
+        await Should.ThrowAsync<CustomException>(() => owner.Service.ImportChargingEventsAsync(new([first, first]), false, Ct));
+        (await observer.Db.ChargingEvents.CountAsync(Ct)).ShouldBe(0);
+        (await observer.Db.ChargingRevisions.CountAsync(Ct)).ShouldBe(0);
+
+        (await owner.Service.ImportChargingEventsAsync(batch, false, Ct)).ShouldBe(new FleetChargingImportResult(2, 2, 0));
+        var saved = (await observer.Service.ListChargingEventsAsync(new(VehicleId: electric.Id), Ct)).Items.Single();
+        saved.Source.ShouldBe("csv");
+        var corrected = await owner.Service.CorrectChargingEventAsync(saved.Id, Correction(saved) with { EnergyKwh = 13 }, Ct);
+        (await owner.Service.ImportChargingEventsAsync(batch, false, Ct)).ShouldBe(new FleetChargingImportResult(2, 0, 2));
+        (await observer.Service.GetChargingEventAsync(saved.Id, Ct)).ShouldBe(corrected);
+        (await observer.Db.ChargingEvents.CountAsync(Ct)).ShouldBe(2);
+        (await observer.Db.ChargingRevisions.CountAsync(Ct)).ShouldBe(3);
+        (await observer.Db.FuelEntries.CountAsync(Ct)).ShouldBe(0);
+    }
+
+    [Fact(Skip = "Requires FLEET_TEST_CONNECTION", SkipUnless = nameof(FleetDatabaseFixture.Available), SkipType = typeof(FleetDatabaseFixture))]
     public async Task Concurrent_retries_and_corrections_preserve_one_current_cost_and_original_evidence()
     {
         string tenant = Tenant();

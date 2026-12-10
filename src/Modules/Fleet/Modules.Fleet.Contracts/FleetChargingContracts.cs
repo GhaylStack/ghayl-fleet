@@ -11,6 +11,11 @@ public sealed record CreateFleetChargingRequest(Guid VehicleId, Guid Transaction
     decimal EnergyKwh, decimal? TotalCost, string Currency, string? Location = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record ImportFleetChargingRequest(IReadOnlyList<CreateFleetChargingRequest?> Rows);
+
+public sealed record FleetChargingImportResult(int Rows, int NewCount, int ExistingCount);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CorrectFleetChargingRequest(int ExpectedRevision, string Reason,
     [property: JsonConverter(typeof(ChargingTimeConverter))] DateTimeOffset StartedOnUtc,
     [property: JsonConverter(typeof(ChargingTimeConverter))] DateTimeOffset EndedOnUtc,

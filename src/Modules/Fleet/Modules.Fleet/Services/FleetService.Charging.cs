@@ -124,7 +124,20 @@ public sealed partial class FleetService
     private async Task<ChargingValues> ChargingValuesAsync(DateTimeOffset start, DateTimeOffset end, decimal energy,
         decimal? cost, string currency, string? location, CancellationToken ct)
     {
-        if (start.UtcDateTime.Year < 1900 || end.UtcDateTime.Year < 1900 || end > Now)
+        string workspaceCurrency = await ChargingCurrencyAsync(ct).ConfigureAwait(false);
+        return ValidateChargingValues(start, end, energy, cost, currency, location, workspaceCurrency, Now);
+    }
+
+    private async Task<string> ChargingCurrencyAsync(CancellationToken ct)
+    {
+        var settings = await db.Settings.AsNoTracking().SingleOrDefaultAsync(ct).ConfigureAwait(false);
+        return (settings ?? new FleetSettings()).Currency;
+    }
+
+    private static ChargingValues ValidateChargingValues(DateTimeOffset start, DateTimeOffset end, decimal energy,
+        decimal? cost, string currency, string? location, string workspaceCurrency, DateTimeOffset now)
+    {
+        if (start.UtcDateTime.Year < 1900 || end.UtcDateTime.Year < 1900 || end > now)
             throw FleetRules.Invalid("Charging times must be valid past or present dates.");
         // Match PostgreSQL timestamp precision before validation and replay comparison.
         var startUtc = new DateTimeOffset(start.UtcTicks - start.UtcTicks % 10, TimeSpan.Zero);
@@ -136,8 +149,7 @@ public sealed partial class FleetService
         string normalized = FleetRules.Required(currency, "Currency", 3).ToUpperInvariant();
         if (normalized.Length != 3 || normalized.Any(c => c is < 'A' or > 'Z'))
             throw FleetRules.Invalid("Use a three-letter currency code.");
-        var settings = await db.Settings.AsNoTracking().SingleOrDefaultAsync(ct).ConfigureAwait(false) ?? new FleetSettings();
-        if (normalized != settings.Currency)
+        if (normalized != workspaceCurrency)
             throw FleetRules.Invalid("Charging currency must match the workspace currency.");
         return new(startUtc, endUtc, (int)start.Offset.TotalMinutes, (int)end.Offset.TotalMinutes,
             energy, total, normalized, FleetRules.Optional(location, 200));
@@ -161,7 +173,8 @@ public sealed partial class FleetService
             EnergyKwh = values.Energy, TotalCost = values.Cost, Currency = values.Currency,
             Location = values.Location, Reason = reason
         }));
-        writer.Record(entry, "charging", reason is null ? "created" : "corrected", string.Empty);
+        string action = reason is not null ? "corrected" : entry.Source == ChargingImportSource ? "imported" : "created";
+        writer.Record(entry, "charging", action, string.Empty);
         return ChargingDto(entry);
     }
 

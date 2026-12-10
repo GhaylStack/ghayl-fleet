@@ -56,6 +56,10 @@ Use **Charging sessions** for electric and hybrid vehicles. Record start and end
 
 استخدم **جلسات الشحن** للمركبات الكهربائية والهجينة. سجّل وقت البداية والنهاية والطاقة بالكيلوواط ساعة والتكلفة الفعلية ومرجع معاملة فريدًا. أدخل صفرًا للشحن المجاني. راجع التصحيحات من سجل الجلسة. تظهر طاقة الشحن وتكلفته في أعمدة منفصلة بالتقارير.
 
+For a batch, open **Import charging sessions**, select an authorized vehicle, and download the CSV template. Enter up to 100 sessions with a unique transaction UUID per row, explicit UTC offsets, and the actual cost in the workspace currency. The optional location field may be empty. **Validate batch** checks all rows without saving. Review the new and existing counts before **Confirm import**. Keep the same UUIDs when retrying an unchanged file. Correct an existing session from its revision history.
+
+لاستيراد دفعة، افتح **استيراد جلسات الشحن** واختر مركبة ضمن صلاحياتك ونزّل قالب CSV. أدخل حتى 100 جلسة، بمعرّف UUID فريد لكل صف وفارق توقيت صريح عن UTC والتكلفة الفعلية بعملة مساحة العمل. يمكن ترك الموقع فارغًا. يفحص **التحقق من الدفعة** جميع الصفوف دون حفظها. راجع عدد الجلسات الجديدة والمسجلة قبل **تأكيد الاستيراد**. احتفظ بالمعرّفات نفسها عند إعادة محاولة الملف دون تعديل. صحّح الجلسات المحفوظة من سجل التعديلات.
+
 In purchasing, create and approve the order before entering the quantities actually received. A partial receipt leaves the remainder open. Reverse an incorrect receipt through its own record and reconcile outstanding issues in the stock ledger.
 
 أنشئ أمر الشراء واعتمده قبل تسجيل الكميات المستلمة فعليًا. يبقى المتبقي مفتوحًا بعد الاستلام الجزئي. اعكس الاستلام الخاطئ من سجله وراجع عمليات الصرف القائمة في سجل المخزون.
