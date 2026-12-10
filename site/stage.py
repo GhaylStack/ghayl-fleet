@@ -17,13 +17,13 @@ FILES += [f"assets/fonts/tajawal-{lang}-{weight}.woff2"
 
 
 class Page(HTMLParser):
-    def __init__(self, html):
+    def __init__(self, html, *, private=True):
         super().__init__()
         self.ids, self.links, self.locales = set(), [], set()
         self.private = False
         self.feed(html)
-        if not self.private:
-            raise ValueError("Missing noindex")
+        if self.private != private:
+            raise ValueError("Unexpected indexing policy")
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
@@ -35,14 +35,17 @@ class Page(HTMLParser):
             self.private = True
         if a.get("rel") == "alternate":
             self.locales.add(a["hreflang"])
-        self.links.extend(a[k] for k in ("href", "src") if k in a)
+        self.links.extend(a[k] for k in ("href", "src", "poster") if k in a)
         self.links.extend("#" + a[k] for k in ("aria-controls", "data-copy", "for") if k in a)
 
 
-def stage(parent, port):
-    origin = f"http://127.0.0.1:{port}"
-    base = origin + BASE
+def validated_assets(base):
+    prefix = urlsplit(base).path
     data = {name: (ROOT / name).read_bytes() for name in FILES}
+    for name, content in data.items():
+        if not name.endswith(".woff2"):
+            data[name] = content.replace(b"\r\r\n", b"\n").replace(b"\r\n", b"\n")
+    data["404.html"] = data["404.html"].replace(BASE.encode(), prefix.encode())
     pages = {name: Page(data[name].decode()) for name in PAGES + AUXILIARY}
     for name, page in pages.items():
         if name in PAGES:
@@ -52,7 +55,7 @@ def stage(parent, port):
             data[name] = data[name].replace(b"</head>", canonical.encode() + b"</head>")
         for link in page.links:
             target = urlsplit(urljoin(base + name, link))
-            path = target.path.removeprefix(BASE)
+            path = target.path.removeprefix(prefix)
             if (not target.geturl().startswith(base) or path not in data or
                     (target.fragment and target.fragment not in pages[path].ids)):
                 raise ValueError((name, link))
@@ -66,6 +69,14 @@ def stage(parent, port):
                               ("assets/fonts/OFL.txt", "licenses/Tajawal-OFL.txt")):
         if (ROOT / bundled).read_text(encoding="utf-8") != (ROOT.parent / original).read_text(encoding="utf-8"):
             raise ValueError("Review changed license text " + original)
+    return data
+
+
+def stage(parent, port):
+    if not 1 <= port <= 65535:
+        raise ValueError("Invalid port")
+    base = f"http://127.0.0.1:{port}" + BASE
+    data = validated_assets(base)
     destination = parent / BASE.strip("/")
     destination.mkdir(parents=True, exist_ok=False)
     for name, content in sorted(data.items()):

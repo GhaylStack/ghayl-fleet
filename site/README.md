@@ -34,3 +34,39 @@ Keep the stage private. Robots directives do not restrict access. No production 
 Local Tajawal files come from the dashboard and retain their SIL Open Font License. The mark and favicon use existing Ghayl branding.
 
 The bilingual `notices.html` describes only the static distribution. The stage checks its links and compares the bundled MIT and Tajawal license texts with the source originals, allowing platform line endings. Review the notices whenever the asset inventory changes. The full application keeps its separate source notices.
+
+## Package a private preview
+
+Use Python 3.9 or later. From the project root run `python -B site/package_preview.py ../preview.zip` with an unused filename. The archive contains the same loopback stage, fixed ZIP metadata and opening instructions. Only the allowlisted site assets enter the package. Source scripts, application archives and private recordings stay outside it. Compare the printed SHA-256 on repeat builds.
+
+Run offline checks from `site/` with `python -B -m unittest -v test_build`. Test media are disposable byte fixtures for structural checks. They provide no playback or product evidence.
+
+## Build public files locally
+
+This command makes no network requests and deploys nothing. Keep the review manifest outside the checkout. Start with this intentionally incomplete JSON and retain approval records separately.
+
+```json
+{
+  "approved": false,
+  "base": "",
+  "site_sha": "",
+  "source_sha": "",
+  "version": "",
+  "download": "",
+  "sha256": "",
+  "notes": {"ar": "", "en": ""},
+  "captures": []
+}
+```
+
+Supply the exact HTTPS site root including its project path and trailing slash. Supply public HTTPS links to the separately hosted source ZIP and both release notes. Check anonymous access, redirects and the downloaded bytes. Keep private repository links, temporary credentials and tracking parameters out of the manifest. Use the reviewed three-part version, full clean site commit, full tested product commit and lowercase SHA-256 of the reviewed Git ZIP archive. Both commits must exist locally. The builder checks the digest, ZIP integrity and commit comment. These checks cannot establish authorship, owner approval or the contents of remote links.
+
+Keep captures empty until individually cleared. For each recording, add one object with `approved` set to true, matching `source_sha`, localized `title` fields `ar` and `en`, and a `hashes` object mapping each required filename to its lowercase SHA-256. Place those exact files beside the manifest under `media/1/`, then `media/2/` and so on. Each set requires `clip.mp4`, `poster.webp`, `ar.vtt`, `en.vtt`, `ar.txt` and `en.txt`. Inspect the actual frames, audio, metadata, text, captions, timing, accessibility and rights. Remove private information. Confirm every workflow against the named release and preserve review evidence outside the site.
+
+Only after the destination, artifacts and content are approved, set the top-level approval to true. From the source root with a fresh output path run
+
+```sh
+python -B site/build_public.py ../review.json ../release.zip ../local-review
+```
+
+Inspect the generated file hashes and private receipt. Only `public/` contains candidate hosting files. An interrupted build must be discarded and repeated into a fresh directory. Verify both language journeys, downloads, captions, canonical URLs, sitemap, error status and subpath recovery. For a project path, coordinate robots policy at the origin root. Record the reviewed site journey separately. Hosting, DNS, final release approval and publication remain independent steps.
