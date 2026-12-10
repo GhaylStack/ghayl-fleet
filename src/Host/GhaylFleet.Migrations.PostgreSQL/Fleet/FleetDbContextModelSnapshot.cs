@@ -16,7 +16,7 @@ partial class FleetDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261210150958_ChargingSessionLedger";
+    public override string LastMigrationId => "20261210153256_MaintenanceTemplateLedger";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -903,6 +903,71 @@ partial class FleetDbContextModelSnapshot : ModelSnapshot
                 b.HasAnnotation("Finbuckle:MultiTenant", true);
             });
 
+        modelBuilder.Entity("GhaylFleet.Modules.Fleet.Domain.FleetMaintenanceRuleTemplateDecision", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Action")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<int>("AfterOccurrenceSequence")
+                    .HasColumnType("integer");
+
+                b.Property<string>("CreatedBy")
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset>("CreatedOnUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("LastModifiedBy")
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset?>("LastModifiedOnUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Revision")
+                    .IsConcurrencyToken()
+                    .HasColumnType("integer");
+
+                b.Property<Guid>("RuleId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("RuleRevision")
+                    .HasColumnType("integer");
+
+                b.Property<Guid>("TemplateVersionId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("TenantId")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<Guid?>("UnitId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("TenantId", "TemplateVersionId");
+
+                b.HasIndex("TenantId", "UnitId");
+
+                b.HasIndex("TenantId", "RuleId", "RuleRevision")
+                    .IsUnique();
+
+                b.ToTable("MaintenanceRuleTemplateDecisions", "fleet", t =>
+                    {
+                        t.HasCheckConstraint("CK_MaintenanceRuleTemplateDecisions_Action", "\"Action\" IN ('copied', 'followed', 'advanced', 'detached')");
+
+                        t.HasCheckConstraint("CK_MaintenanceRuleTemplateDecisions_Revision", "\"RuleRevision\" > 0 AND \"AfterOccurrenceSequence\" >= 0");
+                    });
+
+                b.HasAnnotation("Finbuckle:MultiTenant", true);
+            });
+
         modelBuilder.Entity("GhaylFleet.Modules.Fleet.Domain.FleetPart", b =>
             {
                 b.Property<Guid>("Id")
@@ -1028,6 +1093,131 @@ partial class FleetDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("TenantId", "VehicleId");
 
                 b.ToTable("ServicePlans", "fleet");
+
+                b.HasAnnotation("Finbuckle:MultiTenant", true);
+            });
+
+        modelBuilder.Entity("GhaylFleet.Modules.Fleet.Domain.FleetServiceTemplate", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("CreatedBy")
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset>("CreatedOnUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("LastModifiedBy")
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset?>("LastModifiedOnUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Revision")
+                    .IsConcurrencyToken()
+                    .HasColumnType("integer");
+
+                b.Property<string>("TenantId")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<Guid?>("UnitId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("TenantId", "UnitId");
+
+                b.ToTable("ServiceTemplates", "fleet", t =>
+                    {
+                        t.HasCheckConstraint("CK_ServiceTemplates_Revision", "\"Revision\" > 0");
+                    });
+
+                b.HasAnnotation("Finbuckle:MultiTenant", true);
+            });
+
+        modelBuilder.Entity("GhaylFleet.Modules.Fleet.Domain.FleetServiceTemplateVersion", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<bool>("BlocksOperation")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("CreatedBy")
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset>("CreatedOnUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int?>("IntervalDays")
+                    .HasColumnType("integer");
+
+                b.Property<decimal?>("IntervalEngineHours")
+                    .HasPrecision(18, 3)
+                    .HasColumnType("numeric(18,3)");
+
+                b.Property<decimal?>("IntervalKm")
+                    .HasPrecision(18, 3)
+                    .HasColumnType("numeric(18,3)");
+
+                b.Property<string>("LastModifiedBy")
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset?>("LastModifiedOnUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<string>("Priority")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<int>("Revision")
+                    .IsConcurrencyToken()
+                    .HasColumnType("integer");
+
+                b.Property<Guid>("TemplateId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("TenantId")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<Guid?>("UnitId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("Version")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("TenantId", "UnitId");
+
+                b.HasIndex("TenantId", "TemplateId", "Version")
+                    .IsUnique();
+
+                b.ToTable("ServiceTemplateVersions", "fleet", t =>
+                    {
+                        t.HasCheckConstraint("CK_ServiceTemplateVersions_Days", "\"IntervalDays\" IS NULL OR \"IntervalDays\" BETWEEN 1 AND 36500");
+
+                        t.HasCheckConstraint("CK_ServiceTemplateVersions_Hours", "\"IntervalEngineHours\" IS NULL OR (\"IntervalEngineHours\" > 0 AND \"IntervalEngineHours\" <= 10000000)");
+
+                        t.HasCheckConstraint("CK_ServiceTemplateVersions_Interval", "\"IntervalDays\" IS NOT NULL OR \"IntervalKm\" IS NOT NULL OR \"IntervalEngineHours\" IS NOT NULL");
+
+                        t.HasCheckConstraint("CK_ServiceTemplateVersions_Km", "\"IntervalKm\" IS NULL OR (\"IntervalKm\" > 0 AND \"IntervalKm\" <= 100000000)");
+
+                        t.HasCheckConstraint("CK_ServiceTemplateVersions_Priority", "\"Priority\" IN ('low', 'normal', 'high', 'critical')");
+
+                        t.HasCheckConstraint("CK_ServiceTemplateVersions_Version", "\"Version\" > 0");
+                    });
 
                 b.HasAnnotation("Finbuckle:MultiTenant", true);
             });
@@ -1663,11 +1853,38 @@ partial class FleetDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("GhaylFleet.Modules.Fleet.Domain.FleetMaintenanceRuleTemplateDecision", b =>
+            {
+                b.HasOne("GhaylFleet.Modules.Fleet.Domain.FleetMaintenanceRule", null)
+                    .WithMany()
+                    .HasForeignKey("TenantId", "RuleId")
+                    .HasPrincipalKey("TenantId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("GhaylFleet.Modules.Fleet.Domain.FleetServiceTemplateVersion", null)
+                    .WithMany()
+                    .HasForeignKey("TenantId", "TemplateVersionId")
+                    .HasPrincipalKey("TenantId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("GhaylFleet.Modules.Fleet.Domain.FleetServicePlan", b =>
             {
                 b.HasOne("GhaylFleet.Modules.Fleet.Domain.FleetVehicle", null)
                     .WithMany()
                     .HasForeignKey("TenantId", "VehicleId")
+                    .HasPrincipalKey("TenantId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("GhaylFleet.Modules.Fleet.Domain.FleetServiceTemplateVersion", b =>
+            {
+                b.HasOne("GhaylFleet.Modules.Fleet.Domain.FleetServiceTemplate", null)
+                    .WithMany()
+                    .HasForeignKey("TenantId", "TemplateId")
                     .HasPrincipalKey("TenantId", "Id")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
