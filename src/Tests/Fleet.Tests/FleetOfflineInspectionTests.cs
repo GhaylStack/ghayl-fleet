@@ -1,4 +1,3 @@
-using GhaylFleet.Framework.Core.Exceptions;
 using GhaylFleet.Modules.Auditing.Contracts;
 using GhaylFleet.Modules.Auditing.Persistence;
 using GhaylFleet.Modules.Fleet.Domain;
