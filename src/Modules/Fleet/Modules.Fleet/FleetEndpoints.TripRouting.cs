@@ -17,9 +17,10 @@ internal static partial class FleetEndpoints
     {
         ArgumentNullException.ThrowIfNull(approval);
         group.MapPost("/trips/{id:guid}/route-preview",
-                async (Guid id, HttpContext context, FleetService service, CancellationToken ct) =>
+                async (Guid id, HttpContext context, FleetService service, FleetAccess access, CancellationToken ct) =>
                 {
                     context.Response.Headers.CacheControl = "no-store";
+                    await access.RequireCurrentPermissionAsync(FleetPermissions.Dispatch, ct).ConfigureAwait(false);
                     var request = await ReadRoutePreviewAsync(context.Request, ct).ConfigureAwait(false);
                     if (request is null) return Results.BadRequest();
                     var preview = await service.PreviewTripRouteAsync(id, request, approval, ct).ConfigureAwait(false);

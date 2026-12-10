@@ -143,6 +143,10 @@ public sealed class SensitiveHttpExceptionTests
     }
     [Theory]
     [InlineData("/api/v1/fleet/fuel-cards", true)]
+    [InlineData("/api/v1/fleet/trips/04cf2df2-b886-4838-bf98-ded6d33b1dd5/route-preview", true)]
+    [InlineData("/API/V1/FLEET/TRIPS/unmatched/ROUTE-PREVIEW/", true)]
+    [InlineData("/api/v1/fleet/trips/04cf2df2-b886-4838-bf98-ded6d33b1dd5", false)]
+    [InlineData("/api/v1/fleet/trips/04cf2df2-b886-4838-bf98-ded6d33b1dd5/route-preview-history", false)]
     [InlineData("/Api/V1.0/Fleet/Fuel-Cards/import", true)]
     [InlineData("/api/v1/fleet/inspections/offline-grants/example", true)]
     [InlineData("/api/v1/fleet/inspections/offline-submissions/", true)]

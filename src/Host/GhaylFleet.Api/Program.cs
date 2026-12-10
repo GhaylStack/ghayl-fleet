@@ -139,6 +139,11 @@ app.Use(async (context, next) =>
     }
 
     context.Items[HttpContextItemKeys.SensitiveHttpAudit] = true;
+    context.Response.OnStarting(static state =>
+    {
+        ((HttpResponse)state).Headers.CacheControl = "no-store";
+        return Task.CompletedTask;
+    }, context.Response);
     using var suppression = OpenTelemetry.SuppressInstrumentationScope.Begin();
     await next(context);
 });

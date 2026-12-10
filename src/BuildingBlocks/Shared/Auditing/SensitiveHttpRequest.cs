@@ -38,7 +38,19 @@ public static class SensitiveHttpRequest
 
         return fleet.StartsWithSegments("/fuel-cards", StringComparison.OrdinalIgnoreCase)
             || fleet.StartsWithSegments("/inspections", StringComparison.OrdinalIgnoreCase)
-            || fleet.StartsWithSegments("/work-orders", StringComparison.OrdinalIgnoreCase);
+            || fleet.StartsWithSegments("/work-orders", StringComparison.OrdinalIgnoreCase)
+            || IsTripRoutePreview(fleet);
+    }
+
+    private static bool IsTripRoutePreview(PathString fleet)
+    {
+        if (!fleet.StartsWithSegments("/trips", StringComparison.OrdinalIgnoreCase, out var remainder) ||
+            remainder.Value is not { Length: > 1 } value)
+            return false;
+
+        var segments = value.AsSpan();
+        int verb = segments[1..].IndexOf('/') + 1;
+        return verb > 1 && segments[verb..].TrimEnd('/').Equals("/route-preview", StringComparison.OrdinalIgnoreCase);
     }
 
     public static string GetSupportId(HttpContext context)
