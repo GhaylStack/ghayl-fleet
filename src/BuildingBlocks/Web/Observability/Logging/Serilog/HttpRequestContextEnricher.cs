@@ -1,5 +1,5 @@
+using GhaylFleet.Framework.Shared.Auditing;
 using GhaylFleet.Framework.Shared.Identity.Claims;
-using GhaylFleet.Framework.Web.Exceptions;
 using Microsoft.AspNetCore.Http;
 using Serilog.Core;
 using Serilog.Events;

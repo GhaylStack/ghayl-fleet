@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Security.Claims;
 using System.Threading.RateLimiting;
+using GhaylFleet.Framework.Shared.Auditing;
 using GhaylFleet.Framework.Shared.Constants;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -148,6 +149,12 @@ public static class Extensions
         if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
         {
             httpContext.Response.Headers.RetryAfter = ((int)retryAfter.TotalSeconds).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        if (SensitiveHttpRequest.IsMarked(httpContext))
+        {
+            await SensitiveHttpRequest.WriteTooManyRequestsAsync(httpContext, cancellationToken).ConfigureAwait(false);
+            return;
         }
 
         httpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;

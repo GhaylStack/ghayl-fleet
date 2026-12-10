@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Net;
 using GhaylFleet.Framework.Core.Exceptions;
 using GhaylFleet.Framework.Core.Localization;
+using GhaylFleet.Framework.Shared.Auditing;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Localization;
@@ -153,7 +154,7 @@ public class GlobalExceptionHandler(
 
         string titleKey = TitleKeyFor((HttpStatusCode)status)
             ?? (status >= 500 ? "Error.Unexpected" : "Error.SensitiveRequest");
-        var traceId = Activity.Current?.TraceId.ToString() ?? Guid.NewGuid().ToString("N");
+        var traceId = SensitiveHttpRequest.GetSupportId(context);
         var problem = new ProblemDetails
         {
             Status = status,

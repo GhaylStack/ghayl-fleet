@@ -20,6 +20,25 @@ namespace Framework.Tests.Web;
 
 public sealed class SensitiveHttpExceptionTests
 {
+    [Fact]
+    public async Task LimitedResponsePreservesRetryAfterAndUsesServerSupportId()
+    {
+        var context = new DefaultHttpContext { TraceIdentifier = "request-id" };
+        await using var body = new MemoryStream();
+        context.Response.Body = body;
+        context.Response.Headers.RetryAfter = "30";
+
+        await SensitiveHttpRequest.WriteTooManyRequestsAsync(context, CancellationToken.None);
+
+        context.Response.StatusCode.ShouldBe(StatusCodes.Status429TooManyRequests);
+        context.Response.Headers.RetryAfter.ToString().ShouldBe("30");
+        using var json = JsonDocument.Parse(body.ToArray());
+        json.RootElement.GetProperty("code").GetString().ShouldBe("Error.RateLimited");
+        var supportId = json.RootElement.GetProperty("traceId").GetString();
+        supportId.ShouldBe(SensitiveHttpRequest.GetSupportId(context));
+        Guid.TryParseExact(supportId, "N", out _).ShouldBeTrue();
+    }
+
     private const string Marker = "synthetic-private-value";
     private static Endpoint MarkedEndpoint() => new(null,
         new EndpointMetadataCollection(new SensitiveHttpAuditAttribute()), "Fuel import");

@@ -262,6 +262,9 @@
   <data name="Validation.PhoneNumberMaxLength" xml:space="preserve">
     <value>??? ??? ?????? ??? ?????? 20 ?????.</value>
   </data>
+  <data name="Error.RateLimited" xml:space="preserve">
+    <value>طلبات كثيرة. حاول مرة أخرى لاحقًا.</value>
+  </data>
   <data name="Error.SensitiveRequest" xml:space="preserve">
     <value>تعذر معالجة الطلب</value>
   </data>

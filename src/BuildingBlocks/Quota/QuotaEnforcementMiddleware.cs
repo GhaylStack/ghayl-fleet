@@ -90,6 +90,12 @@ public sealed class QuotaEnforcementMiddleware : IMiddleware
                 .ToString(CultureInfo.InvariantCulture);
         }
 
+        if (SensitiveHttpRequest.IsMarked(context))
+        {
+            await SensitiveHttpRequest.WriteTooManyRequestsAsync(context, context.RequestAborted).ConfigureAwait(false);
+            return;
+        }
+
         context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
         context.Response.ContentType = "application/problem+json";
 
