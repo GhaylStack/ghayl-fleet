@@ -40,9 +40,14 @@ public static class SensitiveHttpRequest
             || fleet.StartsWithSegments("/charging-events", StringComparison.OrdinalIgnoreCase)
             || fleet.StartsWithSegments("/inspections", StringComparison.OrdinalIgnoreCase)
             || fleet.StartsWithSegments("/work-orders", StringComparison.OrdinalIgnoreCase)
+            || IsFleetCollectionAction(fleet, "/trips/calendar")
+            || IsFleetCollectionAction(fleet, "/trips/availability")
             || IsFleetRecordAction(fleet, "/trips", "/route-preview")
             || IsFleetRecordAction(fleet, "/maintenance-rules", "/outlook");
     }
+
+    private static bool IsFleetCollectionAction(PathString fleet, string route) =>
+        fleet.Value.AsSpan().TrimEnd('/').Equals(route, StringComparison.OrdinalIgnoreCase);
 
     private static bool IsFleetRecordAction(PathString fleet, PathString collection, string action)
     {
