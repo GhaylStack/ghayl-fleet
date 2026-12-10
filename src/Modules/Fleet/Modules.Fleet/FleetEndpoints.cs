@@ -35,6 +35,7 @@ internal static partial class FleetEndpoints
         MapCharging(group);
         MapMaintenanceTemplates(group);
         MapPurchasing(group);
+        MapTires(group);
         MapOfflineInspections(group);
     }
 
