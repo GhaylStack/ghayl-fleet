@@ -82,6 +82,10 @@ The cost summary combines recorded fuel and charging costs, completed work-order
 
 أدخل المصروف الفعلي وتاريخه ومرجعه مرة واحدة. تكلفة إكمال أمر الصيانة هي الإجمالي الذي أدخلته بما فيه القطع؛ لا تضف حركة المخزون أو الوقود مرة أخرى إلى سجل المصروفات. تكلفة الكيلومتر مبنية على المسافة المسجلة للمهام المكتملة، وتظهر غير متاحة عند غياب المسافة. اختر العملة قبل تسجيل البيانات المالية؛ وجودها يمنع تغيير العملة دون معالجة صريحة للبيانات.
 
+The cost report can compare one vehicle’s recorded costs with an optional straight-line depreciation estimate. Enter the basis, residual value, and inclusive service dates. The estimate allocates the difference across service days. It is separate from recorded expenses and stays in the current report session, outside the CSV export.
+
+يمكنك مقارنة التكاليف المسجلة لمركبة واحدة بتقدير إهلاك اختياري بطريقة القسط الثابت. أدخل أساس الإهلاك والقيمة المتبقية وتاريخَي بدء الخدمة ونهايتها. يوزّع التقدير الفرق على أيام الخدمة بما فيها اليومان الأول والأخير. يبقى التقدير منفصلًا عن المصروفات المسجلة وفي جلسة التقرير الحالية، وخارج تصدير CSV.
+
 ## Warranties · الضمانات
 
 Record a vehicle or part warranty with its provider, title, policy reference and actual policy notes. At least one expiry date or odometer limit is required. A part warranty may also identify a vehicle for mileage comparison; a mileage limit always requires that vehicle, and both resources must share organizational scope.
