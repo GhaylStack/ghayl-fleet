@@ -35,6 +35,7 @@ internal static partial class FleetEndpoints
         MapCharging(group);
         MapMaintenanceTemplates(group);
         MapPurchasing(group);
+        MapOfflineInspections(group);
     }
 
     static partial void MapAutomation(RouteGroupBuilder group);

@@ -37,8 +37,8 @@ public static class SensitiveHttpRequest
             return false;
 
         return fleet.StartsWithSegments("/fuel-cards", StringComparison.OrdinalIgnoreCase)
-            || fleet.StartsWithSegments("/inspections/offline-grants", StringComparison.OrdinalIgnoreCase)
-            || fleet.StartsWithSegments("/inspections/offline-submissions", StringComparison.OrdinalIgnoreCase);
+            || fleet.StartsWithSegments("/inspections", StringComparison.OrdinalIgnoreCase)
+            || fleet.StartsWithSegments("/work-orders", StringComparison.OrdinalIgnoreCase);
     }
 
     public static string GetSupportId(HttpContext context)

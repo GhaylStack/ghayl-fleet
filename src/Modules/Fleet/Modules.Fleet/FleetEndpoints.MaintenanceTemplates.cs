@@ -32,6 +32,9 @@ internal static partial class FleetEndpoints
             .WithName("PublishFleetServiceTemplateVersion").RequirePermission(FleetPermissions.Maintain);
 
         var rules = group.MapGroup("/maintenance-rules");
+        rules.MapGet("/{id:guid}/outlook", (Guid id, FleetService service, CancellationToken ct) =>
+                service.GetMaintenanceOutlookAsync(id, ct))
+            .WithName("GetFleetMaintenanceOutlook").RequirePermission(FleetPermissions.View);
         rules.MapPost("/from-template", (CreateFleetMaintenanceRuleFromTemplateRequest request, FleetService service, CancellationToken ct) =>
                 service.CreateMaintenanceRuleFromTemplateAsync(request, ct))
             .WithName("CreateFleetMaintenanceRuleFromTemplate").RequirePermission(FleetPermissions.Maintain);
