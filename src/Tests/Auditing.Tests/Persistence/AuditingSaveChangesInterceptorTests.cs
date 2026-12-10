@@ -1,3 +1,4 @@
+using GhaylFleet.Framework.Shared.Auditing;
 using GhaylFleet.Modules.Auditing.Contracts;
 using GhaylFleet.Modules.Auditing.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -63,6 +64,35 @@ public sealed class AuditingSaveChangesInterceptorTests
         publisher.ChangesFor(nameof(WhistleblowerReport)).ShouldBeEmpty();
     }
 
+    [Fact]
+    public async Task SavingChanges_Should_OmitAnnotatedFields_FromInsertUpdateAndDelete()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var publisher = new CapturingPublisher();
+        await using var db = CreateContext(publisher);
+        var account = new Account { Id = 1, Email = "old@example.test", PrivateNotes = "initial note" };
+        db.Accounts.Add(account);
+        await db.SaveChangesAsync(ct);
+        AssertNoPrivateNotes(publisher);
+
+        account.Email = "new@example.test";
+        account.PrivateNotes = "revised note";
+        await db.SaveChangesAsync(ct);
+        AssertNoPrivateNotes(publisher);
+
+        db.Accounts.Remove(account);
+        await db.SaveChangesAsync(ct);
+        AssertNoPrivateNotes(publisher);
+    }
+
+    private static void AssertNoPrivateNotes(CapturingPublisher publisher)
+    {
+        var changes = publisher.ChangesFor(nameof(Account));
+        changes.ShouldContain(change => change.Name == nameof(Account.Email));
+        changes.ShouldNotContain(change => change.Name == nameof(Account.PrivateNotes));
+        publisher.Events.Clear();
+    }
+
     private static void AssertMasked(PropertyChange change)
     {
         change.IsSensitive.ShouldBeTrue();
@@ -83,6 +113,8 @@ public sealed class AuditingSaveChangesInterceptorTests
     {
         public int Id { get; set; }
         public string Email { get; set; } = default!;
+        [AuditIgnore]
+        public string? PrivateNotes { get; set; }
         public string? PasswordHash { get; set; }
         public string? RefreshToken { get; set; }
     }
