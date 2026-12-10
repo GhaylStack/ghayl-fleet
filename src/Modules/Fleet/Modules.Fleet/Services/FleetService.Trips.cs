@@ -73,8 +73,7 @@ public sealed partial class FleetService
             var settings = await SettingsAsync(ct).ConfigureAwait(false);
             var vehicle = await VehicleAsync(request.VehicleId, FleetPermissions.Dispatch, ct).ConfigureAwait(false);
             await ValidateDispatchAsync(trip, vehicle, request.DriverId, settings, ct).ConfigureAwait(false);
-            if (await db.Trips.AnyAsync(x => x.Id != id && (x.Status == "scheduled" || x.Status == "in-progress") &&
-                x.StartUtc < trip.EndUtc && trip.StartUtc < x.EndUtc &&
+            if (await OverlappingBookings(trip.StartUtc, trip.EndUtc).AnyAsync(x => x.Id != id &&
                 (x.VehicleId == vehicle.Id || (request.DriverId != null && x.DriverId == request.DriverId)), ct).ConfigureAwait(false))
                 throw FleetRules.Conflict("The vehicle or driver is already scheduled during this period.");
             trip.VehicleId = vehicle.Id; trip.DriverId = request.DriverId; trip.Status = "scheduled";
