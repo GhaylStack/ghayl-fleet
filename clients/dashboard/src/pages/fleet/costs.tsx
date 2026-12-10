@@ -29,13 +29,15 @@ export function FleetCosts({ from, to, vehicleId }: { from: string; to: string; 
   const rate = (costPerKm: number | null) => costPerKm === null ? t("costs.noDistance") :
     format.money(costPerKm * (settings.distanceUnit === "mi" ? 1.609344 : 1), data.currency);
   const exportCosts = () => {
+    // Keep positional consumers of the original nine columns compatible.
     const keys = ["code", "registration", "currency", "distanceKm", "fuelCost",
-      ...(showCharging ? ["chargingEnergyKwh", "chargingCost"] as const : []),
       "maintenanceCost", "additionalExpenseCost", "totalCost", "costPerKm"] as const;
-    const header = [t("reports.from"), t("reports.to"), ...keys.map(key =>
-      t(fleetKey(`field.${key}`), { unit: "km" }) + (key === "distanceKm" ? " (km)" : ""))];
+    const header = keys.map(key =>
+      t(fleetKey(`field.${key}`), { unit: "km" }) + (key === "distanceKm" ? " (km)" : ""));
+    if (showCharging) header.push(t("field.chargingEnergyKwh"), t("field.chargingCost"), t("reports.from"), t("reports.to"));
     const rows = data.vehicles.map(row => [
-      data.from, data.to, ...keys.map(key => key === "currency" ? data.currency : row[key]),
+      ...keys.map(key => key === "currency" ? data.currency : row[key]),
+      ...(showCharging ? [row.chargingEnergyKwh, row.chargingCost, data.from, data.to] : []),
     ]);
     const lines = [header, ...rows].map(row => row.map(csvCell).join(","));
     downloadFile(new Blob(["\uFEFF", lines.join("\r\n")], { type: "text/csv;charset=utf-8" }),
