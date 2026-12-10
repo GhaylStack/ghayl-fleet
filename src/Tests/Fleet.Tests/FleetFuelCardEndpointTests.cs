@@ -1,0 +1,151 @@
+using System.Text;
+using System.Text.Json;
+using GhaylFleet.Framework.Core.Context;
+using GhaylFleet.Framework.Core.Exceptions;
+using GhaylFleet.Framework.Shared.Auditing;
+using GhaylFleet.Framework.Shared.Identity.Authorization;
+using GhaylFleet.Modules.Fleet;
+using GhaylFleet.Modules.Fleet.Contracts;
+using GhaylFleet.Modules.Fleet.Data;
+using GhaylFleet.Modules.Fleet.Services;
+using GhaylFleet.Modules.Identity.Contracts.Services;
+using GhaylFleet.Modules.Organizations.Contracts;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
+using Shouldly;
+using Xunit;
+
+namespace Fleet.Tests;
+
+public sealed class FleetFuelCardEndpointTests
+{
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+    private const string Prefix = "/api/v1/fleet";
+    private const string Evidence = "9215ce57-0766-44ae-bd85-d15f01b67061";
+    private const string Decision = """
+        {"evidenceId":"9215ce57-0766-44ae-bd85-d15f01b67061","evidenceRevision":1,"vehicleRevision":2,
+         "expectedSequence":0,"previousDecisionId":null,"requestId":"08b9b48a-ccbe-4707-9116-d01124161765",
+         "action":"reject","reason":"disputed"}
+        """;
+
+    private static RouteEndpoint[] Routes(IEndpointRouteBuilder app) =>
+        app.DataSources.SelectMany(x => x.Endpoints).OfType<RouteEndpoint>().ToArray();
+
+    [Fact]
+    public async Task Ordinary_fleet_composition_has_no_fuel_card_endpoint()
+    {
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.Services.AddScoped<FleetService>(_ => throw new InvalidOperationException());
+        await using var app = builder.Build();
+        app.MapGroup(Prefix).MapFleetEndpoints();
+        var routes = Routes(app);
+        routes.ShouldNotBeEmpty();
+        routes.Any(x => x.RoutePattern.RawText!.Contains("/fuel-cards", StringComparison.OrdinalIgnoreCase)).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Candidate_is_sensitive_manage_only_and_denial_precedes_body_reads()
+    {
+        await using var db = new FleetDbContextFactory().CreateDbContext([]);
+        var caller = Substitute.For<ICurrentUser>();
+        caller.IsAuthenticated().Returns(true);
+        caller.GetTenant().Returns("design");
+        caller.GetUserId().Returns(Guid.NewGuid());
+        var permissions = Substitute.For<IUserPermissionService>();
+        var access = new FleetAccess(db, caller, permissions, Substitute.For<IOrganizationParticipants>(), TimeProvider.System);
+        var service = new FleetService(db, access, new FleetWriter(db, access, TimeProvider.System), TimeProvider.System);
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.Services.AddSingleton(access);
+        builder.Services.AddSingleton(service);
+        await using var app = builder.Build();
+        FleetEndpoints.MapFuelCardCandidate(app.MapGroup(Prefix));
+        var routes = Routes(app);
+        routes.Select(x => x.RoutePattern.RawText).Order(StringComparer.Ordinal).ToArray().ShouldBe(
+            new[] { "decisions", "import", "review", "validate" }.Select(x => Prefix + "/fuel-cards/" + x).ToArray());
+        foreach (var route in routes)
+        {
+            route.Metadata.GetMetadata<IHttpMethodMetadata>().ShouldNotBeNull().HttpMethods.Single().ShouldBe("POST");
+            route.Metadata.GetMetadata<IAuthorizeData>().ShouldNotBeNull();
+            route.Metadata.GetMetadata<IAllowAnonymous>().ShouldBeNull();
+            route.Metadata.GetMetadata<IRequiredPermissionMetadata>().ShouldNotBeNull().RequiredPermissions.Single()
+                .ShouldBe(FleetPermissions.Manage);
+            route.Metadata.GetMetadata<SensitiveHttpAuditAttribute>().ShouldNotBeNull();
+            var context = new DefaultHttpContext { RequestServices = app.Services, RequestAborted = Ct };
+            await using var body = new MemoryStream(Encoding.UTF8.GetBytes(Decision));
+            context.Request.Body = body;
+            context.Request.ContentType = "application/json";
+            context.Request.Method = "POST";
+            var invoke = route.RequestDelegate.ShouldNotBeNull();
+            await Should.ThrowAsync<ForbiddenException>(() => invoke(context));
+            context.Response.Headers.CacheControl.ToString().ShouldBe("no-store");
+            body.Position.ShouldBe(0);
+        }
+
+        permissions.HasPermissionAsync(Arg.Any<string>(), FleetPermissions.Manage, Arg.Any<CancellationToken>()).Returns(true);
+        var query = new DefaultHttpContext { RequestServices = app.Services, RequestAborted = Ct };
+        query.Request.QueryString = new QueryString("?mode=import");
+        await routes[0].RequestDelegate.ShouldNotBeNull()(query);
+        query.Response.StatusCode.ShouldBe(StatusCodes.Status400BadRequest);
+        query.Response.Headers.CacheControl.ToString().ShouldBe("no-store");
+    }
+
+    private static HttpRequest Request(Stream body)
+    {
+        var request = new DefaultHttpContext().Request;
+        request.Body = body;
+        request.ContentType = "application/json";
+        return request;
+    }
+
+    [Fact]
+    public void Success_projections_only_emit_fields_required_for_the_next_review()
+    {
+        var decision = new FleetFuelCardDecisionDto(Guid.NewGuid(), Guid.Parse(Evidence), 2, Guid.NewGuid(),
+            "correct", "wrong-link", "matched", Guid.NewGuid(), 1, Guid.NewGuid(), DateTimeOffset.UnixEpoch);
+        var review = new FleetFuelCardReviewDto(decision.EvidenceId, 1, 2, decision, "single",
+            [new(decision.FuelEntryId!.Value, 1, true)]);
+        var preview = JsonSerializer.SerializeToElement(FleetEndpoints.FuelCardPreview(review), JsonSerializerOptions.Web);
+        var receipt = JsonSerializer.SerializeToElement(FleetEndpoints.FuelCardReceipt(decision), JsonSerializerOptions.Web);
+        static string[] Fields(JsonElement value) => value.EnumerateObject().Select(x => x.Name).Order(StringComparer.Ordinal).ToArray();
+        Fields(preview).ShouldBe(new[] { "candidateStatus", "candidates", "evidenceId", "evidenceRevision", "latest", "vehicleRevision" });
+        Fields(preview.GetProperty("candidates")[0]).ShouldBe(new[] { "alreadyLinked", "fuelEntryId", "revision" });
+        Fields(receipt).ShouldBe(new[] { "fuelEntryId", "fuelRevision", "id", "sequence", "state" });
+        JsonElement.DeepEquals(preview.GetProperty("latest"), receipt).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Review_requires_strict_small_json_and_an_explicit_decision()
+    {
+        await using var preview = new MemoryStream(Encoding.UTF8.GetBytes("{\"evidenceId\":\"" + Evidence + "\"}"));
+        (await FleetFuelCardRequest.ReadPreviewAsync(Request(preview), Ct)).ShouldBe(Guid.Parse(Evidence));
+        await using var valid = new MemoryStream(Encoding.UTF8.GetBytes(Decision));
+        (await FleetFuelCardRequest.ReadDecisionAsync(Request(valid), Ct)).Action.ShouldBe("reject");
+        string[] invalid =
+        [
+            "null", "[]", "{}", Decision + "{}", Decision.PadRight(4097),
+            Decision.Replace("\"expectedSequence\":0,", "", StringComparison.Ordinal),
+            Decision.Replace("\"previousDecisionId\":null,", "", StringComparison.Ordinal),
+            Decision.Replace("\"reject\"", "\"sensitive-marker\"", StringComparison.Ordinal),
+            Decision.Replace("\"disputed\"", "\"sensitive-marker\"", StringComparison.Ordinal),
+            Decision.Replace("\"disputed\"", "\"\\uD800\"", StringComparison.Ordinal),
+            Decision.Replace("\"action\":", "\"\\u0061ction\":\"reject\",\"action\":", StringComparison.Ordinal),
+            Decision.Replace("\"action\":", "\"pan\":\"sensitive-marker\",\"action\":", StringComparison.Ordinal),
+            Decision.Replace("\"action\":", "\"tenantId\":\"sensitive-marker\",\"action\":", StringComparison.Ordinal),
+            Decision.Replace("\"action\":", "\"Action\":", StringComparison.Ordinal),
+            Decision.Replace("\"vehicleRevision\":2", "\"vehicleRevision\":\"2\"", StringComparison.Ordinal)
+        ];
+        foreach (string input in invalid)
+        {
+            await using var stream = new MemoryStream(Encoding.UTF8.GetBytes(input));
+            var error = await Should.ThrowAsync<CustomException>(() => FleetFuelCardRequest.ReadDecisionAsync(Request(stream), Ct));
+            error.InnerException.ShouldBeNull();
+            error.ToString().ShouldNotContain("sensitive-marker");
+        }
+        valid.Position = 0;
+        await Should.ThrowAsync<CustomException>(() => FleetFuelCardRequest.ReadPreviewAsync(Request(valid), Ct));
+    }
+}

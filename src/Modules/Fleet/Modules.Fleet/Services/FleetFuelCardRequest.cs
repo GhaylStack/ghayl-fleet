@@ -1,5 +1,8 @@
 using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using GhaylFleet.Framework.Core.Exceptions;
+using GhaylFleet.Modules.Fleet.Contracts;
 using GhaylFleet.Modules.Fleet.Domain;
 using GhaylFleet.Modules.Fleet.Localization;
 using Microsoft.AspNetCore.Http;
@@ -11,7 +14,58 @@ namespace GhaylFleet.Modules.Fleet.Services;
 // capture, authorization, request limits and real HTTP acceptance are verified.
 internal static class FleetFuelCardRequest
 {
-    internal static async Task<IReadOnlyList<FuelCardImportRow?>> ReadAsync(HttpRequest request, CancellationToken ct)
+    private const int ReviewLimit = 4096;
+    private static readonly JsonSerializerOptions ReviewOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        AllowDuplicateProperties = false,
+        RespectRequiredConstructorParameters = true,
+        RespectNullableAnnotations = true,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+        MaxDepth = 2
+    };
+
+    private readonly record struct Preview(Guid EvidenceId);
+
+    internal static Task<IReadOnlyList<FuelCardImportRow?>> ReadAsync(HttpRequest request, CancellationToken ct) =>
+        ReadBoundedAsync(request, FleetFuelCardJson.MaximumBytes, FleetFuelCardJson.Read, ct);
+
+    internal static Task<Guid> ReadPreviewAsync(HttpRequest request, CancellationToken ct) =>
+        ReadBoundedAsync(request, ReviewLimit, static body =>
+        {
+            var preview = Parse<Preview>(body);
+            return preview.EvidenceId != Guid.Empty ? preview.EvidenceId : throw InvalidPayload();
+        }, ct);
+
+    internal static Task<ReviewFleetFuelCardRequest> ReadDecisionAsync(HttpRequest request, CancellationToken ct) =>
+        ReadBoundedAsync(request, ReviewLimit, static body =>
+        {
+            var command = Parse<ReviewFleetFuelCardRequest>(body);
+            if (command.EvidenceId == Guid.Empty || command.RequestId == Guid.Empty ||
+                command.EvidenceRevision <= 0 || command.VehicleRevision <= 0 || command.ExpectedSequence < 0 ||
+                command.PreviousDecisionId == Guid.Empty || (command.ExpectedSequence == 0) != (command.PreviousDecisionId is null) ||
+                command.FuelEntryId == Guid.Empty || command.FuelEntryId.HasValue != command.FuelRevision.HasValue ||
+                command.FuelRevision is <= 0 || command.Action is not ("match" or "reject" or "unmatch" or "correct") ||
+                command.Reason is not ("verified" or "duplicate" or "unrelated" or "disputed" or "wrong-link" or "reopen"))
+                throw InvalidPayload();
+            return command;
+        }, ct);
+
+    private static T Parse<T>(ReadOnlyMemory<byte> body)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<T>(body.Span, ReviewOptions) ?? throw InvalidPayload();
+        }
+        catch (JsonException)
+        {
+            // Parser exceptions can contain private property names and source text.
+            throw InvalidPayload();
+        }
+    }
+
+    private static async Task<T> ReadBoundedAsync<T>(HttpRequest request, int maximumBytes,
+        Func<ReadOnlyMemory<byte>, T> parse, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
         ct.ThrowIfCancellationRequested();
@@ -20,7 +74,7 @@ internal static class FleetFuelCardRequest
         // Content-Length or accepting a decompression bomb. A future deployment
         // must also ensure no proxy/middleware decodes the body before this check.
         if (request.Headers.ContainsKey(HeaderNames.ContentEncoding) ||
-            request.ContentLength is <= 0 or > FleetFuelCardJson.MaximumBytes ||
+            request.ContentLength is <= 0 || request.ContentLength > maximumBytes ||
             !MediaTypeHeaderValue.TryParse(request.ContentType, out var contentType) ||
             !string.Equals(contentType.MediaType.Value, "application/json", StringComparison.OrdinalIgnoreCase) ||
             (contentType.Charset.HasValue &&
@@ -30,7 +84,7 @@ internal static class FleetFuelCardRequest
         // One bounded allocation, no seeking, no unbounded CopyToAsync or
         // EnableBuffering (which can spill raw sensitive bytes to disk).
         // Read one additional byte to detect overflow even without Content-Length.
-        byte[] buffer = new byte[FleetFuelCardJson.MaximumBytes + 1];
+        byte[] buffer = new byte[maximumBytes + 1];
         try
         {
             int length = 0;
@@ -42,11 +96,11 @@ internal static class FleetFuelCardRequest
             }
 
             ct.ThrowIfCancellationRequested();
-            if (length == 0 || length > FleetFuelCardJson.MaximumBytes ||
+            if (length == 0 || length > maximumBytes ||
                 (request.ContentLength is long declared && declared != length))
                 throw InvalidPayload();
 
-            return FleetFuelCardJson.Read(buffer.AsMemory(0, length));
+            return parse(buffer.AsMemory(0, length));
         }
         catch (IOException)
         {
