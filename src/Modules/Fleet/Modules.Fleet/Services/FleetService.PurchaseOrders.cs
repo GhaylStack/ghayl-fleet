@@ -66,12 +66,9 @@ public sealed partial class FleetService
         return writer.WriteAsync(async () =>
         {
             await access.UnitAsync(request.UnitId, FleetPermissions.Maintain, ct).ConfigureAwait(false);
-            var replay = await PurchaseReplayAsync(request.RequestId, "created", fingerprint, null, ct).ConfigureAwait(false);
-            if (replay is not null)
-            {
-                _ = await OwnedPurchaseOrderAsync(replay.OrderId, FleetPermissions.Maintain, ct).ConfigureAwait(false);
-                return PurchaseOrderOperation(replay);
-            }
+            var replay = await PurchaseReplayAsync(request.RequestId, "created", fingerprint, null, FleetPermissions.Maintain, ct)
+                .ConfigureAwait(false);
+            if (replay is not null) return PurchaseOrderOperation(replay);
             await RequirePurchaseCurrencyAsync(currency, ct).ConfigureAwait(false);
             var parts = await PurchasePartsAsync(lines.Select(x => x.PartId).ToArray(),
                 request.UnitId, FleetPermissions.Maintain, ct).ConfigureAwait(false);
@@ -109,7 +106,8 @@ public sealed partial class FleetService
         return writer.WriteAsync(async () =>
         {
             var order = await OwnedPurchaseOrderAsync(id, FleetPermissions.Approve, ct).ConfigureAwait(false);
-            var replay = await PurchaseReplayAsync(request.RequestId, action, fingerprint, order.Id, ct).ConfigureAwait(false);
+            var replay = await PurchaseReplayAsync(request.RequestId, action, fingerprint, order.Id, FleetPermissions.Approve, ct)
+                .ConfigureAwait(false);
             if (replay is not null) return PurchaseOrderOperation(replay);
             FleetRules.Revision(order.Revision, request.Revision);
             if (action == "approved")
@@ -170,12 +168,17 @@ public sealed partial class FleetService
     }
 
     private async Task<FleetPurchaseOrderOperation?> PurchaseReplayAsync(
-        Guid requestId, string action, string fingerprint, Guid? orderId, CancellationToken ct)
+        Guid requestId, string action, string fingerprint, Guid? authorizedOrderId, string permission, CancellationToken ct)
     {
         var prior = await db.Set<FleetPurchaseOrderOperation>().AsNoTracking()
             .SingleOrDefaultAsync(x => x.RequestId == requestId, ct).ConfigureAwait(false);
-        if (prior is not null && (prior.Action != action || prior.RequestFingerprint != fingerprint ||
-            (orderId is { } expectedOrder && prior.OrderId != expectedOrder)))
+        if (prior is null) return null;
+
+        // Only compare a remembered request after checking the caller's current access to its order.
+        if (prior.OrderId != authorizedOrderId)
+            _ = await OwnedPurchaseOrderAsync(prior.OrderId, permission, ct).ConfigureAwait(false);
+        if (prior.Action != action || prior.RequestFingerprint != fingerprint ||
+            (authorizedOrderId is { } expectedOrder && prior.OrderId != expectedOrder))
             throw FleetRules.Conflict("This purchase request identifier has already been used.");
         return prior;
     }

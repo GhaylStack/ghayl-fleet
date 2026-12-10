@@ -17,7 +17,8 @@ public sealed partial class FleetService
         return writer.WriteAsync(async () =>
         {
             var order = await OwnedPurchaseOrderAsync(id, FleetPermissions.Maintain, ct).ConfigureAwait(false);
-            var replay = await PurchaseReplayAsync(request.RequestId, "received", fingerprint, order.Id, ct).ConfigureAwait(false);
+            var replay = await PurchaseReplayAsync(request.RequestId, "received", fingerprint, order.Id, FleetPermissions.Maintain, ct)
+                .ConfigureAwait(false);
             if (replay is not null) return PurchaseOrderOperation(replay);
             FleetRules.Revision(order.Revision, request.Revision);
             FleetRules.State(order.Status, "approved");
@@ -52,7 +53,8 @@ public sealed partial class FleetService
         return writer.WriteAsync(async () =>
         {
             var order = await OwnedPurchaseOrderAsync(id, FleetPermissions.Maintain, ct).ConfigureAwait(false);
-            var replay = await PurchaseReplayAsync(request.RequestId, "reversed", fingerprint, order.Id, ct).ConfigureAwait(false);
+            var replay = await PurchaseReplayAsync(request.RequestId, "reversed", fingerprint, order.Id, FleetPermissions.Maintain, ct)
+                .ConfigureAwait(false);
             if (replay is not null) return PurchaseOrderOperation(replay);
             FleetRules.Revision(order.Revision, request.Revision);
             FleetRules.State(order.Status, "approved");

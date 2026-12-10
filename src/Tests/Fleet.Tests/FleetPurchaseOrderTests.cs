@@ -1,7 +1,10 @@
+using System.Globalization;
 using System.Net;
+using System.Resources;
 using GhaylFleet.Framework.Core.Exceptions;
 using GhaylFleet.Modules.Fleet.Contracts;
 using GhaylFleet.Modules.Fleet.Domain;
+using GhaylFleet.Modules.Fleet.Localization;
 using GhaylFleet.Modules.Fleet.Services;
 using Microsoft.EntityFrameworkCore;
 using Shouldly;
@@ -23,15 +26,40 @@ public sealed class FleetPurchaseOrderTests(FleetDatabaseFixture database)
         var request = new CreateFleetPurchaseOrderRequest(Guid.Empty, null, "Supplier", null, "OMR", [line]);
         var noRequestId = await Should.ThrowAsync<CustomException>(() => session.Service.CreatePurchaseOrderAsync(request, Ct));
         noRequestId.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        noRequestId.MessageKey.ShouldBe("Fleet.PurchaseRequestRequired");
         var duplicate = await Should.ThrowAsync<CustomException>(() => session.Service.CreatePurchaseOrderAsync(
             request with { RequestId = Guid.NewGuid(), Lines = [line, line] }, Ct));
         duplicate.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        duplicate.MessageKey.ShouldBe("Fleet.PurchaseLinePart");
         var precision = await Should.ThrowAsync<CustomException>(() => session.Service.ReceivePurchaseOrderLineAsync(
             Guid.NewGuid(), new(Guid.NewGuid(), 2, Guid.NewGuid(), 1.0001m), Ct));
         precision.MessageKey.ShouldBe("Fleet.NumberPrecision");
         var reason = await Should.ThrowAsync<CustomException>(() => session.Service.ReversePurchaseOrderReceiptAsync(
             Guid.NewGuid(), new(Guid.NewGuid(), 2, Guid.NewGuid(), 1, " "), Ct));
         reason.MessageKey.ShouldBe("Fleet.Required");
+    }
+
+    [Fact]
+    public void Purchase_validation_and_conflict_details_have_Arabic_and_English_resources()
+    {
+        var resources = new ResourceManager(typeof(FleetResources));
+        string[] keys =
+        [
+            "Fleet.PurchaseStockUnitChanged", "Fleet.PurchaseCancelOutstandingReceipts", "Fleet.PurchaseCurrencyMismatch",
+            "Fleet.PurchaseRequestConflict", "Fleet.PurchaseRequestRequired", "Fleet.PurchaseLineCount", "Fleet.PurchaseLinePart",
+            "Fleet.PurchaseLineRequired", "Fleet.PurchaseReceiptExceedsRemaining", "Fleet.PurchaseReceiptRequired",
+            "Fleet.PurchaseReversalExceedsRemaining", "FleetField.Supplier", "FleetField.PurchaseOrderStatus"
+        ];
+        foreach (string key in keys)
+        {
+            string? english = resources.GetString(key, CultureInfo.GetCultureInfo("en-US"));
+            string? arabic = resources.GetString(key, CultureInfo.GetCultureInfo("ar-OM"));
+            english.ShouldNotBeNullOrWhiteSpace();
+            arabic.ShouldNotBeNullOrWhiteSpace();
+            arabic.ShouldNotBe(english);
+        }
+        FleetMessages.Field("Supplier").ShouldBe(FleetField.Supplier);
+        FleetMessages.Field("purchase order status").ShouldBe(FleetField.PurchaseOrderStatus);
     }
 
     [Fact(Skip = "Requires FLEET_TEST_CONNECTION", SkipUnless = nameof(FleetDatabaseFixture.Available), SkipType = typeof(FleetDatabaseFixture))]
@@ -124,6 +152,47 @@ public sealed class FleetPurchaseOrderTests(FleetDatabaseFixture database)
             service => service.ReceivePurchaseOrderLineAsync(created.OrderId, request, Ct)));
         var list = await database.RunAsync(tenant, service => service.ListPurchaseOrdersAsync(new(Search: "supplier"), Ct), units: [other]);
         list.TotalCount.ShouldBe(0);
+    }
+
+    [Fact(Skip = "Requires FLEET_TEST_CONNECTION", SkipUnless = nameof(FleetDatabaseFixture.Available), SkipType = typeof(FleetDatabaseFixture))]
+    public async Task Replay_collision_outside_the_current_owner_scope_uses_the_unavailable_record_result()
+    {
+        string tenant = Tenant();
+        var originalOwner = Guid.NewGuid();
+        var otherOwner = Guid.NewGuid();
+        var originalPart = await CreatePartAsync(tenant, originalOwner);
+        var otherPart = await CreatePartAsync(tenant, otherOwner, "BOLT");
+        var original = new CreateFleetPurchaseOrderRequest(Guid.NewGuid(), originalOwner, "Supplier A", null, "OMR",
+            [new(originalPart.Id, 1, 2)]);
+        var recorded = await database.RunAsync(tenant, service => service.CreatePurchaseOrderAsync(original, Ct), units: [originalOwner]);
+        var other = new CreateFleetPurchaseOrderRequest(Guid.NewGuid(), otherOwner, "Supplier B", null, "OMR",
+            [new(otherPart.Id, 1, 2)]);
+        var otherOrder = await database.RunAsync(tenant, service => service.CreatePurchaseOrderAsync(other, Ct), units: [otherOwner]);
+
+        var inaccessible = await Should.ThrowAsync<CustomException>(() => database.RunAsync(tenant,
+            service => service.GetPurchaseOrderAsync(recorded.OrderId, Ct), units: [otherOwner]));
+        var createCollision = await Should.ThrowAsync<CustomException>(() => database.RunAsync(tenant,
+            service => service.CreatePurchaseOrderAsync(other with { RequestId = original.RequestId }, Ct), units: [otherOwner]));
+        var decisionCollision = await Should.ThrowAsync<CustomException>(() => database.RunAsync(tenant,
+            service => service.ApprovePurchaseOrderAsync(otherOrder.OrderId, new(original.RequestId, otherOrder.OrderRevision), Ct),
+            units: [otherOwner], permissions: [FleetPermissions.Approve]));
+        inaccessible.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        inaccessible.MessageKey.ShouldBe("Fleet.RecordMissing");
+        createCollision.StatusCode.ShouldBe(inaccessible.StatusCode);
+        createCollision.MessageKey.ShouldBe(inaccessible.MessageKey);
+        decisionCollision.StatusCode.ShouldBe(inaccessible.StatusCode);
+        decisionCollision.MessageKey.ShouldBe(inaccessible.MessageKey);
+
+        (await database.RunAsync(tenant, service => service.CreatePurchaseOrderAsync(original, Ct), units: [originalOwner]))
+            .ShouldBe(recorded);
+        var visibleConflict = await Should.ThrowAsync<CustomException>(() => database.RunAsync(tenant,
+            service => service.CreatePurchaseOrderAsync(other with { RequestId = original.RequestId }, Ct),
+            units: [originalOwner, otherOwner]));
+        visibleConflict.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        visibleConflict.MessageKey.ShouldBe("Fleet.PurchaseRequestConflict");
+        await using var read = database.Open(tenant);
+        (await read.Db.Set<FleetPurchaseOrderOperation>().CountAsync(Ct)).ShouldBe(2);
+        (await read.Db.StockMovements.CountAsync(Ct)).ShouldBe(0);
     }
 
     [Fact(Skip = "Requires FLEET_TEST_CONNECTION", SkipUnless = nameof(FleetDatabaseFixture.Available), SkipType = typeof(FleetDatabaseFixture))]

@@ -112,6 +112,17 @@ internal static class FleetMessages
         "An odometer warranty requires an associated vehicle." => "Fleet.WarrantyVehicleRequired",
         "Recorded expense currencies do not match the workspace currency. Review the ledger before reporting." => "Fleet.ExpenseLedgerCurrencyMismatch",
         "Expense filters require valid dates with the end on or after the start." => "Fleet.ExpenseFilterDatesInvalid",
+        "A stock unit changed after the purchase order was created." => "Fleet.PurchaseStockUnitChanged",
+        "Reverse outstanding receipts before cancelling this purchase order." => "Fleet.PurchaseCancelOutstandingReceipts",
+        "Purchase order currency must match the workspace currency." => "Fleet.PurchaseCurrencyMismatch",
+        "This purchase request identifier has already been used." => "Fleet.PurchaseRequestConflict",
+        "A purchase request identifier is required." => "Fleet.PurchaseRequestRequired",
+        "A purchase order requires between 1 and 100 lines." => "Fleet.PurchaseLineCount",
+        "Choose one purchase line per part." => "Fleet.PurchaseLinePart",
+        "A purchase order line is required." => "Fleet.PurchaseLineRequired",
+        "The receipt exceeds the remaining purchase quantity." => "Fleet.PurchaseReceiptExceedsRemaining",
+        "A purchase receipt is required." => "Fleet.PurchaseReceiptRequired",
+        "The reversal exceeds the unreversed receipt quantity." => "Fleet.PurchaseReversalExceedsRemaining",
         _ => "Fleet.InvalidState"
     };
 
@@ -195,4 +206,6 @@ internal enum FleetField
     FuelCardOccurredAt,
     EnergyKwh,
     CorrectionReason,
+    Supplier,
+    PurchaseOrderStatus,
 }

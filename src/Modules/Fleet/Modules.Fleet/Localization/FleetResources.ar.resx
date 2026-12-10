@@ -549,4 +549,43 @@
   <data name="Fleet.DeviceMappingInvalid" xml:space="preserve">
     <value>تحقق من الجهاز ومراجع الموافقات وسياسة الاحتفاظ وفترة السريان.</value>
   </data>
+  <data name="Fleet.PurchaseStockUnitChanged" xml:space="preserve">
+    <value>تغيّرت وحدة قياس إحدى قطع المخزون بعد إنشاء أمر الشراء.</value>
+  </data>
+  <data name="Fleet.PurchaseCancelOutstandingReceipts" xml:space="preserve">
+    <value>اعكس عمليات الاستلام المتبقية قبل إلغاء أمر الشراء.</value>
+  </data>
+  <data name="Fleet.PurchaseCurrencyMismatch" xml:space="preserve">
+    <value>يجب أن تتطابق عملة أمر الشراء مع عملة مساحة العمل.</value>
+  </data>
+  <data name="Fleet.PurchaseRequestConflict" xml:space="preserve">
+    <value>سبق استخدام معرّف طلب الشراء هذا.</value>
+  </data>
+  <data name="Fleet.PurchaseRequestRequired" xml:space="preserve">
+    <value>معرّف طلب الشراء مطلوب.</value>
+  </data>
+  <data name="Fleet.PurchaseLineCount" xml:space="preserve">
+    <value>يجب أن يتضمن أمر الشراء من بند واحد إلى 100 بند.</value>
+  </data>
+  <data name="Fleet.PurchaseLinePart" xml:space="preserve">
+    <value>اختر بندًا واحدًا لكل قطعة.</value>
+  </data>
+  <data name="Fleet.PurchaseLineRequired" xml:space="preserve">
+    <value>يجب تحديد بند من أمر الشراء.</value>
+  </data>
+  <data name="Fleet.PurchaseReceiptExceedsRemaining" xml:space="preserve">
+    <value>تتجاوز كمية الاستلام الكمية المتبقية في أمر الشراء.</value>
+  </data>
+  <data name="Fleet.PurchaseReceiptRequired" xml:space="preserve">
+    <value>يجب تحديد عملية استلام من أمر الشراء.</value>
+  </data>
+  <data name="Fleet.PurchaseReversalExceedsRemaining" xml:space="preserve">
+    <value>تتجاوز كمية العكس الجزء الذي لم يُعكس من الاستلام.</value>
+  </data>
+  <data name="FleetField.Supplier" xml:space="preserve">
+    <value>المورد</value>
+  </data>
+  <data name="FleetField.PurchaseOrderStatus" xml:space="preserve">
+    <value>حالة أمر الشراء</value>
+  </data>
 </root>

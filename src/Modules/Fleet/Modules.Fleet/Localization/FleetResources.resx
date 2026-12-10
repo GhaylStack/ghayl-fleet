@@ -549,4 +549,43 @@
   <data name="Fleet.DeviceMappingInvalid" xml:space="preserve">
     <value>Check the device, approval references, retention policy and effective dates.</value>
   </data>
+  <data name="Fleet.PurchaseStockUnitChanged" xml:space="preserve">
+    <value>A stock unit changed after the purchase order was created.</value>
+  </data>
+  <data name="Fleet.PurchaseCancelOutstandingReceipts" xml:space="preserve">
+    <value>Reverse outstanding receipts before cancelling this purchase order.</value>
+  </data>
+  <data name="Fleet.PurchaseCurrencyMismatch" xml:space="preserve">
+    <value>Purchase order currency must match the workspace currency.</value>
+  </data>
+  <data name="Fleet.PurchaseRequestConflict" xml:space="preserve">
+    <value>This purchase request identifier has already been used.</value>
+  </data>
+  <data name="Fleet.PurchaseRequestRequired" xml:space="preserve">
+    <value>A purchase request identifier is required.</value>
+  </data>
+  <data name="Fleet.PurchaseLineCount" xml:space="preserve">
+    <value>A purchase order requires between 1 and 100 lines.</value>
+  </data>
+  <data name="Fleet.PurchaseLinePart" xml:space="preserve">
+    <value>Choose one purchase line per part.</value>
+  </data>
+  <data name="Fleet.PurchaseLineRequired" xml:space="preserve">
+    <value>A purchase order line is required.</value>
+  </data>
+  <data name="Fleet.PurchaseReceiptExceedsRemaining" xml:space="preserve">
+    <value>The receipt exceeds the remaining purchase quantity.</value>
+  </data>
+  <data name="Fleet.PurchaseReceiptRequired" xml:space="preserve">
+    <value>A purchase receipt is required.</value>
+  </data>
+  <data name="Fleet.PurchaseReversalExceedsRemaining" xml:space="preserve">
+    <value>The reversal exceeds the unreversed receipt quantity.</value>
+  </data>
+  <data name="FleetField.Supplier" xml:space="preserve">
+    <value>Supplier</value>
+  </data>
+  <data name="FleetField.PurchaseOrderStatus" xml:space="preserve">
+    <value>Purchase order status</value>
+  </data>
 </root>
