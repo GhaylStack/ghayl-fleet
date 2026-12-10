@@ -359,13 +359,13 @@ class Recovery:
             if database != "ghaylfleet-db":
                 self.dc(["exec", "-T", "postgres", "sh", "-ec",
                     'export PGPASSWORD="$POSTGRES_PASSWORD"; exec createdb '
-                    '-U ghaylfleet --template=template0 "$1"',
+                    '-h 127.0.0.1 -U ghaylfleet --template=template0 "$1"',
                     "fleet-db-restore", database],
                     "Create independent restored PostgreSQL database", restored=True)
             with (self.work / ("database-" + str(index) + ".dump")).open("rb") as dump:
                 self.dc(["exec", "-T", "postgres", "sh", "-ec",
                     'export PGPASSWORD="$POSTGRES_PASSWORD"; exec pg_restore '
-                    '--exit-on-error --no-owner --no-privileges -U ghaylfleet -d "$1"',
+                    '--exit-on-error --no-owner --no-privileges -h 127.0.0.1 -U ghaylfleet -d "$1"',
                     "fleet-db-restore", database],
                     "Restore independent PostgreSQL database", restored=True, source=dump)
         if self.database_names(restored=True) != self.databases:
