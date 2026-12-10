@@ -55,6 +55,38 @@ public sealed class FleetFuelCardImportTests(FleetDatabaseFixture database)
     }
 
     [Fact(Skip = "Requires FLEET_TEST_CONNECTION", SkipUnless = nameof(FleetDatabaseFixture.Available), SkipType = typeof(FleetDatabaseFixture))]
+    public async Task Shared_import_preview_and_exact_retry_reject_revoked_workspace_scope_or_manage()
+    {
+        string tenant = Tenant();
+        var actor = Guid.NewGuid();
+        await using var authorized = database.Open(tenant, permissions: [FleetPermissions.Manage], actor: actor);
+        await authorized.Service.CreateVehicleAsync(Vehicle(), Ct);
+        await authorized.Service.ImportFuelCardEvidenceAsync([Row()], false, Ct);
+        var evidence = await authorized.Db.FuelCardTransactions.SingleAsync(Ct);
+        var preview = await authorized.Service.GetFuelCardReviewAsync(evidence.Id, Ct);
+        var reject = new ReviewFleetFuelCardRequest(evidence.Id, preview.EvidenceRevision, preview.VehicleRevision,
+            0, null, Guid.NewGuid(), "reject", "disputed");
+        var receipt = await authorized.Service.ReviewFuelCardAsync(reject, Ct);
+        foreach (bool revokedManage in new[] { false, true })
+        {
+            // The same actor still has cached Manage and AccessAll in both sessions.
+            await using var stale = database.Open(tenant, permissions: [FleetPermissions.Manage], actor: actor,
+                freshPermissions: revokedManage ? [] : [FleetPermissions.Manage]);
+            var denied = revokedManage ? HttpStatusCode.Forbidden : HttpStatusCode.NotFound;
+            foreach (bool validateOnly in new[] { true, false })
+                (await Should.ThrowAsync<CustomException>(() => stale.Service.ImportFuelCardEvidenceAsync(
+                    [Row("CARD-1", "Second")], validateOnly, Ct))).StatusCode.ShouldBe(denied);
+            (await Should.ThrowAsync<CustomException>(() => stale.Service.GetFuelCardReviewAsync(evidence.Id, Ct)))
+                .StatusCode.ShouldBe(denied);
+            (await Should.ThrowAsync<CustomException>(() => stale.Service.ReviewFuelCardAsync(reject, Ct)))
+                .StatusCode.ShouldBe(denied);
+        }
+        (await authorized.Service.ReviewFuelCardAsync(reject, Ct)).ShouldBe(receipt);
+        (await authorized.Db.FuelCardDecisions.CountAsync(Ct)).ShouldBe(1);
+        (await authorized.Db.FuelCardTransactions.CountAsync(Ct)).ShouldBe(1);
+    }
+
+    [Fact(Skip = "Requires FLEET_TEST_CONNECTION", SkipUnless = nameof(FleetDatabaseFixture.Available), SkipType = typeof(FleetDatabaseFixture))]
     public async Task Import_requires_manage_and_authenticated_matching_tenant()
     {
         string tenant = Tenant();
@@ -104,8 +136,9 @@ public sealed class FleetFuelCardImportTests(FleetDatabaseFixture database)
         await database.RunAsync(tenant, service => service.CreateVehicleAsync(Vehicle("EV") with { FuelType = "electric" }, Ct));
         await database.RunAsync(tenant, service => service.CreateVehicleAsync(Vehicle("OLD") with { TechnicalStatus = "retired" }, Ct));
         foreach (string code in new[] { "MISSING", "OTHER", "EV", "OLD" })
-            await Should.ThrowAsync<CustomException>(() => database.RunAsync(tenant,
-                service => service.ImportFuelCardEvidenceAsync([Row(), Row(code, "Ref-002")], false, Ct)));
+            (await Should.ThrowAsync<CustomException>(() => database.RunAsync(tenant,
+                service => service.ImportFuelCardEvidenceAsync([Row(), Row(code, "Ref-002")], false, Ct),
+                permissions: [FleetPermissions.Manage]))).StatusCode.ShouldBe(HttpStatusCode.NotFound);
         await using var session = database.Open(tenant);
         (await session.Db.FuelCardTransactions.CountAsync(Ct)).ShouldBe(0);
         (await session.Db.Activity.CountAsync(x => x.EntityType == "fuel-card-transaction", Ct)).ShouldBe(0);
@@ -119,7 +152,8 @@ public sealed class FleetFuelCardImportTests(FleetDatabaseFixture database)
         var second = Guid.NewGuid();
         await database.RunAsync(tenant, service => service.CreateVehicleAsync(Vehicle(unit: first), Ct));
         await database.RunAsync(tenant, service => service.CreateVehicleAsync(Vehicle("CARD-2", second), Ct));
-        await database.RunAsync(tenant, service => service.ImportFuelCardEvidenceAsync([Row()], false, Ct));
+        await database.RunAsync(tenant, service => service.ImportFuelCardEvidenceAsync([Row()], false, Ct),
+            permissions: [FleetPermissions.Manage]);
         var failure = await Should.ThrowAsync<CustomException>(() => database.RunAsync(tenant,
             service => service.ImportFuelCardEvidenceAsync([Row("CARD-2", "New-001"), Row("CARD-2")], false, Ct),
             [second], [FleetPermissions.Manage]));
@@ -139,7 +173,8 @@ public sealed class FleetFuelCardImportTests(FleetDatabaseFixture database)
         {
             try
             {
-                return await database.RunAsync(tenant, service => service.ImportFuelCardEvidenceAsync([Row()], false, Ct)) == 1;
+                return await database.RunAsync(tenant, service => service.ImportFuelCardEvidenceAsync([Row()], false, Ct),
+                    permissions: [FleetPermissions.Manage]) == 1;
             }
             catch (CustomException failure) when (failure.MessageKey == "Fleet.FuelCardExistingConflict")
             {
@@ -150,7 +185,8 @@ public sealed class FleetFuelCardImportTests(FleetDatabaseFixture database)
         results.Count(x => x).ShouldBe(1);
         string other = Tenant();
         await database.RunAsync(other, service => service.CreateVehicleAsync(Vehicle(), Ct));
-        (await database.RunAsync(other, service => service.ImportFuelCardEvidenceAsync([Row()], false, Ct))).ShouldBe(1);
+        (await database.RunAsync(other, service => service.ImportFuelCardEvidenceAsync([Row()], false, Ct),
+            permissions: [FleetPermissions.Manage])).ShouldBe(1);
         await using var session = database.Open(tenant);
         (await session.Db.FuelCardTransactions.CountAsync(Ct)).ShouldBe(1);
         (await session.Db.Activity.CountAsync(x => x.EntityType == "fuel-card-transaction", Ct)).ShouldBe(1);

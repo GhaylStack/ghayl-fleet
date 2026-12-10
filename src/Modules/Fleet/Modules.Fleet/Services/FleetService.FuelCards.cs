@@ -13,7 +13,7 @@ public sealed partial class FleetService
     // canonical validation under the tenant transaction lock.
     internal async Task<int> ImportFuelCardJsonAsync(ReadOnlyMemory<byte> body, bool validateOnly, CancellationToken ct)
     {
-        await access.RequireAsync(FleetPermissions.Manage, ct).ConfigureAwait(false);
+        await access.RequireCurrentPermissionAsync(FleetPermissions.Manage, ct).ConfigureAwait(false);
         ct.ThrowIfCancellationRequested();
         var rows = FleetFuelCardJson.Read(body);
         return await ImportFuelCardEvidenceAsync(rows, validateOnly, ct).ConfigureAwait(false);
@@ -24,7 +24,7 @@ public sealed partial class FleetService
     // and actual runtime tests are pending.
     internal async Task<int> ImportFuelCardRequestAsync(HttpRequest request, bool validateOnly, CancellationToken ct)
     {
-        await access.RequireAsync(FleetPermissions.Manage, ct).ConfigureAwait(false);
+        await access.RequireCurrentPermissionAsync(FleetPermissions.Manage, ct).ConfigureAwait(false);
         var rows = await FleetFuelCardRequest.ReadAsync(request, ct).ConfigureAwait(false);
         return await ImportFuelCardEvidenceAsync(rows, validateOnly, ct).ConfigureAwait(false);
     }
@@ -36,34 +36,24 @@ public sealed partial class FleetService
     {
         // The writer serializes changes with the tenant's ownership, permissions,
         // settings and other imports. Revalidate even after a successful preview.
-        await access.RequireAsync(FleetPermissions.Manage, ct).ConfigureAwait(false);
-        var settings = await SettingsAsync(ct).ConfigureAwait(false);
-        var validated = FleetFuelCardValidation.Validate(rows, settings.Currency, Now);
+        await access.RequireCurrentPermissionAsync(FleetPermissions.Manage, ct).ConfigureAwait(false);
+        string currency = await ReviewCurrencyAsync(ct).ConfigureAwait(false);
+        var validated = FleetFuelCardValidation.Validate(rows, currency, Now);
 
         // Vehicle codes in Fleet are stored in invariant uppercase. Never use
         // temporary beneficiary access for importing financial evidence.
         var codes = validated.Select(x => x.VehicleCode.ToUpperInvariant())
             .Distinct(StringComparer.Ordinal).ToArray();
-        var owned = await access.ScopeAsync(db.Vehicles, FleetPermissions.Manage, ct).ConfigureAwait(false);
-        var vehicles = await owned.Where(x => codes.Contains(x.Code)).AsNoTracking()
+        var vehicles = await db.Vehicles.AsNoTracking().Where(x => codes.Contains(x.Code) &&
+                x.FuelType != "electric" && x.TechnicalStatus != "retired")
+            .Select(x => new { x.Code, x.Id, x.UnitId })
             .ToDictionaryAsync(x => x.Code, StringComparer.Ordinal, ct).ConfigureAwait(false);
 
         // Resolve the entire batch before checking existing references or adding
         // anything to the change tracker. Do not reveal inaccessible vehicle data.
-        for (int index = 0; index < validated.Count; index++)
-        {
-            var row = validated[index];
-            if (!vehicles.TryGetValue(row.VehicleCode.ToUpperInvariant(), out var vehicle))
-                throw FleetRules.Missing();
-            if (vehicle.FuelType == "electric" || vehicle.TechnicalStatus == "retired")
-                throw FleetRules.Invalid("Vehicle is not eligible for fuel-card evidence.")
-                    .Localized<FleetResources>("Fleet.FuelCardVehicleIneligible", index + 1);
-        }
-
-        // Check active unit and scope even for callers with AccessAll, matching
-        // the existing UnitAsync contract. Null means a shared workspace record.
-        foreach (Guid? unit in vehicles.Values.Select(x => x.UnitId).Distinct())
-            await access.UnitAsync(unit, FleetPermissions.Manage, ct).ConfigureAwait(false);
+        if (codes.Any(code => !vehicles.ContainsKey(code))) throw FleetRules.Missing();
+        await access.RequireCurrentSensitiveOwnersAsync(vehicles.Values.Select(x => x.UnitId),
+            FleetPermissions.Manage, ct).ConfigureAwait(false);
 
         // Reference uniqueness spans the workspace, not an organizational unit.
         // Return only a generic conflict, never the existing row, owner or reference.

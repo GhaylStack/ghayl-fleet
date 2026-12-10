@@ -23,7 +23,7 @@ public sealed class FleetFuelCardReviewPersistenceTests(FleetDatabaseFixture dat
     {
         string tenant = Tenant();
         var owner = Guid.NewGuid();
-        await using var seed = database.Open(tenant);
+        await using var seed = database.Open(tenant, permissions: [FleetPermissions.Manage, FleetPermissions.Dispatch]);
         var vehicle = await seed.Service.CreateVehicleAsync(
             new("CARD", "REG-CARD", "Make", "Model", 2025, UnitId: owner), Ct);
         await seed.Service.CreateFuelEntryAsync(new(vehicle.Id, database.Clock.GetUtcNow().AddHours(-1), 120, 12, 3), Ct);
@@ -97,23 +97,27 @@ public sealed class FleetFuelCardReviewPersistenceTests(FleetDatabaseFixture dat
     public async Task Revocation_transfer_retirement_and_temporary_use_never_authorize_replay()
     {
         var (tenant, owner, vehicle, match) = await SeedAsync();
-        await using var original = database.Open(tenant, units: [owner]);
+        await using var original = database.Open(tenant, units: [owner], permissions: [FleetPermissions.Manage]);
         await original.Service.ReviewFuelCardAsync(match, Ct);
+        await using var staleAll = database.Open(tenant, permissions: [FleetPermissions.Manage],
+            freshPermissions: [FleetPermissions.Manage]);
+        (await Should.ThrowAsync<CustomException>(() => staleAll.Service.GetFuelCardReviewAsync(match.EvidenceId, Ct)))
+            .StatusCode.ShouldBe(HttpStatusCode.NotFound);
         await Should.ThrowAsync<ForbiddenException>(() => database.RunAsync(tenant,
             s => s.ReviewFuelCardAsync(match, Ct), [owner], [FleetPermissions.View]));
         var crossTenant = await Should.ThrowAsync<CustomException>(() => database.RunAsync(Tenant(),
-            s => s.GetFuelCardReviewAsync(match.EvidenceId, Ct)));
+            s => s.GetFuelCardReviewAsync(match.EvidenceId, Ct), permissions: [FleetPermissions.Manage]));
         crossTenant.StatusCode.ShouldBe(HttpStatusCode.NotFound);
 
         var borrower = Guid.NewGuid();
         var now = database.Clock.GetUtcNow();
         await database.RunAsync(tenant, s => s.CreateAssignmentAsync(new(vehicle, borrower, now.AddHours(-1), now.AddHours(1)), Ct));
         var temporary = await Should.ThrowAsync<CustomException>(() => database.RunAsync(tenant,
-            s => s.GetFuelCardReviewAsync(match.EvidenceId, Ct), [borrower]));
+            s => s.GetFuelCardReviewAsync(match.EvidenceId, Ct), [borrower], [FleetPermissions.Manage]));
         temporary.StatusCode.ShouldBe(HttpStatusCode.NotFound);
 
         // Simulate current owner/status changes independently of assignment scheduling.
-        await using var changes = database.Open(tenant);
+        await using var changes = database.Open(tenant, permissions: [FleetPermissions.Manage]);
         var row = await changes.Db.Vehicles.SingleAsync(Ct);
         row.TechnicalStatus = "retired";
         row.Revision++;
@@ -133,7 +137,7 @@ public sealed class FleetFuelCardReviewPersistenceTests(FleetDatabaseFixture dat
     public async Task Concurrent_reviews_cannot_claim_the_same_entry_twice()
     {
         var (tenant, _, _, match) = await SeedAsync();
-        await using var session = database.Open(tenant);
+        await using var session = database.Open(tenant, permissions: [FleetPermissions.Manage]);
         await session.Service.ImportFuelCardEvidenceAsync(
             [new("demo", "Second-Ref", "CARD", "2026-12-05T08:00:00Z", "3", "OMR", "12", "120")], false, Ct);
         var other = await session.Db.FuelCardTransactions.SingleAsync(x => x.Id != match.EvidenceId, Ct);
@@ -142,7 +146,7 @@ public sealed class FleetFuelCardReviewPersistenceTests(FleetDatabaseFixture dat
         {
             try
             {
-                await database.RunAsync(tenant, s => s.ReviewFuelCardAsync(request, Ct));
+                await database.RunAsync(tenant, s => s.ReviewFuelCardAsync(request, Ct), permissions: [FleetPermissions.Manage]);
                 return true;
             }
             catch (CustomException ex) when (ex.StatusCode == HttpStatusCode.Conflict)
@@ -179,7 +183,8 @@ public sealed class FleetFuelCardReviewPersistenceTests(FleetDatabaseFixture dat
         }
 
         var publisher = new CapturingPublisher();
-        await using var session = database.Open(tenant, interceptor: new AuditingSaveChangesInterceptor(publisher, database.Clock));
+        await using var session = database.Open(tenant, permissions: [FleetPermissions.Manage],
+            interceptor: new AuditingSaveChangesInterceptor(publisher, database.Clock));
         var preview = await session.Service.GetFuelCardReviewAsync(match.EvidenceId, Ct);
         preview.CandidateStatus.ShouldBe("ambiguous");
         preview.Candidates.Count.ShouldBe(2);
@@ -205,7 +210,7 @@ public sealed class FleetFuelCardReviewPersistenceTests(FleetDatabaseFixture dat
     public async Task Failed_commit_rolls_back_history_head_and_activity_together()
     {
         var (tenant, _, _, match) = await SeedAsync();
-        await using var failing = database.Open(tenant, interceptor: new FailAfterSave());
+        await using var failing = database.Open(tenant, permissions: [FleetPermissions.Manage], interceptor: new FailAfterSave());
         await Should.ThrowAsync<InvalidOperationException>(() => failing.Service.ReviewFuelCardAsync(match, Ct));
         await using var read = database.Open(tenant);
         (await read.Db.FuelCardDecisions.AnyAsync(Ct)).ShouldBeFalse();

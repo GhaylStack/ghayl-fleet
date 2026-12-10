@@ -1,5 +1,6 @@
 using GhaylFleet.Modules.Auditing.Contracts;
 using GhaylFleet.Modules.Auditing.Persistence;
+using GhaylFleet.Modules.Fleet.Contracts;
 using GhaylFleet.Modules.Fleet.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -30,7 +31,7 @@ public sealed class FleetFuelCardAuditTests(FleetDatabaseFixture database)
         var unit = Guid.NewGuid();
         var publisher = new CapturingPublisher();
         var interceptor = new AuditingSaveChangesInterceptor(publisher, database.Clock);
-        await using var session = database.Open(tenant, interceptor: interceptor);
+        await using var session = database.Open(tenant, permissions: [FleetPermissions.Manage], interceptor: interceptor);
         await session.Service.CreateVehicleAsync(new("CARD-1", "REG-CARD-1", "Toyota", "Hilux", 2025, UnitId: unit), ct);
         // Positive control: a normal entity is still audited by the same interceptor.
         publisher.Events.Select(x => x.Payload).OfType<EntityChangeEventPayload>()

@@ -39,6 +39,19 @@ public sealed class FleetAccess(FleetDbContext db, ICurrentUser caller, IUserPer
             throw new ForbiddenException();
     }
 
+    internal async Task RequireCurrentPermissionAsync(string permission, CancellationToken ct) =>
+        _ = await CurrentGlobalScopeAsync(permission, ct).ConfigureAwait(false);
+
+    internal async Task RequireCurrentSensitiveOwnersAsync(IEnumerable<Guid?> owners, string permission, CancellationToken ct)
+    {
+        bool global = await CurrentGlobalScopeAsync(permission, ct).ConfigureAwait(false);
+        foreach (Guid? owner in owners.Distinct())
+        {
+            if (owner is null && !global) throw FleetRules.Missing();
+            await CheckCurrentUnitAsync(owner, permission, global, ct).ConfigureAwait(false);
+        }
+    }
+
     private async Task CheckCurrentUnitAsync(Guid? unit, string permission, bool global, CancellationToken ct)
     {
         if (unit is not { } owner) return;

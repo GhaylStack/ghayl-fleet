@@ -11,12 +11,13 @@ public sealed partial class FleetService
     internal async Task<FleetFuelCardReviewDto> GetFuelCardReviewAsync(Guid evidenceId, CancellationToken ct)
     {
         var (evidence, vehicle) = await ReviewOwnerAsync(evidenceId, ct).ConfigureAwait(false);
+        // CurrentOwnerAsync refreshes a tracked vehicle in place on the second check.
+        int vehicleRevision = vehicle.Revision;
         var head = await db.FuelCardReviewHeads.AsNoTracking()
             .SingleOrDefaultAsync(x => x.EvidenceId == evidence.Id, ct).ConfigureAwait(false);
         var previous = await CurrentReviewAsync(evidence, head, ct).ConfigureAwait(false);
         string currency = await ReviewCurrencyAsync(ct).ConfigureAwait(false);
-        var rows = await access.ScopeAsync(db.FuelEntries, FleetPermissions.Manage, ct).ConfigureAwait(false);
-        var candidates = await rows.Where(x => x.VehicleId == evidence.VehicleId && x.UnitId == evidence.UnitId &&
+        var candidates = await db.FuelEntries.AsNoTracking().Where(x => x.VehicleId == evidence.VehicleId && x.UnitId == evidence.UnitId &&
                 evidence.Currency == currency && x.FilledOnUtc == evidence.OccurredOnUtc &&
                 x.TotalCost == evidence.Amount && x.Litres == evidence.Litres &&
                 (evidence.OdometerKm == null || x.OdometerKm == evidence.OdometerKm))
@@ -25,7 +26,7 @@ public sealed partial class FleetService
                 db.FuelCardReviewHeads.Any(h => h.FuelEntryId == x.Id)))
             .ToArrayAsync(ct).ConfigureAwait(false);
         var (_, currentVehicle) = await ReviewOwnerAsync(evidenceId, ct).ConfigureAwait(false);
-        FleetRules.Revision(currentVehicle.Revision, vehicle.Revision);
+        FleetRules.Revision(currentVehicle.Revision, vehicleRevision);
         string status = candidates.Length switch
         {
             0 => "unmatched",
@@ -33,7 +34,7 @@ public sealed partial class FleetService
             1 => "single",
             _ => "ambiguous"
         };
-        return new(evidence.Id, evidence.Revision, vehicle.Revision, previous?.ToDto(), status, candidates);
+        return new(evidence.Id, evidence.Revision, vehicleRevision, previous?.ToDto(), status, candidates);
     }
 
     // Explicit review only. No candidate is selected from amounts or timestamps.
@@ -100,23 +101,24 @@ public sealed partial class FleetService
     private async Task<(FleetFuelCardTransaction Evidence, FleetVehicle Vehicle)> ReviewOwnerAsync(
         Guid evidenceId, CancellationToken ct)
     {
-        var rows = await access.ScopeAsync(db.FuelCardTransactions, FleetPermissions.Manage, ct).ConfigureAwait(false);
-        var evidence = await rows.AsNoTracking().SingleOrDefaultAsync(x => x.Id == evidenceId, ct)
-            .ConfigureAwait(false) ?? throw FleetRules.Missing();
-        var owners = await access.ScopeAsync(db.Vehicles, FleetPermissions.Manage, ct).ConfigureAwait(false);
-        var vehicle = await owners.AsNoTracking().SingleOrDefaultAsync(x => x.Id == evidence.VehicleId, ct)
-            .ConfigureAwait(false) ?? throw FleetRules.Missing();
-        if (vehicle.UnitId != evidence.UnitId || vehicle.TechnicalStatus == "retired" || vehicle.FuelType == "electric")
+        await access.RequireCurrentPermissionAsync(FleetPermissions.Manage, ct).ConfigureAwait(false);
+        var binding = await db.FuelCardTransactions.AsNoTracking().Where(x => x.Id == evidenceId)
+            .Select(x => new { x.VehicleId, x.UnitId }).SingleOrDefaultAsync(ct).ConfigureAwait(false)
+            ?? throw FleetRules.Missing();
+        var vehicle = await access.CurrentOwnerAsync(binding.VehicleId, FleetPermissions.Manage,
+            requireAllForShared: true, ct).ConfigureAwait(false);
+        if (vehicle.UnitId != binding.UnitId || vehicle.TechnicalStatus == "retired" || vehicle.FuelType == "electric")
             throw FleetRules.Missing();
-        await access.UnitAsync(vehicle.UnitId, FleetPermissions.Manage, ct).ConfigureAwait(false);
+        var evidence = await db.FuelCardTransactions.AsNoTracking().SingleOrDefaultAsync(x =>
+            x.Id == evidenceId && x.VehicleId == binding.VehicleId && x.UnitId == binding.UnitId, ct)
+            .ConfigureAwait(false) ?? throw FleetRules.Missing();
         return (evidence, vehicle);
     }
 
     private async Task<FleetFuelEntry?> ReviewFuelAsync(FleetFuelCardTransaction evidence, Guid? fuelId, CancellationToken ct)
     {
         if (fuelId is null) return null;
-        var rows = await access.ScopeAsync(db.FuelEntries, FleetPermissions.Manage, ct).ConfigureAwait(false);
-        return await rows.AsNoTracking().SingleOrDefaultAsync(x => x.Id == fuelId &&
+        return await db.FuelEntries.AsNoTracking().SingleOrDefaultAsync(x => x.Id == fuelId &&
             x.VehicleId == evidence.VehicleId && x.UnitId == evidence.UnitId, ct).ConfigureAwait(false)
             ?? throw FleetRules.Missing();
     }
