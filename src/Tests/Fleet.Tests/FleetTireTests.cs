@@ -80,7 +80,7 @@ public sealed class FleetTireTests(FleetDatabaseFixture database)
             .Items.Single().Revision.ShouldBe(4);
         var history = await database.RunAsync(tenant, service => service.ListTireHistoryAsync(first.Id, new(), Ct), units: [owner]);
         history.Items.Select(x => x.Action).ToArray().ShouldBe(new[] { "remove", "rotate", "install" });
-        history.Items.Last().RecordedBy.ShouldBe(actor);
+        history.Items[^1].RecordedBy.ShouldBe(actor);
 
         await using var read = database.Open(tenant);
         (await read.Db.StockMovements.CountAsync(Ct)).ShouldBe(2);
@@ -123,8 +123,8 @@ public sealed class FleetTireTests(FleetDatabaseFixture database)
             .TotalCount.ShouldBe(0);
         var history = await database.RunAsync(tenant, service => service.ListTireHistoryAsync(original.Id, new(), Ct),
             units: [originalOwner, nextOwner]);
-        history.Items.Last().VehicleUnitId.ShouldBe(originalOwner);
-        history.Items.Last().PreviousPosition.ShouldBeNull();
+        history.Items[^1].VehicleUnitId.ShouldBe(originalOwner);
+        history.Items[^1].PreviousPosition.ShouldBeNull();
     }
 
     [Fact(Skip = "Requires FLEET_TEST_CONNECTION", SkipUnless = nameof(FleetDatabaseFixture.Available), SkipType = typeof(FleetDatabaseFixture))]
