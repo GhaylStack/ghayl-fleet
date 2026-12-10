@@ -47,6 +47,8 @@ import { ActionDialog, ResourceEditor } from "./editor";
 import { recordActions, type FleetAction } from "./actions";
 import { ImportDialog } from "./import-dialog";
 import { downloadFile } from "./csv";
+import { PurchasingPanel } from "./purchasing";
+import { purchasingCopy } from "./purchasing-copy";
 
 export function ResourcePage({
   resource,
@@ -57,7 +59,7 @@ export function ResourcePage({
   vehicleId?: string;
   embedded?: boolean;
 }) {
-  const { t } = useTranslation("fleet");
+  const { t, i18n } = useTranslation("fleet");
   const { tenant, can, settings } = useFleet();
   const client = useQueryClient();
   const navigate = useNavigate();
@@ -85,6 +87,8 @@ export function ResourcePage({
   const [importing, setImporting] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [movements, setMovements] = useState<FleetRecord | null>(null);
+  const [showPurchasing, setShowPurchasing] = useState(false);
+  const showStockPanel = resource === "parts" && !embedded;
   const runMaintenance = useMutation({
     mutationFn: () => fleetRunMaintenance(vehicleId),
     onSuccess: async () => { await client.invalidateQueries({ queryKey: ["fleet", tenant] }); },
@@ -185,6 +189,13 @@ export function ResourcePage({
           !embedded ? t(fleetKey(`${resource}.description`)) : undefined
         }
       >
+        {showStockPanel && (
+          <Button size="sm" variant="outline" aria-expanded={showPurchasing}
+            aria-controls={showPurchasing ? "fleet-purchasing" : undefined}
+            onClick={() => setShowPurchasing(current => !current)}>
+            {purchasingCopy(i18n.language).panel}
+          </Button>
+        )}
         {resource === "maintenance-rules" && can("Maintain") && <Button size="sm" variant="outline"
           disabled={runMaintenance.isPending} onClick={() => runMaintenance.mutate()}>{t("maintenance.run")}</Button>}
         {resource === "vehicles" && (
@@ -218,6 +229,7 @@ export function ResourcePage({
           </Button>
         )}
       </EntityPageHeader>
+      {showStockPanel && showPurchasing && <PurchasingPanel />}
       {resource === "maintenance-rules" && <p className="text-sm leading-relaxed text-[var(--color-muted-foreground)]">{t("maintenance.scheduleHint")}</p>}
       {resource === "maintenance-rules" && runMaintenance.data && <p role="status" className="rounded-xl bg-[var(--color-primary-soft)] p-4 text-sm">
         {t("maintenance.runResult", { evaluated: runMaintenance.data.evaluatedCount, created: runMaintenance.data.createdCount,
