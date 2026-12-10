@@ -28,7 +28,7 @@ public sealed class SensitiveHttpExceptionTests
         context.Response.Body = body;
         context.Response.Headers.RetryAfter = "30";
 
-        await SensitiveHttpRequest.WriteTooManyRequestsAsync(context, CancellationToken.None);
+        await SensitiveHttpRequest.WriteTooManyRequestsAsync(context, TestContext.Current.CancellationToken);
 
         context.Response.StatusCode.ShouldBe(StatusCodes.Status429TooManyRequests);
         context.Response.Headers.RetryAfter.ToString().ShouldBe("30");
