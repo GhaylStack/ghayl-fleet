@@ -2,15 +2,15 @@
 
 **Fleet, maintenance and operations for individuals, teams and organizations.**
 
-[العربية](README.ar.md) · [Foundation](UPSTREAM.md) · [Delivery status](docs/DELIVERY-STATUS.md) · [Roadmap](ROADMAP.md) · [Product page](site/README.md)
+[العربية](README.ar.md) · [Quickstart](docs/FIRST-RUN.md) · [Source ZIP](START-HERE.md#source-zip) · [Product site preview](site/README.md) · [Delivery evidence](docs/DELIVERY-STATUS.md)
 
-Ghayl Fleet is a new application built on GhaylStack. It brings vehicles, drivers, trips, inspections, maintenance, fuel and parts into one Arabic/English workspace, with configurable operating policies and tenant-scoped access.
+Ghayl Fleet brings vehicles, drivers, trips, inspections, maintenance, fuel and parts into one Arabic/English workspace, with configurable operating policies and tenant-scoped access. The web application and its services run on your own host.
 
-**Private release candidate · 0.1.0-preview.** The application, product page and operating guides are implemented. Keep this repository private while the remaining release gates are completed. [Delivery status](docs/DELIVERY-STATUS.md) records the actual local and hosted evidence; deployment to a production environment is a separate acceptance step.
+**0.1.0-preview · private.** The release scope below is available in the preview source. Acceptance of the combined R3 candidate and its intended deployment is pending. The delivery record ties earlier installation, recovery and CI results to their tested revisions. [Delivery evidence](docs/DELIVERY-STATUS.md)
 
-![Arabic Fleet dashboard with labelled synthetic records](docs/marketing/previews/overview-ar-dark-synthetic.png)
+![Arabic Fleet dashboard during an earlier run against the API and PostgreSQL](docs/marketing/previews/real-overview-ar-desktop.png)
 
-The screenshot shows the actual React interface with labelled synthetic API fixtures. It is a review image, not customer data or a live tracking service.
+This earlier web acceptance run used synthetic workspace records saved through the API to a disposable PostgreSQL database. [Screenshot provenance](docs/marketing/previews/README.md)
 
 ## Included workflows
 
@@ -18,33 +18,27 @@ The screenshot shows the actual React interface with labelled synthetic API fixt
 | --- | --- |
 | Vehicles and people | Vehicle records, ownership, temporary assignments, drivers, expiry dates and authenticated QR shortcuts |
 | Journeys | Configurable approval, scheduling, departure, completion and cancellation with conflict and readiness checks |
-| Maintenance | Inspections, linked defects, work orders, and recurring preventive rules by date, distance or engine hours; background scans create one active order per rule and completion advances its next cycle |
+| Maintenance | Inspections, linked defects, work orders and recurring preventive rules by date, distance or engine hours. When job infrastructure is running, a scan creates one active order per rule and completion advances its next cycle. |
 | Warranties | Vehicle and component coverage with date/odometer limits, expiry warnings and revision-checked updates |
 | Recorded costs | Liquid fuel, completed maintenance and seven expense categories, with vehicle totals and cost per recorded kilometre; parts and stock movements remain linked to their work orders |
 | Daily operations | Attention queue, contextual actions, CSV column mapping and preview before atomic import, reusable mappings in this browser, and scoped exports |
 | Workspace | Guided personal/team/organization setup, Arabic/English, RTL/LTR, light/dark and responsive layouts |
 
-The server enforces tenant boundaries, operation permissions, organizational scope, record revisions and concurrent booking/stock safeguards. The application reuses GhaylStack's identity and platform foundations. [Scope and limits](KNOWN-LIMITATIONS.md) distinguish these workflows from optional AI, telematics, native mobile and EV charging integrations.
+The server enforces tenant boundaries, operation permissions, organizational scope, record revisions and concurrent booking and stock safeguards. The application reuses GhaylStack’s identity and platform foundations.
 
-## Design principles
-
-- Personal, team and organization profiles share the same product.
-- Separate technical readiness, schedule availability, ownership and temporary assignment.
-- Reuse the GhaylStack identity, permission, audit, notification, file and interface foundations.
-- Keep everyday operations available without an AI service.
-- Show clear errors, traceable records and real results.
+The R3 targets include reviewed fuel-card reconciliation, EV charging records, native offline inspections, optional telemetry and routing, driver analytics and grounded AI assistance. These capabilities have separate acceptance gates. Core web workflows operate independently of those integrations. [Feature status](docs/marketing/feature-status.md) · [Scope and limits](KNOWN-LIMITATIONS.md) · [Roadmap](ROADMAP.md)
 
 ## Run the downloaded application
 
-Install and start Docker Desktop (Linux containers), or Docker Engine with the Compose plugin. Download the complete ZIP from this private repository and extract it. **On Windows**, use one command from the extracted top-level folder:
+Obtain the complete source ZIP through authorized repository access and extract it. **On Windows**, start a local Docker Desktop engine in Linux-container mode, then run this command in the extracted folder. Check eligibility for Docker Desktop under its license terms.
 
 ```cmd
 run-local.cmd
 ```
 
-Or use `powershell -NoProfile -File run-local.ps1` in PowerShell. The Windows launcher discovers common Docker Desktop install locations when its CLI is missing from the current PATH, checks the Linux Docker daemon, creates or validates the private `.env`, builds and starts the Compose services, and displays the configured local URLs. Reuse built images with `run-local.cmd -NoBuild`. The launcher refuses non-loopback HTTP configuration; use the operations guide for a remote/production deployment. It never deletes existing data or replaces the saved credentials.
+You can also run `powershell -NoProfile -File run-local.ps1`. Use `run-local.cmd -NoBuild` to reuse built images. The launcher validates the local engine, preserves existing credentials and data, and requires loopback HTTP settings. Follow the operations guide for remote or production deployment.
 
-**On Linux/macOS**, run from the extracted top-level folder:
+**On Linux**, install Docker Engine with the Compose plugin for a path without a Desktop subscription. **On macOS**, use Docker Desktop in Linux-container mode if eligible. Run the following from the extracted folder.
 
 ```sh
 sh deploy/docker/setup.sh --non-interactive
@@ -52,13 +46,25 @@ cd deploy/docker
 docker compose up -d --build
 ```
 
-Both paths build the application inside Docker; no host .NET SDK or Node.js installation is required. The first build downloads dependencies and can take several minutes. Check `docker compose ps -a` and the API readiness endpoint before signing in.
+Docker supplies the build tools. The first build downloads dependencies and can take several minutes. From `deploy/docker`, check `docker compose ps -a` and the local API readiness endpoint before signing in. [API readiness](http://localhost:8080/health/ready)
 
-Open [Admin](http://localhost:8081), sign in to tenant `root` as `admin@root.com` using the generated `SEED_ADMIN_PASSWORD` in your private `deploy/docker/.env`, and create your first workspace. Then open [Dashboard](http://localhost:8082) with that workspace's identifier and administrator. Setup preserves an existing `.env` and never deletes data. Read the [Arabic/English first-run guide](docs/FIRST-RUN.md) for the complete sequence and troubleshooting.
+Open Admin and sign in to tenant `root` as `admin@root.com` using the locally generated `SEED_ADMIN_PASSWORD` from your private `deploy/docker/.env`. Create your first workspace, then sign in to Dashboard with its identifier and administrator account. [Admin](http://localhost:8081) · [Dashboard](http://localhost:8082) · [Arabic/English first-run guide](docs/FIRST-RUN.md)
+
+## Architecture
+
+```mermaid
+flowchart LR
+    admin["Admin"] --> api["Authenticated ASP.NET Core API"]
+    dashboard["Fleet Dashboard"] --> api
+    api --> fleet["Fleet module · scoped operations"]
+    fleet --> postgres["PostgreSQL · catalog and tenant data"]
+    api --> storage["RustFS · files"]
+    api --> valkey["Valkey · Data Protection"]
+```
 
 ## Develop the application
 
-The solution requires the SDK pinned in `global.json`, Node.js matching the client manifests, and PostgreSQL. The included Aspire environment orchestrates local services when Docker is available.
+The solution requires the SDK selected by `global.json`, Node.js matching the client manifests, and PostgreSQL. The included Aspire environment orchestrates local services when Docker is available.
 
 ```sh
 npm ci --prefix clients/admin
@@ -69,7 +75,7 @@ dotnet run --project src/Host/GhaylFleet.AppHost --launch-profile https
 
 Development demo accounts and credentials are only for isolated development. Configure production secrets and service origins through the deployment environment.
 
-For a deployment, use the separate [operations guide](docs/OPERATIONS.md). It covers explicit migrations, environment configuration, backup, restore and upgrades. The [operator guide](docs/OPERATOR-GUIDE.md) explains everyday work; the [API contract](src/Modules/Fleet/API-CONTRACT.md) describes integrations.
+The operations guide covers explicit migrations, deployment, backups, recovery and upgrades. The operator guide and API contract cover daily workflows and integrations. [Operations](docs/OPERATIONS.md) · [Operator guide](docs/OPERATOR-GUIDE.md) · [API contract](src/Modules/Fleet/API-CONTRACT.md) · [Development](DEVELOPMENT.md)
 
 ## Project layout
 
@@ -84,4 +90,4 @@ For a deployment, use the separate [operations guide](docs/OPERATIONS.md). It co
 
 ## License and credits
 
-See [LICENSE](LICENSE), [NOTICE](NOTICE) and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Ghayl Fleet is based on the GhaylStack release recorded in [UPSTREAM.md](UPSTREAM.md).
+Ghayl Fleet builds on GhaylStack. The source retains the original license and component notices. See the security guide for private reporting and the changelog for the preview history. [License](LICENSE) · [Notice](NOTICE) · [Third-party notices](THIRD-PARTY-NOTICES.md) · [Upstream](UPSTREAM.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)

@@ -1,5 +1,13 @@
 # Ghayl Fleet changelog
 
+## R3 integration — in progress / دمج R3 — قيد العمل
+
+- Updated the bilingual repository entry points, clarified preview and target scope, and documented private source ZIP preparation and SHA-256 verification.
+- The combined candidate’s accepted feature list and revision will be recorded once its checks are complete. Earlier test and install receipts are linked to their original revisions. [Feature status](docs/marketing/feature-status.md) · [Delivery evidence](docs/DELIVERY-STATUS.md)
+
+- حُدّثت صفحات المستودع بالعربية والإنجليزية، ووُضّح نطاق المعاينة والأهداف، ووُثّقت طريقة إعداد أرشيف المصدر الخاص والتحقق من بصمة SHA-256.
+- تُسجّل الوظائف المقبولة ومعرّف النسخة المجمّعة بعد اكتمال الاختبارات. تظل نتائج الاختبارات والتثبيت السابقة مرتبطة بالنسخ التي اختُبرت فعليًا. [حالة المزايا](docs/marketing/feature-status.md) · [أدلة التسليم](docs/DELIVERY-STATUS.md)
+
 ## 0.1.0-preview — private acceptance, unreleased
 
 - Establish an independent application from GhaylStack v1.0.1. Exact provenance is recorded in UPSTREAM.md.
@@ -14,4 +22,4 @@
 - Add guided workspace setup and CSV header mapping, preview and reusable browser mappings scoped to the signed-in user and workspace.
 - Extend installed-system verification to actual UI workflows, object access, SMTP and coordinated database/object/key-ring restoration into isolated fresh volumes.
 
-Passing checks and outstanding work are recorded in docs/DELIVERY-STATUS.md. This is a private development milestone, not a public production release. Upstream releases and test counts belong to GhaylStack rather than Fleet's acceptance record.
+This milestone was verified privately. The delivery record keeps Fleet’s checked revisions and results, and the upstream file records the GhaylStack foundation. [Delivery evidence](docs/DELIVERY-STATUS.md) · [Upstream](UPSTREAM.md)
