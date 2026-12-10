@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { setupFleet, VEHICLE } from "../helpers/fleet-mocks";
 
 const cases = [
-  { locale: "en-US", search: "Search records…", status: "Status", download: "Export CSV", width: 1024 },
+  { locale: "en-US", search: "Search records…", status: "Status", download: "Export CSV", width: 1440 },
   { locale: "ar-OM", search: "بحث في السجلات…", status: "الحالة", download: "تصدير CSV", width: 390 },
 ];
 
@@ -34,9 +34,23 @@ for (const labels of cases) {
     });
 
     await page.goto(`/fleet/vehicles?culture=${labels.locale}`);
-    await page.getByPlaceholder(labels.search).fill("Needle%");
-    await page.getByRole("combobox", { name: labels.status, exact: true }).selectOption("maintenance");
+    const search = page.getByPlaceholder(labels.search);
+    const status = page.getByRole("combobox", { name: labels.status, exact: true });
+    await search.fill("Needle%");
+    await status.selectOption("maintenance");
     await expect(page.getByRole("button", { name: "FILTERED-1", exact: true })).toBeVisible();
+    await expect(search).toHaveValue("Needle%");
+    const searchBox = await search.boundingBox();
+    const statusBox = await status.boundingBox();
+    expect(searchBox).not.toBeNull();
+    expect(statusBox).not.toBeNull();
+    if (!searchBox || !statusBox) throw Error("Vehicle filters must be visible and actionable.");
+    expect(searchBox.width).toBeGreaterThan(220);
+    if (labels.width < 640) {
+      expect(searchBox.y + searchBox.height).toBeLessThanOrEqual(statusBox.y);
+    } else {
+      expect(searchBox.x + searchBox.width).toBeLessThanOrEqual(statusBox.x);
+    }
     const downloadButton = page.getByRole("button", { name: labels.download, exact: true });
     await expect(downloadButton).toBeEnabled();
     const downloadEvent = page.waitForEvent("download");
@@ -47,5 +61,14 @@ for (const labels of cases) {
     expect(exportFilters).toEqual(listFilters);
     expect(download.suggestedFilename()).toBe("fleet-vehicles.csv");
     expect(readFileSync(await download.path(), "utf8")).toBe(csv);
+
+    if (labels.locale === "ar-OM") {
+      await page.setViewportSize({ width: 1440, height: 820 });
+      const desktopSearch = await search.boundingBox();
+      const desktopStatus = await status.boundingBox();
+      if (!desktopSearch || !desktopStatus) throw Error("Arabic vehicle filters must be visible on desktop.");
+      expect(desktopSearch.width).toBeGreaterThan(220);
+      expect(desktopStatus.x + desktopStatus.width).toBeLessThanOrEqual(desktopSearch.x);
+    }
   });
 }
