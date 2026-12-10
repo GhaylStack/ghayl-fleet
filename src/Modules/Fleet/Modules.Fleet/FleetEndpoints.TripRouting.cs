@@ -5,6 +5,7 @@ using GhaylFleet.Modules.Fleet.Contracts;
 using GhaylFleet.Modules.Fleet.Services;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 
 namespace GhaylFleet.Modules.Fleet;
@@ -17,7 +18,8 @@ internal static partial class FleetEndpoints
     {
         ArgumentNullException.ThrowIfNull(approval);
         group.MapPost("/trips/{id:guid}/route-preview",
-                async (Guid id, HttpContext context, FleetService service, FleetAccess access, CancellationToken ct) =>
+                async (Guid id, HttpContext context, [FromServices] FleetService service,
+                    [FromServices] FleetAccess access, CancellationToken ct) =>
                 {
                     context.Response.Headers.CacheControl = "no-store";
                     await access.RequireCurrentPermissionAsync(FleetPermissions.Dispatch, ct).ConfigureAwait(false);
