@@ -34,6 +34,7 @@ internal static partial class FleetEndpoints
         MapFinance(group);
         MapCharging(group);
         MapMaintenanceTemplates(group);
+        MapPurchasing(group);
     }
 
     static partial void MapAutomation(RouteGroupBuilder group);
