@@ -39,6 +39,14 @@ def invoke(*command, cwd=None, env=None, log=None, timeout=60, check=True):
     return completed
 
 
+def stage(label, *command, **options):
+    started = time.monotonic()
+    print(f"Starting {label}", flush=True)
+    result = invoke(*command, **options)
+    print(f"Completed {label} in {time.monotonic() - started:.1f}s", flush=True)
+    return result
+
+
 def only(paths, description):
     paths = list(paths)
     if len(paths) != 1:
@@ -85,6 +93,8 @@ def checkout(revision, source):
 def run_probe(args):
     if platform.system() != "Darwin":
         raise RuntimeError("iOS Simulator requires a Mac with Xcode and an installed iOS runtime")
+    if args.intel_cold_build and platform.machine() != "x86_64":
+        raise RuntimeError("The single-architecture option requires an Intel macOS host")
     for tool in ("git", "node", "npm", "pod", "xcodebuild", "xcrun"):
         if not shutil.which(tool):
             raise RuntimeError(f"Missing required local tool {tool}")
@@ -107,13 +117,17 @@ def run_probe(args):
            if not key.startswith(("MOBILE_", "EXPO_PUBLIC_", "EXPO_TOKEN"))}
     env.update({"CI": "1", "EXPO_NO_TELEMETRY": "1", "EXPO_OFFLINE": "1",
                 "COCOAPODS_DISABLE_STATS": "true", "MOBILE_BUNDLE_ID": bundle, "MOBILE_APP_NAME": SCHEME})
+    if args.intel_cold_build:
+        env.update({"RCT_USE_RN_DEP": "1", "RCT_USE_PREBUILT_RNCORE": "1",
+                    "EXPO_USE_PRECOMPILED_MODULES": "1"})
     metadata = {"commit": sha, "bundle": bundle, "simulator": device["name"],
+                "hostArchitecture": platform.machine(),
                 "runtime": runtime, "xcode": invoke("xcodebuild", "-version").stdout.decode().strip()}
     (work / "build-inputs.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
     print(f"Building synthetic Simulator fixture from {sha}", flush=True)
-    invoke("npm", "ci", "--no-audit", "--no-fund", cwd=source, env=env,
+    stage("locked npm install", "npm", "ci", "--no-audit", "--no-fund", cwd=source, env=env,
            log=work / "npm.log", timeout=1800)
-    invoke("node", "node_modules/expo/bin/cli", "prebuild", "--platform", "ios", "--no-install",
+    stage("Expo iOS prebuild", "node", "node_modules/expo/bin/cli", "prebuild", "--platform", "ios", "--no-install",
            cwd=source, env=env, log=work / "expo-prebuild.log", timeout=600)
     ios = source / "ios"
     properties = json.loads((ios / "Podfile.properties.json").read_bytes())
@@ -122,13 +136,21 @@ def run_probe(args):
     (ios / ".xcode.env.local").write_text(
         f"export NODE_BINARY={shlex.quote(shutil.which('node'))}\n", encoding="utf-8"
     )
-    invoke("pod", "install", cwd=ios, env=env, log=work / "pods.log", timeout=1800)
+    stage("CocoaPods install", "pod", "install", cwd=ios, env=env, log=work / "pods.log", timeout=1800)
+    if args.intel_cold_build:
+        lock = (ios / "Pods/Manifest.lock").read_text(encoding="utf-8")
+        for pod in ("React-Core-prebuilt", "ReactNativeDependencies"):
+            if not re.search(rf"(?m)^  - {pod} \(", lock):
+                raise RuntimeError(f"Expected the pinned prebuilt {pod} pod for Intel qualification")
+        print("Verified prebuilt React Native core and dependencies in the installed pod manifest", flush=True)
     workspace = only(ios.glob("*.xcworkspace"), "CocoaPods Xcode workspace")
     derived = work / "derived"
-    invoke("xcodebuild", "-workspace", str(workspace), "-scheme", workspace.stem,
-           "-configuration", "Release", "-destination", f"platform=iOS Simulator,id={args.udid}",
-           "-derivedDataPath", str(derived), "CODE_SIGNING_ALLOWED=NO", "build",
-           cwd=ios, env=env, log=work / "xcodebuild.log", timeout=2700)
+    intel_settings = ("-showBuildTimingSummary", "ONLY_ACTIVE_ARCH=YES", "ARCHS=x86_64") if args.intel_cold_build else ()
+    build_label = "x86_64 Release Xcode build" if args.intel_cold_build else "Release Xcode build"
+    stage(build_label, "xcodebuild", "-workspace", str(workspace), "-scheme", workspace.stem,
+          "-configuration", "Release", "-destination", f"platform=iOS Simulator,id={args.udid}",
+          "-derivedDataPath", str(derived), "CODE_SIGNING_ALLOWED=NO", *intel_settings, "build",
+          cwd=ios, env=env, log=work / "xcodebuild.log", timeout=3100 if args.intel_cold_build else 2700)
     app = only((derived / "Build/Products/Release-iphonesimulator").glob("*.app"), "Simulator application")
     with (app / "Info.plist").open("rb") as info:
         if plistlib.load(info)["CFBundleIdentifier"] != bundle:
@@ -136,6 +158,7 @@ def run_probe(args):
     if not (app / "main.jsbundle").is_file():
         raise RuntimeError("Expected a bundled Release app without a Metro server")
 
+    print("Starting Simulator installation and encrypted queue checks", flush=True)
     if device["state"] != "Booted":
         sim("boot", args.udid)
     sim("bootstatus", args.udid, "-b", timeout=300)
@@ -173,6 +196,8 @@ def main():
     parser.add_argument("--udid", required=True, type=str.upper, help="UDID of a disposable iOS Simulator")
     parser.add_argument("--work-dir", required=True, type=Path, help="New directory for source, build and evidence")
     parser.add_argument("--revision", default="HEAD", help="Committed revision containing this fixture")
+    parser.add_argument("--intel-cold-build", action="store_true",
+                        help="Build only x86_64 Release and require prebuilt React Native pods")
     args = parser.parse_args()
     if not re.fullmatch(r"[0-9A-F]{8}(?:-[0-9A-F]{4}){3}-[0-9A-F]{12}", args.udid):
         parser.error("--udid must be a Simulator UUID")
