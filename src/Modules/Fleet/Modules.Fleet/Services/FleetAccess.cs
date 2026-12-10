@@ -134,6 +134,11 @@ public sealed class FleetAccess(FleetDbContext db, ICurrentUser caller, IUserPer
         await RequireAsync(permission, ct).ConfigureAwait(false);
         if (await AllUnitsAsync(ct).ConfigureAwait(false)) return db.Vehicles;
         var units = await UnitIdsAsync(permission, ct).ConfigureAwait(false);
+        return VisibleVehicles(units);
+    }
+
+    internal IQueryable<FleetVehicle> VisibleVehicles(Guid[] units)
+    {
         var now = clock.GetUtcNow();
         var assigned = db.Assignments.Where(x => x.ReturnedOnUtc == null && x.StartUtc <= now && x.EndUtc > now &&
             units.Contains(x.BeneficiaryUnitId)).Select(x => x.VehicleId);

@@ -239,10 +239,13 @@ public sealed partial class FleetService
             row.Revision, row.CreatedOnUtc, status, days, remainingKm, odometer, warnings, part?.Sku, part?.Name);
     }
 
-    public async Task<FleetCostSummaryDto> GetCostSummaryAsync(FleetCostQuery query, CancellationToken ct)
+    public Task<FleetCostSummaryDto> GetCostSummaryAsync(FleetCostQuery query, CancellationToken ct) =>
+        ReadCostsAsync(query, null, ct);
+
+    private async Task<FleetCostSummaryDto> ReadCostsAsync(FleetCostQuery query, ReportScope? scope, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(query);
-        var vehicles = await access.VehiclesAsync(FleetPermissions.View, ct).ConfigureAwait(false);
+        var vehicles = scope?.Vehicles ?? await access.VehiclesAsync(FleetPermissions.View, ct).ConfigureAwait(false);
         if (query.VehicleId is { } vehicleId) vehicles = vehicles.Where(x => x.Id == vehicleId);
         if (query.UnitId is { } unitId) vehicles = vehicles.Where(x => x.UnitId == unitId);
         var settings = await SettingsAsync(ct).ConfigureAwait(false);
@@ -251,9 +254,9 @@ public sealed partial class FleetService
         if (!ValidFinanceDate(from) || !ValidFinanceDate(to) || to < from || to.DayNumber - from.DayNumber > 366)
             throw FleetRules.Invalid("Reports require an ordered date range of at most 367 days.");
         DateTimeOffset startUtc = DateBoundaryUtc(from, settings), endUtc = DateBoundaryUtc(to.AddDays(1), settings);
-        var vehicleRows = await vehicles.AsNoTracking().OrderBy(x => x.Code).Take(50001)
+        var vehicleRows = await vehicles.AsNoTracking().OrderBy(x => x.Code).ThenBy(x => x.Id).Take((scope?.Limit ?? 50000) + 1)
             .Select(x => new { x.Id, x.Code, x.Registration, x.UnitId }).ToListAsync(ct).ConfigureAwait(false);
-        if (vehicleRows.Count > 50000) throw FleetRules.Invalid("Narrow the organizational scope before exporting more than 50,000 vehicles.");
+        CheckReportSize(vehicleRows.Count, scope);
         var ids = vehicles.Select(x => x.Id);
         var fuel = await db.FuelEntries.Where(x => ids.Contains(x.VehicleId) && x.FilledOnUtc >= startUtc && x.FilledOnUtc < endUtc)
             .GroupBy(x => x.VehicleId).Select(x => new { VehicleId = x.Key, Cost = x.Sum(y => y.TotalCost) }).ToDictionaryAsync(x => x.VehicleId, x => x.Cost, ct).ConfigureAwait(false);
@@ -277,7 +280,7 @@ public sealed partial class FleetService
             .Select(x => new { x.Key.VehicleId, x.Key.Category, x.Key.Currency, Cost = x.Sum(y => y.Amount) }).ToListAsync(ct).ConfigureAwait(false);
         if (expenses.Any(x => x.Currency != settings.Currency))
             throw FleetRules.Conflict("Recorded expense currencies do not match the workspace currency. Review the ledger before reporting.");
-        var scopedTrips = await access.ScopeAsync(db.Trips, FleetPermissions.View, ct).ConfigureAwait(false);
+        var scopedTrips = scope?.Trips ?? await access.ScopeAsync(db.Trips, FleetPermissions.View, ct).ConfigureAwait(false);
         var trips = await scopedTrips.Where(x => x.VehicleId != null && ids.Contains(x.VehicleId.Value) && x.Status == "completed" &&
             x.CompletedOnUtc >= startUtc && x.CompletedOnUtc < endUtc)
             .GroupBy(x => x.VehicleId!.Value).Select(x => new

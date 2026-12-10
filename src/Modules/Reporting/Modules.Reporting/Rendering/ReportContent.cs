@@ -55,8 +55,9 @@ internal static class ReportContent
         {
             if (value is not null) filters.Add(E(ReportCatalog.Label(key, culture)) + " · <bdi>" + E(value) + "</bdi>");
         }
-        Filter("from", doc.Parameters.From?.ToString("d", culture));
-        Filter("to", doc.Parameters.To?.ToString("d", culture));
+        Filter("from", (doc.Result.EffectiveFrom ?? doc.Parameters.From)?.ToString("d", culture));
+        Filter("to", (doc.Result.EffectiveTo ?? doc.Parameters.To)?.ToString("d", culture));
+        Filter("vehicleId", doc.Parameters.VehicleId?.ToString());
         Filter("unitId", doc.Parameters.UnitId?.ToString());
         Filter("status", doc.Parameters.Status is null ? null : ReportCatalog.Label(doc.Parameters.Status, culture));
         Filter("priority", doc.Parameters.Priority is null ? null : ReportCatalog.Label(doc.Parameters.Priority, culture));

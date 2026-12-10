@@ -28,12 +28,12 @@ public sealed class ReportAccessTests(FshWebApplicationFactory factory)
     [InlineData("en-US")]
     [InlineData("ar-OM")]
     [InlineData("pt-BR")]
-    public async Task Catalog_discovers_three_localized_authorized_providers(string culture)
+    public async Task Catalog_discovers_localized_authorized_providers(string culture)
     {
         using var admin = await _auth.CreateRootAdminClientAsync();
         admin.DefaultRequestHeaders.AcceptLanguage.ParseAdd(culture);
         var rows = await admin.GetFromJsonAsync<List<ReportDefinition>>(Base);
-        rows!.Select(r => r.Id).Order().ShouldBe(new[] { "billing", "directory", "tickets" });
+        rows!.Select(r => r.Id).Order().ShouldBe(new[] { "billing", "directory", "fleet-costs", "fleet-summary", "tickets" });
         foreach (var row in rows!)
         {
             row.Formats.ShouldContain("xlsx");
@@ -45,6 +45,25 @@ public sealed class ReportAccessTests(FshWebApplicationFactory factory)
     }
 
     [Theory]
+    [InlineData("fleet-costs", 13)]
+    [InlineData("fleet-summary", 9)]
+    public async Task Fleet_reports_export_a_typed_workbook_and_reject_unrelated_filters(string id, int columns)
+    {
+        using var admin = await _auth.CreateRootAdminClientAsync();
+        var path = $"{Base}/{id}/export/xlsx";
+        using var response = await admin.PostAsJsonAsync(path, new { from = "2026-01-01", to = "2026-01-31" });
+        response.EnsureSuccessStatusCode();
+        response.Headers.CacheControl!.NoStore.ShouldBeTrue();
+        using var stream = await response.Content.ReadAsStreamAsync();
+        using var workbook = new XLWorkbook(stream);
+        workbook.Worksheet(1).Row(1).CellsUsed().Count().ShouldBe(columns);
+        using var invalid = await admin.PostAsJsonAsync(path, new { status = "Active" });
+        invalid.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Theory]
+    [InlineData("fleet-costs","export/xlsx")]
+    [InlineData("fleet-summary","export/pdf")]
     [InlineData("directory","preview")]
     [InlineData("billing","export/csv")]
     [InlineData("tickets","preview")]
@@ -104,6 +123,7 @@ public sealed class ReportAccessTests(FshWebApplicationFactory factory)
     }
 
     [Theory]
+    [InlineData("vehicleId","00000000-0000-0000-0000-000000000001")]
     [InlineData("tenant","elsewhere")]
     [InlineData("status","unknown")]
     [InlineData("to","9999-12-31")]

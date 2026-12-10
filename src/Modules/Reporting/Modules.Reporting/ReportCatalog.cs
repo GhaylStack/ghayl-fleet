@@ -16,6 +16,8 @@ internal static class ReportCatalog
         {
             "directory" => (new string[] { "status", "unitId" }, "user:text email:text roles:text accountActive:boolean unit:text"),
             "tickets" => (new string[] { "from", "to", "status", "priority", "unitId" }, "number:text status:enum priority:enum created:date responseDue:date responseAt:date responseStatus:enum responseEscalation:enum resolutionDue:date resolutionAt:date resolutionStatus:enum resolutionEscalation:enum"),
+            "fleet-summary" => (new string[] { "from", "to" }, "vehicleCode:text registration:text distanceKm:number fuelLitres:number fuelCost:number maintenanceCost:number currency:text from:text to:text"),
+            "fleet-costs" => (new string[] { "from", "to", "vehicleId", "unitId" }, "vehicleCode:text registration:text currency:text distanceKm:number fuelCost:number maintenanceCost:number additionalExpenseCost:number totalCost:number costPerKm:number chargingEnergyKwh:number chargingCost:number from:text to:text"),
             "billing" => (new string[] { "from", "to" }, "year:number month:number item:text currency:text amount:number used:number limit:number"),
             _ => throw new InvalidOperationException("Missing report definition.")
         };
@@ -29,7 +31,8 @@ internal static class ReportCatalog
         if (p.Page < 1 || p.Page > 100000 || p.PageSize < 1 || p.PageSize > definition.MaxPreviewSize ||
             (export && p.Page != 1) || p.From > p.To || p.To == DateOnly.MaxValue || p.UnitId == Guid.Empty)
             throw new ReportParameterException();
-        if ((!definition.Filters.Contains("unitId") && p.UnitId.HasValue) ||
+        if (p.VehicleId == Guid.Empty || (!definition.Filters.Contains("vehicleId") && p.VehicleId.HasValue) ||
+            (!definition.Filters.Contains("unitId") && p.UnitId.HasValue) ||
             (!definition.Filters.Contains("from") && (p.From.HasValue || p.To.HasValue)) ||
             (p.Priority is not null && (definition.Id != "tickets" || p.Priority is not ("Low" or "Medium" or "High" or "Critical"))))
             throw new ReportParameterException();

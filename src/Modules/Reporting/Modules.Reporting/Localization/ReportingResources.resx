@@ -64,4 +64,20 @@
   <data name="AwaitingRecipient" xml:space="preserve"><value>Awaiting recipient</value></data>
   <data name="Active" xml:space="preserve"><value>Active</value></data>
   <data name="Inactive" xml:space="preserve"><value>Inactive</value></data>
+  <data name="fleet-summary" xml:space="preserve"><value>Fleet activity</value></data>
+  <data name="fleet-summaryDesc" xml:space="preserve"><value>Completed trip distance, liquid fuel and maintenance by vehicle. Dates default to the current workspace month through today.</value></data>
+  <data name="fleet-costs" xml:space="preserve"><value>Fleet costs</value></data>
+  <data name="fleet-costsDesc" xml:space="preserve"><value>Recorded costs and charging by vehicle. Dates default to the current workspace month through today.</value></data>
+  <data name="vehicleId" xml:space="preserve"><value>Vehicle</value></data>
+  <data name="vehicleCode" xml:space="preserve"><value>Code</value></data>
+  <data name="registration" xml:space="preserve"><value>Registration</value></data>
+  <data name="distanceKm" xml:space="preserve"><value>Distance (km)</value></data>
+  <data name="fuelLitres" xml:space="preserve"><value>Liquid fuel (L)</value></data>
+  <data name="fuelCost" xml:space="preserve"><value>Fuel cost</value></data>
+  <data name="maintenanceCost" xml:space="preserve"><value>Maintenance cost</value></data>
+  <data name="additionalExpenseCost" xml:space="preserve"><value>Additional expenses</value></data>
+  <data name="totalCost" xml:space="preserve"><value>Total cost</value></data>
+  <data name="costPerKm" xml:space="preserve"><value>Cost per km</value></data>
+  <data name="chargingEnergyKwh" xml:space="preserve"><value>Charging (kWh)</value></data>
+  <data name="chargingCost" xml:space="preserve"><value>Charging cost</value></data>
 </root>

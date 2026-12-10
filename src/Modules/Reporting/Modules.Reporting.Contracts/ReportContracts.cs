@@ -4,7 +4,7 @@ namespace GhaylFleet.Modules.Reporting.Contracts;
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record ReportParameters(DateOnly? From = null, DateOnly? To = null, Guid? UnitId = null,
-    string? Status = null, string? Priority = null, int Page = 1, int? PageSize = null)
+    string? Status = null, string? Priority = null, int Page = 1, int? PageSize = null, Guid? VehicleId = null)
 {
     [JsonIgnore]
     public DateTime? FromUtc => From?.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
@@ -22,9 +22,20 @@ public interface IReportDirectoryScope
 {
     Task<ReportDirectoryScope> ReadAsync(Guid? unitId, int limit, CancellationToken cancellationToken = default);
 }
-public sealed record ReportWindow(int Offset, int Size, int ScopeLimit);
+public sealed record ReportWindow(int Offset, int Size, int ScopeLimit)
+{
+    public bool IsExport { get; init; }
+    public int MaxRows { get; init; } = 2000;
+}
 public sealed record ReportTotal(string Label, decimal Value);
-public sealed record ReportResult(IReadOnlyList<object?[]> Rows, long TotalCount, IReadOnlyList<ReportTotal> Totals);
+public sealed record ReportResult(IReadOnlyList<object?[]> Rows, long TotalCount, IReadOnlyList<ReportTotal> Totals)
+{
+    // Providers resolving default calendar windows can supply the actual period for print headers.
+    [JsonIgnore]
+    public DateOnly? EffectiveFrom { get; init; }
+    [JsonIgnore]
+    public DateOnly? EffectiveTo { get; init; }
+}
 public interface IReportDataProvider
 {
     string Id { get; }

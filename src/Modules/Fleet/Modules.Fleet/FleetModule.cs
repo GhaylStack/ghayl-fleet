@@ -6,6 +6,7 @@ using GhaylFleet.Modules.Fleet.Contracts;
 using GhaylFleet.Modules.Fleet.Data;
 using GhaylFleet.Modules.Fleet.Services;
 using GhaylFleet.Modules.Organizations.Contracts;
+using GhaylFleet.Modules.Reporting.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -28,6 +29,8 @@ public sealed partial class FleetModule : IModule
         builder.Services.AddScoped<FleetAccess>();
         builder.Services.AddScoped<FleetWriter>();
         builder.Services.AddScoped<FleetService>();
+        builder.Services.AddScoped<IReportDataProvider, FleetSummaryReportProvider>();
+        builder.Services.AddScoped<IReportDataProvider, FleetCostsReportProvider>();
         ConfigureAutomation(builder);
         builder.Services.AddHealthChecks().AddDbContextCheck<FleetDbContext>("db:fleet");
     }

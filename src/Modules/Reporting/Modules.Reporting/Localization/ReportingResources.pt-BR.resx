@@ -64,4 +64,20 @@
   <data name="AwaitingRecipient" xml:space="preserve"><value>Aguardando destinatário</value></data>
   <data name="Active" xml:space="preserve"><value>Ativo</value></data>
   <data name="Inactive" xml:space="preserve"><value>Inativo</value></data>
+  <data name="fleet-summary" xml:space="preserve"><value>Atividade da frota</value></data>
+  <data name="fleet-summaryDesc" xml:space="preserve"><value>Distância das viagens concluídas, combustível líquido e manutenção por veículo. O período padrão vai do início do mês até hoje no fuso do espaço de trabalho.</value></data>
+  <data name="fleet-costs" xml:space="preserve"><value>Custos da frota</value></data>
+  <data name="fleet-costsDesc" xml:space="preserve"><value>Custos registrados e recarga por veículo. O período padrão vai do início do mês até hoje no fuso do espaço de trabalho.</value></data>
+  <data name="vehicleId" xml:space="preserve"><value>Veículo</value></data>
+  <data name="vehicleCode" xml:space="preserve"><value>Código</value></data>
+  <data name="registration" xml:space="preserve"><value>Placa</value></data>
+  <data name="distanceKm" xml:space="preserve"><value>Distância (km)</value></data>
+  <data name="fuelLitres" xml:space="preserve"><value>Combustível líquido (L)</value></data>
+  <data name="fuelCost" xml:space="preserve"><value>Custo de combustível</value></data>
+  <data name="maintenanceCost" xml:space="preserve"><value>Custo de manutenção</value></data>
+  <data name="additionalExpenseCost" xml:space="preserve"><value>Despesas adicionais</value></data>
+  <data name="totalCost" xml:space="preserve"><value>Custo total</value></data>
+  <data name="costPerKm" xml:space="preserve"><value>Custo por km</value></data>
+  <data name="chargingEnergyKwh" xml:space="preserve"><value>Recarga (kWh)</value></data>
+  <data name="chargingCost" xml:space="preserve"><value>Custo de recarga</value></data>
 </root>

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Net;
 using GhaylFleet.Modules.Organizations.Contracts;
+using GhaylFleet.Modules.Organizations.Contracts.Authorization;
 using Finbuckle.MultiTenant.Abstractions;
 using GhaylFleet.Framework.Core.Context;
 using GhaylFleet.Framework.Core.Exceptions;
@@ -48,9 +49,25 @@ public sealed class ReportService(IEnumerable<IReportDataProvider> providers, IE
         _ = Tenant();
         var provider = providers.SingleOrDefault(p => p.Id == id);
         if (provider is null || !await AllowedAsync(provider, ct).ConfigureAwait(false)) throw new ForbiddenException();
-        if (id is not ("directory" or "tickets")) throw Error("invalid", HttpStatusCode.BadRequest);
-        string permission = id == "tickets" ? "Permissions.Tickets.View" : "Permissions.Organizations.ManageMembers";
+        if (id is not ("directory" or "tickets" or "fleet-costs")) throw Error("invalid", HttpStatusCode.BadRequest);
+        string permission = id switch
+        {
+            "tickets" => "Permissions.Tickets.View",
+            "fleet-costs" => provider.Permissions.Single(),
+            _ => "Permissions.Organizations.ManageMembers"
+        };
         var units = await organizations.ListActiveUnitsAsync(permission, ct).ConfigureAwait(false);
+        if (id == "fleet-costs")
+        {
+            var active = await permissions.GetActivePermissionsAsync(caller.GetUserId().ToString(), ct).ConfigureAwait(false);
+            if (!active.Contains(ReportPermissions.View, StringComparer.Ordinal) || !active.Contains(permission, StringComparer.Ordinal))
+                throw new ForbiddenException();
+            if (!active.Contains(OrganizationsPermissions.AccessAll, StringComparer.Ordinal))
+            {
+                var grants = (await organizations.ListActiveUnitGrantIdsAsync(permission, ct).ConfigureAwait(false)).ToHashSet();
+                units = units.Where(unit => grants.Contains(unit.Id)).ToArray();
+            }
+        }
         bool arabic = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
         return units.Select(u => new ReportUnit(u.Id, arabic ? u.ArabicName ?? u.Name : u.Name)).ToList();
     }
@@ -77,7 +94,8 @@ public sealed class ReportService(IEnumerable<IReportDataProvider> providers, IE
             int previewSize = parameters.PageSize ?? Math.Min(25, definition.MaxPreviewSize);
             int size = format is null ? previewSize : _limits.MaxExportRows + 1;
             int offset = format is null ? (parameters.Page - 1) * previewSize : 0;
-            var result = await provider.ReadAsync(parameters, new(offset, size, _limits.MaxScopeMemberships), time.Token).ConfigureAwait(false);
+            var result = await provider.ReadAsync(parameters, new(offset, size, _limits.MaxScopeMemberships)
+            { IsExport = format is not null, MaxRows = _limits.MaxExportRows }, time.Token).ConfigureAwait(false);
             if (renderer is null) return new(result, null, null);
             if (result.TotalCount > _limits.MaxExportRows || result.Rows.Count > _limits.MaxExportRows || result.Rows.Count != result.TotalCount) throw new ReportLimitException();
             long textBytes = result.Rows.Sum(row => row.Sum(value => value is string s ? 2L * s.Length : 32L));

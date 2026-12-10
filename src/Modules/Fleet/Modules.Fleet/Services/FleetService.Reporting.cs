@@ -93,9 +93,12 @@ public sealed partial class FleetService
         return alerts.OrderBy(x => x.Severity == "critical" ? 0 : 1).ThenBy(x => x.DueDate).ThenBy(x => x.Title, StringComparer.Ordinal).Take(50).ToArray();
     }
 
-    public async Task<FleetReportDto> GetReportAsync(DateOnly? from, DateOnly? to, CancellationToken ct)
+    public Task<FleetReportDto> GetReportAsync(DateOnly? from, DateOnly? to, CancellationToken ct) =>
+        ReadSummaryAsync(from, to, scope: null, ct);
+
+    private async Task<FleetReportDto> ReadSummaryAsync(DateOnly? from, DateOnly? to, ReportScope? scope, CancellationToken ct)
     {
-        var vehicles = await access.VehiclesAsync(FleetPermissions.View, ct).ConfigureAwait(false);
+        var vehicles = scope?.Vehicles ?? await access.VehiclesAsync(FleetPermissions.View, ct).ConfigureAwait(false);
         var settings = await SettingsAsync(ct).ConfigureAwait(false);
         DateOnly today = LocalDate(Now, settings);
         DateOnly start = from ?? new DateOnly(today.Year, today.Month, 1);
@@ -104,19 +107,20 @@ public sealed partial class FleetService
             throw FleetRules.Invalid("Reports require an ordered date range of at most 367 days.");
         DateTimeOffset startUtc = DateBoundaryUtc(start, settings);
         DateTimeOffset endUtc = DateBoundaryUtc(end.AddDays(1), settings);
-        var fuel = await access.VehicleRecordsAsync(db.FuelEntries, FleetPermissions.View, ct).ConfigureAwait(false);
-        var orders = await access.VehicleRecordsAsync(db.WorkOrders, FleetPermissions.View, ct).ConfigureAwait(false);
-        var trips = await access.ScopeAsync(db.Trips, FleetPermissions.View, ct).ConfigureAwait(false);
+        var rows = await vehicles.AsNoTracking().OrderBy(x => x.Code).ThenBy(x => x.Id).Take((scope?.Limit ?? 50000) + 1)
+            .Select(x => new { x.Id, x.Code, x.Registration }).ToListAsync(ct).ConfigureAwait(false);
+        CheckReportSize(rows.Count, scope);
+        var vehicleIds = vehicles.Select(x => x.Id);
+        var fuel = db.FuelEntries.Where(x => vehicleIds.Contains(x.VehicleId));
+        var orders = db.WorkOrders.Where(x => vehicleIds.Contains(x.VehicleId));
+        var trips = scope?.Trips ?? await access.ScopeAsync(db.Trips, FleetPermissions.View, ct).ConfigureAwait(false);
         var fuelCosts = await fuel.Where(x => x.FilledOnUtc >= startUtc && x.FilledOnUtc < endUtc).GroupBy(x => x.VehicleId)
             .Select(x => new { VehicleId = x.Key, Litres = x.Sum(y => y.Litres), Cost = x.Sum(y => y.TotalCost) }).ToListAsync(ct).ConfigureAwait(false);
         var maintenanceCosts = await orders.Where(x => x.Status == "completed" && x.CompletedOnUtc >= startUtc && x.CompletedOnUtc < endUtc)
             .GroupBy(x => x.VehicleId).Select(x => new { VehicleId = x.Key, Cost = x.Sum(y => y.ActualCost) }).ToListAsync(ct).ConfigureAwait(false);
-        var vehicleIds = vehicles.Select(x => x.Id);
         var distances = await trips.Where(x => x.Status == "completed" && x.CompletedOnUtc >= startUtc && x.CompletedOnUtc < endUtc &&
             x.VehicleId != null && vehicleIds.Contains(x.VehicleId.Value)).GroupBy(x => x.VehicleId)
             .Select(x => new { VehicleId = x.Key, Count = x.Count(), Distance = x.Sum(y => (y.EndOdometerKm ?? 0) - (y.StartOdometerKm ?? 0)) }).ToListAsync(ct).ConfigureAwait(false);
-        var rows = await vehicles.AsNoTracking().OrderBy(x => x.Code).Take(50001).Select(x => new { x.Id, x.Code, x.Registration }).ToListAsync(ct).ConfigureAwait(false);
-        if (rows.Count > 50000) throw FleetRules.Invalid("Narrow the organizational scope before exporting more than 50,000 vehicles.");
         var fuelLookup = fuelCosts.ToDictionary(x => x.VehicleId);
         var maintenanceLookup = maintenanceCosts.ToDictionary(x => x.VehicleId);
         var distanceLookup = distances.Where(x => x.VehicleId.HasValue).ToDictionary(x => x.VehicleId!.Value);
