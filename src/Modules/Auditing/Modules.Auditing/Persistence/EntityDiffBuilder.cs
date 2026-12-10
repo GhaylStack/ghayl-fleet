@@ -1,3 +1,4 @@
+using GhaylFleet.Framework.Shared.Auditing;
 using GhaylFleet.Modules.Auditing.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
@@ -97,6 +98,8 @@ internal static class EntityDiffBuilder
     {
         var metadata = property.Metadata;
 
+        if (metadata.PropertyInfo?.IsDefined(typeof(AuditIgnoreAttribute), inherit: true) == true ||
+            metadata.FieldInfo?.IsDefined(typeof(AuditIgnoreAttribute), inherit: true) == true) return true;
         if (metadata.IsShadowProperty() && !metadata.IsPrimaryKey()) return true;
         if (metadata.IsConcurrencyToken) return true;
         if (metadata.IsIndexerProperty()) return true;

@@ -23,8 +23,11 @@ internal static partial class FleetEndpoints
             .WithMetadata(new SensitiveHttpAuditAttribute())
             .RequirePermission(FleetPermissions.Maintain);
         group.MapPost("/inspections/offline-submissions",
-                (SubmitFleetInspectionRequest request, FleetService service, IDataProtectionProvider protection, CancellationToken ct) =>
-                    service.SubmitOfflineInspectionAsync(request, protection, ct))
+                (SubmitFleetInspectionRequest request, FleetService service, IDataProtectionProvider protection, HttpContext context, CancellationToken ct) =>
+                {
+                    context.Response.Headers.CacheControl = "no-store";
+                    return service.SubmitOfflineInspectionAsync(request, protection, ct);
+                })
             .WithName("SubmitFleetOfflineInspection")
             .WithMetadata(new SensitiveHttpAuditAttribute())
             .RequirePermission(FleetPermissions.Maintain);

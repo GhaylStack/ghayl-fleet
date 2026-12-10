@@ -1,3 +1,4 @@
+using GhaylFleet.Framework.Shared.Auditing;
 using GhaylFleet.Framework.Core.Domain;
 
 namespace GhaylFleet.Modules.Fleet.Domain;
@@ -75,6 +76,7 @@ public sealed class FleetWorkOrder : FleetRecord
     public string? VendorName { get; internal set; }
     public decimal EstimatedCost { get; internal set; }
     public decimal ActualCost { get; internal set; }
+    [AuditIgnore]
     public string? Notes { get; internal set; }
     public DateTimeOffset? CompletedOnUtc { get; internal set; }
 }
@@ -86,7 +88,9 @@ public sealed class FleetInspection : FleetRecord
     public decimal OdometerKm { get; internal set; }
     public string Result { get; internal set; } = "pass";
     public bool BlocksOperation { get; internal set; }
+    [AuditIgnore]
     public string? Notes { get; internal set; }
+    [AuditIgnore]
     public string ItemsJson { get; internal set; } = "[]";
     public Guid? WorkOrderId { get; internal set; }
 }
