@@ -39,7 +39,8 @@ public sealed class FleetDatabaseFixture : IAsyncLifetime
 
     [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The returned FleetTestSession owns the context and disposes it asynchronously; every caller awaits disposal.")]
     internal FleetTestSession Open(string tenant, Guid[]? units = null, string[]? permissions = null, string? callerTenant = null,
-        IInterceptor? interceptor = null, bool enableSensitiveDiagnostics = false, Guid? actor = null, string[]? freshPermissions = null)
+        IInterceptor? interceptor = null, bool enableSensitiveDiagnostics = false, Guid? actor = null, string[]? freshPermissions = null,
+        TimeProvider? clock = null)
     {
         string connection = Environment.GetEnvironmentVariable("FLEET_TEST_CONNECTION") ?? "Host=127.0.0.1;Database=fleet_model;Username=fleet";
         var accessor = new FleetTenantAccessor(tenant);
@@ -76,9 +77,10 @@ public sealed class FleetDatabaseFixture : IAsyncLifetime
         organizations.IsActiveUnitAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
         organizations.HasScopeAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(call => units is null || units.Contains(call.ArgAt<Guid>(1)));
-        var access = new FleetAccess(db, caller, permissionService, organizations, Clock);
-        var writer = new FleetWriter(db, access, Clock);
-        return new FleetTestSession(db, new FleetService(db, access, writer, Clock));
+        var time = clock ?? Clock;
+        var access = new FleetAccess(db, caller, permissionService, organizations, time);
+        var writer = new FleetWriter(db, access, time);
+        return new FleetTestSession(db, new FleetService(db, access, writer, time));
     }
 
     internal async Task<T> RunAsync<T>(string tenant, Func<FleetService, Task<T>> action, Guid[]? units = null, string[]? permissions = null)
