@@ -1,9 +1,12 @@
+using Finbuckle.MultiTenant.Abstractions;
 using GhaylFleet.Framework.Shared.Auditing;
+using GhaylFleet.Framework.Shared.Multitenancy;
 using GhaylFleet.Modules.Auditing.Contracts;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using System.Diagnostics;
+using System.Security.Claims;
 
 namespace GhaylFleet.Modules.Auditing;
 
@@ -23,7 +26,7 @@ public sealed class AuditHttpMiddleware
         // Explicit sensitive metadata takes precedence over the generic
         // Accept-header bypass and body capture/exclusion configuration.
         // Persist the flag across exception-handler endpoint clearing.
-        if (ctx.GetEndpoint()?.Metadata.GetMetadata<SensitiveHttpAuditAttribute>() is not null)
+        if (SensitiveHttpRequest.IsMarked(ctx))
         {
             ctx.Items[HttpContextItemKeys.SensitiveHttpAudit] = true;
             await InvokeSensitiveAsync(ctx).ConfigureAwait(false);
@@ -105,14 +108,30 @@ public sealed class AuditHttpMiddleware
         await builder.WriteAsync(ctx.RequestAborted).ConfigureAwait(false);
     }
 
-    private Audit.Builder WithSensitiveContext(Audit.Builder builder, HttpContext ctx, string name)
+    private static Audit.Builder WithSensitiveContext(Audit.Builder builder, HttpContext ctx, string name)
     {
-        var scope = _publisher.CurrentScope;
+        string? tenantId = null;
+        string? userId = null;
+        if (ctx.User.Identity?.IsAuthenticated == true)
+        {
+            var tenant = ctx.RequestServices?.GetService<IMultiTenantContextAccessor<AppTenantInfo>>()
+                ?.MultiTenantContext?.TenantInfo?.Id;
+            var claimedTenant = ctx.User.FindFirstValue(MultitenancyConstants.Identifier);
+            if (!string.IsNullOrEmpty(tenant) && string.Equals(tenant, claimedTenant, StringComparison.Ordinal))
+            {
+                tenantId = tenant;
+                userId = ctx.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? ctx.User.FindFirstValue("sub");
+            }
+        }
+
+        var supportId = SensitiveHttpRequest.GetSupportId(ctx);
         return builder.WithSource(name)
-            .WithTenant(scope?.TenantId)
-            .WithUser(scope?.UserId, scope?.UserName)
-            .WithCorrelation(scope?.CorrelationId ?? ctx.TraceIdentifier)
-            .WithRequestId(scope?.RequestId ?? ctx.TraceIdentifier);
+            .WithTenant(tenantId)
+            .WithUser(userId)
+            .WithTrace(supportId)
+            .WithCorrelation(supportId)
+            .WithRequestId(supportId)
+            .WithTags(AuditTag.SensitiveMetadataOnly);
     }
 
     private async Task<RequestCaptureContext> CaptureRequestAsync(HttpContext ctx, bool suppressBodies)

@@ -64,8 +64,11 @@ public sealed class SensitiveHttpAuditTests
             payload.RequestSize.ShouldBe(0);
             payload.ResponseSize.ShouldBe(0);
             envelope.Source.ShouldBe(EndpointName);
-            envelope.TenantId.ShouldBe("tenant-test");
-            envelope.UserId.ShouldBe("user-test");
+            envelope.TenantId.ShouldBeNull();
+            envelope.UserId.ShouldBeNull();
+            envelope.TraceId.ShouldBe(SensitiveHttpRequest.GetSupportId(ctx));
+            envelope.SpanId.ShouldBeNull();
+            envelope.Tags.HasFlag(AuditTag.SensitiveMetadataOnly).ShouldBeTrue();
             envelope.Tags.HasFlag(AuditTag.OutOfQuota).ShouldBe(status == 429);
         }
         finally
@@ -75,7 +78,7 @@ public sealed class SensitiveHttpAuditTests
     }
 
     [Fact]
-    public async Task Sensitive_exception_keeps_type_and_scope_but_not_raw_details()
+    public async Task Sensitive_exception_keeps_type_but_excludes_unverified_scope_and_raw_details()
     {
         var publisher = new CapturingPublisher();
         var previousPublisher = Audit.Publisher;
@@ -107,8 +110,11 @@ public sealed class SensitiveHttpAuditTests
             payload.StackTop.ShouldBeEmpty();
             payload.RouteOrLocation.ShouldBe(EndpointName);
             envelope.Source.ShouldBe(EndpointName);
-            envelope.TenantId.ShouldBe("tenant-test");
-            envelope.UserId.ShouldBe("user-test");
+            envelope.TenantId.ShouldBeNull();
+            envelope.UserId.ShouldBeNull();
+            envelope.TraceId.ShouldBe(SensitiveHttpRequest.GetSupportId(ctx));
+            envelope.SpanId.ShouldBeNull();
+            envelope.Tags.HasFlag(AuditTag.SensitiveMetadataOnly).ShouldBeTrue();
             envelope.Severity.ShouldBe(AuditSeverity.Error);
         }
         finally

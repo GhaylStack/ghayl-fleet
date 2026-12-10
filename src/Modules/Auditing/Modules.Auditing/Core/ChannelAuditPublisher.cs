@@ -65,10 +65,12 @@ public sealed class ChannelAuditPublisher : IAuditPublisher
     {
         ArgumentNullException.ThrowIfNull(auditEvent);
 
-        var scope = CurrentScope;
         var envelope = CreateEnvelope(auditEvent);
-        envelope = BackfillScopeContext(envelope, scope);
-        envelope = BackfillAmbientContext(envelope);
+        if ((envelope.Tags & AuditTag.SensitiveMetadataOnly) == AuditTag.None)
+        {
+            envelope = BackfillScopeContext(envelope, CurrentScope);
+            envelope = BackfillAmbientContext(envelope);
+        }
 
         var typeTag = new KeyValuePair<string, object?>("event_type", envelope.EventType.ToString());
         AuditingTelemetry.Published.Add(1, typeTag);

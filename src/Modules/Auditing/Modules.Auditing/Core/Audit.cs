@@ -209,9 +209,12 @@ public static class Audit
             );
 
             // Enrich prior to publish — single volatile read, then iterate the immutable snapshot.
-            var enrichers = _enrichers;
-            foreach (var enricher in enrichers)
-                enricher.Enrich(env);
+            if ((_tags & AuditTag.SensitiveMetadataOnly) == AuditTag.None)
+            {
+                var enrichers = _enrichers;
+                foreach (var enricher in enrichers)
+                    enricher.Enrich(env);
+            }
 
             await Publisher.PublishAsync(env, ct);
         }
