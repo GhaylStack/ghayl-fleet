@@ -49,6 +49,7 @@ import { recordActions, type FleetAction } from "./actions";
 import { ImportDialog } from "./import-dialog";
 import { downloadFile } from "./csv";
 import { PurchasingPanel } from "./purchasing";
+import { ServiceTemplateLibrary } from "./service-template-library";
 import { purchasingCopy } from "./purchasing-copy";
 import { fleetPreferenceKey } from "./preferences";
 import { MaintenanceOutlookPanel } from "./maintenance-outlook";
@@ -254,6 +255,7 @@ function ResourceContent({
         )}
       </EntityPageHeader>
       {showStockPanel && showPurchasing && <PurchasingPanel />}
+      {resource === "maintenance-rules" && !embedded && <ServiceTemplateLibrary key={tenant} />}
       {resource === "maintenance-rules" && <p className="text-sm leading-relaxed text-[var(--color-muted-foreground)]">{t("maintenance.scheduleHint")}</p>}
       {resource === "maintenance-rules" && runMaintenance.data && <p role="status" className="rounded-xl bg-[var(--color-primary-soft)] p-4 text-sm">
         {t("maintenance.runResult", { evaluated: runMaintenance.data.evaluatedCount, created: runMaintenance.data.createdCount,
