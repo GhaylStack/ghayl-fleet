@@ -44,7 +44,7 @@ public sealed class SensitiveHttpExceptionTests
         Exception failure = status switch
         {
             413 => new BadHttpRequestException(Marker, status),
-            500 => new InvalidOperationException(Marker, new Exception(Marker)),
+            500 => new InvalidOperationException(Marker, new FormatException(Marker)),
             _ => new CustomException(Marker, errors: [Marker], (HttpStatusCode)status)
                 .Localized("Error.Unauthorized", Marker)
         };

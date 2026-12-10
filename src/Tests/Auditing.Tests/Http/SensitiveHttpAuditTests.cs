@@ -84,7 +84,7 @@ public sealed class SensitiveHttpAuditTests
         try
         {
             var ctx = Context("text/event-stream");
-            var failure = new InvalidOperationException(Marker, new Exception(Marker));
+            var failure = new InvalidOperationException(Marker, new FormatException(Marker));
             failure.Data["private"] = Marker;
             using var response = new MemoryStream();
             ctx.Response.Body = response;
