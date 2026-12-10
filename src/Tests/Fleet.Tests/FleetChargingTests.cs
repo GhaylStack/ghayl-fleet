@@ -252,4 +252,51 @@ public sealed class FleetChargingTests(FleetDatabaseFixture database)
         energyFailure.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
         (await session.Service.GetChargingEventAsync(current.Id, Ct)).ShouldBe(current);
     }
+
+    [Fact(Skip = "Requires FLEET_TEST_CONNECTION", SkipUnless = nameof(FleetDatabaseFixture.Available), SkipType = typeof(FleetDatabaseFixture))]
+    public async Task Hybrid_report_counts_only_corrected_energy_and_cost_at_workspace_completion_without_inventing_distance()
+    {
+        string tenant = Tenant();
+        Guid owner = Guid.NewGuid(), borrower = Guid.NewGuid();
+        await database.RunAsync(tenant, s => s.SaveSettingsAsync(
+            new("organization", "OMR", "Asia/Muscat", "km", "litre", false, false, 30, "Fleet", 0), Ct));
+        var vehicle = await VehicleAsync(tenant, "hybrid", owner);
+        var fuel = await database.RunAsync(tenant, s => s.CreateFuelEntryAsync(
+            new(vehicle.Id, Now.AddHours(-1), 150, 8.750m, 4.321m), Ct));
+        // Local midnight belongs to 5 December, although both UTC timestamps are on the fourth.
+        var midnight = new DateTimeOffset(2026, 12, 5, 0, 0, 0, TimeSpan.FromHours(4));
+        var request = Entry(vehicle.Id) with { StartedOnUtc = midnight.AddMinutes(-30), EndedOnUtc = midnight };
+        var entry = await database.RunAsync(tenant, s => s.CreateChargingEventAsync(request, Ct));
+        await database.RunAsync(tenant, s => s.CorrectChargingEventAsync(entry.Id,
+            Correction(entry) with { EnergyKwh = 11.234m, TotalCost = 2.345m }, Ct));
+        await database.RunAsync(tenant, s => s.CreateChargingEventAsync(request, Ct));
+
+        var day = new DateOnly(2026, 12, 5);
+        var query = new FleetCostQuery(day, day, vehicle.Id, owner);
+        var summary = await database.RunAsync(tenant, s => s.GetCostSummaryAsync(query, Ct), [owner]);
+        summary.FuelCost.ShouldBe(4.321m);
+        summary.ChargingCost.ShouldBe(2.345m);
+        summary.ChargingEnergyKwh.ShouldBe(11.234m);
+        summary.TotalCost.ShouldBe(6.666m);
+        summary.CostPerKm.ShouldBeNull();
+        var row = summary.Vehicles.Single();
+        row.FuelCost.ShouldBe(4.321m);
+        row.ChargingCost.ShouldBe(2.345m);
+        row.ChargingEnergyKwh.ShouldBe(11.234m);
+        row.TotalCost.ShouldBe(6.666m);
+        row.CostPerKm.ShouldBeNull();
+        var unchangedFuel = (await database.RunAsync(tenant, s => s.ListFuelEntriesAsync(new(VehicleId: vehicle.Id), Ct))).Items.Single();
+        unchangedFuel.Id.ShouldBe(fuel.Id);
+        unchangedFuel.Litres.ShouldBe(8.750m);
+        unchangedFuel.TotalCost.ShouldBe(4.321m);
+
+        var previous = await database.RunAsync(tenant, s => s.GetCostSummaryAsync(
+            query with { From = day.AddDays(-1), To = day.AddDays(-1) }, Ct));
+        previous.ChargingCost.ShouldBe(0m);
+        previous.ChargingEnergyKwh.ShouldBe(0m);
+        await database.RunAsync(tenant, s => s.CreateAssignmentAsync(new(vehicle.Id, borrower, Now.AddDays(-1), Now.AddDays(1)), Ct));
+        var temporary = await database.RunAsync(tenant, s => s.GetCostSummaryAsync(query with { UnitId = null }, Ct), [borrower]);
+        temporary.ChargingCost.ShouldBe(0m);
+        temporary.ChargingEnergyKwh.ShouldBe(0m);
+    }
 }
