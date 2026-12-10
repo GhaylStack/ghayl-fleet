@@ -9,6 +9,7 @@ public sealed partial class FleetDbContext
 
     static partial void ConfigureFuelCards(ModelBuilder modelBuilder)
     {
+        ConfigureFuelCardReviews(modelBuilder);
         var transaction = modelBuilder.Entity<FleetFuelCardTransaction>();
         Configure(transaction, "FuelCardTransactions");
         VehicleReference<FleetFuelCardTransaction>(modelBuilder);
