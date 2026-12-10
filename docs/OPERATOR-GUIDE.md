@@ -42,11 +42,23 @@ One due rule has one active generated work order. Complete the actual work, ente
 
 لصيانة متكررة، حدد فترة بالأيام أو الكيلومترات أو ساعات المحرك. تنشئ القاعدة المستحقة أمر عمل فعليًا واحدًا، ثم يبدأ حساب الدورة التالية من تاريخ الإنجاز والقراءات المسجلة. إيقاف القاعدة مؤقتًا يمنع الإنشاء القادم؛ إلغاء أمر العمل وحده لا يوقف القاعدة. لا تغلق أمرًا لم يُنفَّذ ولا تعتبر إنشاءه إثباتًا لإصلاح المركبة.
 
+Create a service template version, review its intervals and publish it. Open the maintenance rule to copy a published version or follow it. Inspect changed fields before advancing a followed version. Changes to the library take effect in a following rule after the operator advances it.
+
+أنشئ إصدارًا لقالب الصيانة وراجع الفترات قبل نشره. افتح قاعدة الصيانة لنسخ إصدار منشور أو متابعته. قبل ترقية قاعدة تتبع قالبًا، راجع الحقول التي تغيّرت. يسري الإصدار الجديد على القاعدة بعد اعتماد الترقية فيها.
+
 ## Fuel, parts and cost
 
 Read the unit labels. Persistence uses kilometres and litres, with configured presentation conversion. Enter actual quantities and costs; sensor and fuel-card feeds are not connected automatically.
 
 Use receipts, issues, returns and justified adjustments to retain stock history. Link issues to work orders where applicable. Concurrent updates must not produce negative inventory. Reports reflect recorded costs in the selected period and workspace currency.
+
+Use **Charging sessions** for electric and hybrid vehicles. Record start and end times, kWh, actual cost and a unique transaction reference. Enter zero for a free session. Open the session history to review a correction. Charging energy and cost have separate report columns.
+
+استخدم **جلسات الشحن** للمركبات الكهربائية والهجينة. سجّل وقت البداية والنهاية والطاقة بالكيلوواط ساعة والتكلفة الفعلية ومرجع معاملة فريدًا. أدخل صفرًا للشحن المجاني. راجع التصحيحات من سجل الجلسة. تظهر طاقة الشحن وتكلفته في أعمدة منفصلة بالتقارير.
+
+In purchasing, create and approve the order before entering the quantities actually received. A partial receipt leaves the remainder open. Reverse an incorrect receipt through its own record and reconcile outstanding issues in the stock ledger.
+
+أنشئ أمر الشراء واعتمده قبل تسجيل الكميات المستلمة فعليًا. يبقى المتبقي مفتوحًا بعد الاستلام الجزئي. اعكس الاستلام الخاطئ من سجله وراجع عمليات الصرف القائمة في سجل المخزون.
 
 Record other vehicle expenses in the additional ledger:
 
@@ -62,7 +74,7 @@ Record other vehicle expenses in the additional ledger:
 
 Enter the actual incurred date, final positive amount, vendor/reference and useful notes. Currency must match workspace settings; future dates and values beyond three decimal places are rejected. Fuel belongs in fuel entries, and a work order's completion cost includes its parts. Do not enter either total again as an additional expense. Owner-level Manage permission is required to create or correct expenses; a temporary vehicle assignment does not grant that authority.
 
-The cost summary combines recorded fuel, completed work-order actual totals and these additional expenses for the selected period/vehicle/unit. Open estimates and stock movements are excluded from the sum. Cost per kilometre uses recorded completed-trip distance and is unavailable when that distance is zero. Acquisition costs are not depreciated, and the report does not calculate tax, convert currencies or claim a complete ownership cost.
+The cost summary combines recorded fuel and charging costs, completed work-order actual totals and these additional expenses for the selected period, vehicle and unit. The calculation uses recorded charges and excludes open estimates and stock movements. Cost per kilometre requires recorded completed-trip distance. Acquisition costs, tax and currency conversion require separate accounting.
 
 أدخل المصروف الفعلي وتاريخه ومرجعه مرة واحدة. تكلفة إكمال أمر الصيانة هي الإجمالي الذي أدخلته بما فيه القطع؛ لا تضف حركة المخزون أو الوقود مرة أخرى إلى سجل المصروفات. تكلفة الكيلومتر مبنية على المسافة المسجلة للمهام المكتملة، وتظهر غير متاحة عند غياب المسافة. اختر العملة قبل تسجيل البيانات المالية؛ وجودها يمنع تغيير العملة دون معالجة صريحة للبيانات.
 
@@ -82,6 +94,16 @@ Expiry is inclusive through the workspace-local expiry date. Date warnings use t
 تحقق من وثيقة المزود قبل طلب الإصلاح تحت الضمان. الحالة والتنبيه يصفان التاريخ وقراءة العداد المسجلين؛ لا يؤكدان تغطية عطل أو موافقة المزود تلقائيًا. ملاحظات التغطية نص أدخله المستخدم وليست قرارًا آليًا.
 
 Check the provider's actual terms before requesting a covered repair. Status and warnings describe the recorded bounds; they do not confirm a claim, diagnose a failure or obtain provider approval.
+
+## Tire fitment · تركيب الإطارات
+
+Open a vehicle and select **Tires**. With Fleet Maintain permission, register the serial with either a one-unit stock issue in the owning unit or an external reference. Find an unmounted tire by serial and install it at a position code such as `A1-L`. Use Latin letters, digits and hyphens, starting with a letter or digit.
+
+Move a tire, swap two visible mounted positions or remove a tire as needed. The tire stays in the serialized register after removal. Open an active work order and choose **Record tire fitment** to associate the change with that order. Refresh when the record changes, then review the current positions before resubmitting. Tire history records the position, revision, provenance and linked order when available.
+
+افتح المركبة واختر **الإطارات**. بصلاحية الصيانة، سجّل الرقم التسلسلي واربط حركة صرف لوحدة واحدة من الوحدة المالكة أو أدخل مرجعًا خارجيًا. ابحث عن إطار غير مركّب برقمه، ثم ركّبه في موضع مثل `A1-L`. ابدأ الرمز بحرف لاتيني أو رقم واستخدم الأحرف اللاتينية والأرقام والشرطات.
+
+يمكنك نقل إطار أو تبديل موضعي إطارين ظاهرين أو فك إطار. يبقى الإطار في السجل بعد فكه. افتح أمر عمل نشطًا واختر **تسجيل تركيب الإطارات** لربط التغيير به. حدّث العرض إذا تغيّر السجل وراجع المواضع الحالية قبل إعادة الإرسال. يعرض سجل الإطار الموضع والمراجعة والمصدر وأمر العمل المرتبط عند توفره.
 
 ## Access and corrections
 
