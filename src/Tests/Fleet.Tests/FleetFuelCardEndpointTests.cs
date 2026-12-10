@@ -51,14 +51,19 @@ public sealed class FleetFuelCardEndpointTests
     }
 
     [Fact]
-    public async Task Candidate_is_sensitive_manage_only_and_denial_precedes_body_reads()
+    public async Task Sensitive_manage_only_candidate_rechecks_revocation_before_reading_even_when_cache_allows()
     {
         await using var db = new FleetDbContextFactory().CreateDbContext([]);
         var caller = Substitute.For<ICurrentUser>();
         caller.IsAuthenticated().Returns(true);
         caller.GetTenant().Returns("design");
-        caller.GetUserId().Returns(Guid.NewGuid());
+        var actor = Guid.NewGuid();
+        caller.GetUserId().Returns(actor);
         var permissions = Substitute.For<IUserPermissionService>();
+        // Simulate the ordinary permission policy admitting this actor from a stale cache.
+        permissions.HasPermissionAsync(Arg.Any<string>(), FleetPermissions.Manage, Arg.Any<CancellationToken>()).Returns(true);
+        permissions.GetActivePermissionsAsync(Arg.Any<string>(), Ct).Returns(new[] { FleetPermissions.View });
+        (await permissions.HasPermissionAsync(actor.ToString(), FleetPermissions.Manage, Ct)).ShouldBeTrue();
         var access = new FleetAccess(db, caller, permissions, Substitute.For<IOrganizationParticipants>(), TimeProvider.System);
         var service = new FleetService(db, access, new FleetWriter(db, access, TimeProvider.System), TimeProvider.System);
         var builder = WebApplication.CreateSlimBuilder();
@@ -88,7 +93,8 @@ public sealed class FleetFuelCardEndpointTests
             body.Position.ShouldBe(0);
         }
 
-        permissions.HasPermissionAsync(Arg.Any<string>(), FleetPermissions.Manage, Arg.Any<CancellationToken>()).Returns(true);
+        await permissions.Received(routes.Length).GetActivePermissionsAsync(actor.ToString(), Ct);
+        permissions.GetActivePermissionsAsync(Arg.Any<string>(), Ct).Returns(new[] { FleetPermissions.Manage });
         var query = new DefaultHttpContext { RequestServices = app.Services, RequestAborted = Ct };
         query.Request.QueryString = new QueryString("?mode=import");
         await routes[0].RequestDelegate.ShouldNotBeNull()(query);

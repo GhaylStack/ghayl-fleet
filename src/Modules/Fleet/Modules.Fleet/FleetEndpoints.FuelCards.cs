@@ -62,7 +62,7 @@ internal static partial class FleetEndpoints
             return Task.CompletedTask;
         }, context.Response);
         var access = context.RequestServices.GetRequiredService<FleetAccess>();
-        await access.RequireAsync(FleetPermissions.Manage, context.RequestAborted).ConfigureAwait(false);
+        await access.RequireCurrentPermissionAsync(FleetPermissions.Manage, context.RequestAborted).ConfigureAwait(false);
         if (context.Request.QueryString.HasValue) return Results.BadRequest();
         return await next(invocation).ConfigureAwait(false);
     }
