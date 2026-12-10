@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using GhaylFleet.Framework.Core.Exceptions;
@@ -31,6 +32,8 @@ internal static partial class FleetFuelCardValidation
 
     // Deliberately independent of the browser parser. Call only with the
     // authenticated workspace currency and server clock, never client settings.
+    [SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase",
+        Justification = "The validated provider identifier is ASCII and its lowercase form is the existing storage and preview contract.")]
     internal static IReadOnlyList<ValidatedFuelCardRow> Validate(
         IReadOnlyList<FuelCardImportRow?>? rows, string workspaceCurrency, DateTimeOffset now)
     {
@@ -82,7 +85,7 @@ internal static partial class FleetFuelCardValidation
         if (value is null || value.Length is < 20 or > 29 || !TimestampPattern().IsMatch(value) ||
             value.EndsWith("-00:00", StringComparison.Ordinal))
             throw InvalidField(row, FleetField.FuelCardOccurredAt);
-        string offsetValue = value.EndsWith('Z') ? value[..^1] + "+00:00" : value;
+        string offsetValue = value.EndsWith('Z', StringComparison.Ordinal) ? value[..^1] + "+00:00" : value;
         if (!DateTimeOffset.TryParseExact(offsetValue, TimestampFormats, CultureInfo.InvariantCulture,
                 DateTimeStyles.None, out var timestamp) ||
             timestamp.Year < 1900 || timestamp.UtcDateTime.Year < 1900 ||

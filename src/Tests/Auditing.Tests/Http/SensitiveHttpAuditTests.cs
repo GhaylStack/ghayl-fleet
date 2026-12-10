@@ -10,7 +10,7 @@ namespace Auditing.Tests.Http;
 // Audit.Configure uses process-wide state. Keep these tests isolated from
 // other collections, and restore the default publisher/serializer on exit.
 [CollectionDefinition("Sensitive HTTP audit", DisableParallelization = true)]
-public sealed class SensitiveHttpAuditCollection { }
+public sealed class SensitiveHttpAuditDefinition { }
 
 [Collection("Sensitive HTTP audit")]
 public sealed class SensitiveHttpAuditTests
