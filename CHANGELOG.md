@@ -8,6 +8,15 @@
 - حُدّثت صفحات المستودع بالعربية والإنجليزية، ووُضّح نطاق المعاينة والأهداف، ووُثّقت طريقة إعداد أرشيف المصدر الخاص والتحقق من بصمة SHA-256.
 - تُسجّل الوظائف المقبولة ومعرّف النسخة المجمّعة بعد اكتمال الاختبارات. تظل نتائج الاختبارات والتثبيت السابقة مرتبطة بالنسخ التي اختُبرت فعليًا. [حالة المزايا](docs/marketing/feature-status.md) · [أدلة التسليم](docs/DELIVERY-STATUS.md)
 
+- Add recorded EV charging sessions, append-only amendments and separate energy/cost reporting for charging and liquid fuel.
+- Add versioned service templates, purchase orders with partial receipts/reversals and an owner-scoped inventory view. Preserve the original stock and expense ledgers as the cost source.
+- Add a mobile inspection outbox with SQLCipher, biometric key access and a server-side submission receipt. Android and iOS device qualification is pending.
+- Match vehicle list and CSV filters, save named filters per workspace and account, and show maintenance estimates only when dated evidence supports them.
+
+- أُضيف تسجيل جلسات الشحن الكهربائي وتصحيحها بسجل محفوظ، مع فصل الطاقة والتكلفة عن الوقود السائل.
+- أُضيفت إصدارات قوالب الصيانة وأوامر الشراء والاستلام الجزئي والعكس، وعرض مخزون مقيّد بالوحدة المالكة. تبقى سجلات المخزون والمصروفات الحالية مرجع التكلفة.
+- أُضيفت قائمة فحوص معلّقة مشفّرة عبر SQLCipher ومفتاح بيومتري وإيصال إرسال في الخادم. لا يزال التحقق على أجهزة Android وiOS مطلوبًا.
+- تتطابق مرشحات قائمة المركبات مع CSV، ويمكن حفظها باسم لكل مساحة وحساب. تُعرض تقديرات الصيانة عند توفر أدلة مؤرخة كافية.
 ## 0.1.0-preview — private acceptance, unreleased
 
 - Establish an independent application from GhaylStack v1.0.1. Exact provenance is recorded in UPSTREAM.md.
