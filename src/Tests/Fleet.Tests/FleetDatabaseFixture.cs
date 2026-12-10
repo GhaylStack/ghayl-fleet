@@ -62,7 +62,7 @@ public sealed class FleetDatabaseFixture : IAsyncLifetime
         permissionService.HasPermissionAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(call => call.ArgAt<string>(1) == OrganizationsPermissions.AccessAll
                 ? units is null : permissions is null || permissions.Contains(call.ArgAt<string>(1), StringComparer.Ordinal));
-        var activePermissions = new List<string>(permissions ?? [FleetPermissions.Maintain]);
+        var activePermissions = new List<string>(permissions ?? [FleetPermissions.Manage, FleetPermissions.Maintain]);
         activePermissions.RemoveAll(x => x == OrganizationsPermissions.AccessAll);
         if (units is null) activePermissions.Add(OrganizationsPermissions.AccessAll);
         IReadOnlyCollection<string> current = freshPermissions is null ? activePermissions : freshPermissions;

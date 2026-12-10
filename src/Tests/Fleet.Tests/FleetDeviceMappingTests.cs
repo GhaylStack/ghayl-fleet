@@ -123,6 +123,12 @@ public sealed class FleetDeviceMappingTests(FleetDatabaseFixture database)
         await Should.ThrowAsync<CustomException>(() => outside.Service.ListDeviceMappingsAsync(installation, vehicle.Id, 1, 10, ct));
         await using var revoked = database.Open(installation.TenantId, permissions: [FleetPermissions.Manage], freshPermissions: []);
         await Should.ThrowAsync<ForbiddenException>(() => revoked.Service.RevokeDeviceMappingAsync(installation, vehicle.Id, mapping.Id, mapping.Revision, ct));
+        await Should.ThrowAsync<ForbiddenException>(() => revoked.Service.UpdateVehicleAsync(vehicle.Id,
+            request with { TechnicalStatus = "retired", Revision = vehicle.Revision }, ct));
+        await using var scopedOwner = database.Open(installation.TenantId, [owner], [FleetPermissions.Manage]);
+        await Should.ThrowAsync<CustomException>(() => scopedOwner.Service.UpdateVehicleAsync(vehicle.Id,
+            request with { UnitId = null, Revision = vehicle.Revision }, ct));
+        (await session.Db.DeviceMappings.AsNoTracking().SingleAsync(ct)).RevokedOnUtc.ShouldBeNull();
         vehicle = await service.UpdateVehicleAsync(vehicle.Id, request with { UnitId = Guid.NewGuid(), Revision = vehicle.Revision }, ct);
         vehicle = await service.UpdateVehicleAsync(vehicle.Id, request with { Revision = vehicle.Revision }, ct);
         var future = Decision() with { FromUtc = database.Clock.GetUtcNow().AddHours(1) };

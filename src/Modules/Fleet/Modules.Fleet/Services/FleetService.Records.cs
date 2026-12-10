@@ -55,11 +55,16 @@ public sealed partial class FleetService
             var owned = await access.ScopeAsync(db.Vehicles, FleetPermissions.Manage, ct).ConfigureAwait(false);
             var vehicle = await owned.SingleOrDefaultAsync(x => x.Id == id, ct).ConfigureAwait(false) ?? throw FleetRules.Missing();
             await access.UnitAsync(request.UnitId, FleetPermissions.Manage, ct).ConfigureAwait(false);
+            string nextStatus = FleetRules.Choice(request.TechnicalStatus, "technical status", "ready", "out-of-service", "maintenance", "retired");
+            string nextOwnership = FleetRules.Choice(request.Ownership, "ownership", "owned", "leased", "rented");
+            bool retires = nextStatus == "retired" && vehicle.TechnicalStatus != "retired";
+            bool changesOwner = vehicle.UnitId != request.UnitId || vehicle.Ownership != nextOwnership;
+            if (changesOwner || retires)
+                await access.RequireCurrentSensitiveOwnersAsync([vehicle.UnitId, request.UnitId], FleetPermissions.Manage, ct).ConfigureAwait(false);
             FleetRules.Revision(vehicle.Revision, request.Revision);
             FleetRules.Odometer(vehicle.OdometerKm, request.OdometerKm);
             if (request.EngineHours < vehicle.EngineHours) throw FleetRules.Conflict("Engine hours cannot decrease.");
             await UniqueVehicleAsync(request, id, ct).ConfigureAwait(false);
-            string nextStatus = FleetRules.Choice(request.TechnicalStatus, "technical status", "ready", "out-of-service", "maintenance", "retired");
             if (nextStatus == "ready" && await HasSafetyBlockAsync(id, null, ct).ConfigureAwait(false))
                 throw FleetRules.Conflict("Resolve blocking maintenance and failed safety inspections before marking the vehicle ready.");
             if (vehicle.UnitId != request.UnitId && (await db.Assignments.AnyAsync(x => x.VehicleId == id && x.ReturnedOnUtc == null && x.EndUtc > Now, ct).ConfigureAwait(false) ||
@@ -67,11 +72,8 @@ public sealed partial class FleetService
                 throw FleetRules.Conflict("Return active assignments and finish or cancel scheduled trips before changing the owner.");
             if (nextStatus == "retired" && await db.Trips.AnyAsync(x => x.VehicleId == id && x.Status == "in-progress", ct).ConfigureAwait(false))
                 throw FleetRules.Conflict("An in-progress trip must be completed before retiring its vehicle.");
-            var previousUnit = vehicle.UnitId;
-            string previousOwnership = vehicle.Ownership, previousStatus = vehicle.TechnicalStatus;
             ApplyVehicle(vehicle, request);
-            if (vehicle.UnitId != previousUnit || vehicle.Ownership != previousOwnership ||
-                (nextStatus == "retired" && previousStatus != "retired"))
+            if (changesOwner || retires)
                 await CloseVehicleMappingsAsync(id, nextStatus == "retired" ? "retired" : "owner-changed", ct).ConfigureAwait(false);
             writer.Changed(vehicle);
             writer.Record(vehicle, "vehicle", "updated", vehicle.Code);
