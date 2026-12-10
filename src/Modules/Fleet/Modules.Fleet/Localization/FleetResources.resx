@@ -534,4 +534,13 @@
   <data name="Fleet.ChargingLedgerCurrencyMismatch" xml:space="preserve">
     <value>Recorded charging currencies do not match the workspace currency.</value>
   </data>
+  <data name="Fleet.OfflineInspectionInvalid" xml:space="preserve">
+    <value>Invalid offline inspection submission.</value>
+  </data>
+  <data name="Fleet.OfflineInspectionGrantInvalid" xml:space="preserve">
+    <value>Offline inspection capture authorization is no longer valid.</value>
+  </data>
+  <data name="Fleet.OfflineInspectionOperationConflict" xml:space="preserve">
+    <value>Offline inspection operation conflicts with an existing submission.</value>
+  </data>
 </root>

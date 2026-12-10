@@ -13,6 +13,9 @@ internal static class FleetMessages
         string.Format(CultureInfo.InvariantCulture, Resources.GetString(key, CultureInfo.CurrentUICulture) ?? key, arguments);
     internal static string Key(string message) => message switch
     {
+        "Invalid offline inspection submission." => "Fleet.OfflineInspectionInvalid",
+        "Offline inspection capture authorization is no longer valid." => "Fleet.OfflineInspectionGrantInvalid",
+        "Offline inspection operation conflicts with an existing submission." => "Fleet.OfflineInspectionOperationConflict",
         "Invalid organization lookup permission." => "Fleet.LookupPermissionInvalid",
         "Fleet record is unavailable." => "Fleet.RecordMissing",
         "The end must be after the start and the period cannot exceed 366 days." => "Fleet.PeriodInvalid",

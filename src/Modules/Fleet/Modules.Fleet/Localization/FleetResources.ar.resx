@@ -534,4 +534,13 @@
   <data name="Fleet.ChargingLedgerCurrencyMismatch" xml:space="preserve">
     <value>عملات سجلات الشحن لا تطابق عملة مساحة العمل.</value>
   </data>
+  <data name="Fleet.OfflineInspectionInvalid" xml:space="preserve">
+    <value>بيانات الفحص المرسل من دون اتصال غير صالحة.</value>
+  </data>
+  <data name="Fleet.OfflineInspectionGrantInvalid" xml:space="preserve">
+    <value>لم يعد تصريح تسجيل الفحص صالحًا.</value>
+  </data>
+  <data name="Fleet.OfflineInspectionOperationConflict" xml:space="preserve">
+    <value>تتعارض عملية الفحص مع إرسال سابق.</value>
+  </data>
 </root>

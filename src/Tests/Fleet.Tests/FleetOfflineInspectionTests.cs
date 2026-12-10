@@ -1,3 +1,4 @@
+using System.Net;
 using GhaylFleet.Framework.Core.Exceptions;
 using GhaylFleet.Modules.Fleet.Contracts;
 using Microsoft.AspNetCore.DataProtection;
@@ -25,7 +26,7 @@ public sealed class FleetOfflineInspectionTests(FleetDatabaseFixture database)
             var vehicle = await creator.Service.CreateVehicleAsync(new("OFF-1", "REG-OFF-1", "Toyota", "Hilux", 2025, UnitId: Guid.NewGuid()), ct);
             var grant = await creator.Service.GrantOfflineInspectionAsync(vehicle.Id, protection, ct);
             command = new(Guid.NewGuid(), grant.ExpectedVehicleRevision, grant.CaptureGrant,
-                new(vehicle.Id, 10m, [new("Brake", "fail")], BlocksOperation: false, CreateWorkOrder: false));
+                new(vehicle.Id, 10m, [new("Brake", "fail", "Synthetic failure")], BlocksOperation: false, CreateWorkOrder: false));
             recorded = await creator.Service.SubmitOfflineInspectionAsync(command, protection, ct);
             recorded.BlocksOperation.ShouldBeTrue();
             recorded.WorkOrderId.ShouldNotBeNull();
@@ -38,7 +39,7 @@ public sealed class FleetOfflineInspectionTests(FleetDatabaseFixture database)
         (await retry.Db.InspectionSyncReceipts.CountAsync(ct)).ShouldBe(1);
 
         var changed = command with { Inspection = command.Inspection with { OdometerKm = 11m } };
-        await Should.ThrowAsync<CustomException>(async () => await retry.Service.SubmitOfflineInspectionAsync(changed, protection, ct));
+        (await Should.ThrowAsync<CustomException>(async () => await retry.Service.SubmitOfflineInspectionAsync(changed, protection, ct))).StatusCode.ShouldBe(HttpStatusCode.Conflict);
     }
 
     [Fact(Skip = "Requires FLEET_TEST_CONNECTION", SkipUnless = nameof(FleetDatabaseFixture.Available), SkipType = typeof(FleetDatabaseFixture))]
@@ -60,9 +61,9 @@ public sealed class FleetOfflineInspectionTests(FleetDatabaseFixture database)
         }
 
         await using var differentActor = database.Open(tenant, [unit]);
-        await Should.ThrowAsync<CustomException>(async () => await differentActor.Service.SubmitOfflineInspectionAsync(command, protection, ct));
+        (await Should.ThrowAsync<CustomException>(async () => await differentActor.Service.SubmitOfflineInspectionAsync(command, protection, ct))).StatusCode.ShouldBe(HttpStatusCode.Conflict);
         await using var revoked = database.Open(tenant, [Guid.NewGuid()], actor: actor);
-        await Should.ThrowAsync<CustomException>(async () => await revoked.Service.SubmitOfflineInspectionAsync(command, protection, ct));
+        (await Should.ThrowAsync<CustomException>(async () => await revoked.Service.SubmitOfflineInspectionAsync(command, protection, ct))).StatusCode.ShouldBe(HttpStatusCode.NotFound);
         (await revoked.Db.InspectionSyncReceipts.CountAsync(ct)).ShouldBe(0);
     }
 }
