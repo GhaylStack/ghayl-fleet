@@ -21,8 +21,8 @@ internal static partial class FleetEndpoints
         templates.MapGet("/{id:guid}/versions", (Guid id, [AsParameters] FleetListQuery query, FleetService service, CancellationToken ct) =>
                 service.ListServiceTemplateVersionsAsync(id, query, ct))
             .WithName("ListFleetServiceTemplateVersions").RequirePermission(FleetPermissions.View);
-        templates.MapGet("/{id:guid}/versions/{version:int:min(1)}", (Guid id, int version, FleetService service, CancellationToken ct) =>
-                service.GetServiceTemplateVersionAsync(id, version, ct))
+        templates.MapGet("/{id:guid}/versions/{templateVersion:int:min(1)}", (Guid id, int templateVersion, FleetService service, CancellationToken ct) =>
+                service.GetServiceTemplateVersionAsync(id, templateVersion, ct))
             .WithName("GetFleetServiceTemplateVersion").RequirePermission(FleetPermissions.View);
         templates.MapPost("", (CreateFleetServiceTemplateRequest request, FleetService service, CancellationToken ct) =>
                 service.CreateServiceTemplateAsync(request, ct))
