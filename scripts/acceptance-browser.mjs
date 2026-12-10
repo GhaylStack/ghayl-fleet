@@ -810,6 +810,31 @@ try {
     check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), heading + ' fits the Arabic 360 px phone viewport');
     await capture(page, name);
   }
+  await step('Installed responsive layouts and keyboard access');
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await go(page, dashboard + '/');
+    await expect(page.getByRole('heading', { name: 'أسطولك في لمحة', exact: true })).toBeVisible();
+    const overviewFits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
+    check(overviewFits, 'Installed Arabic overview has no document overflow at ' + width + ' px');
+
+    await go(page, dashboard + `/fleet/vehicles/${vehicle.id}?culture=en-US`);
+    await expect(page.getByRole('heading', { name: 'UI-001 · TEST-UI-001', exact: true })).toBeVisible();
+    const recordFits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
+    check(recordFits, 'Installed vehicle detail has no document overflow at ' + width + ' px');
+  }
+  await page.keyboard.press('Tab');
+  const visibleKeyboardFocus = await page.evaluate(() => {
+    const active = document.activeElement;
+    if (!(active instanceof HTMLElement) || active === document.body || !active.matches(':focus-visible')) return false;
+    const rectangle = active.getBoundingClientRect();
+    return rectangle.width > 0 && rectangle.height > 0
+      && rectangle.bottom > 0 && rectangle.right > 0
+      && rectangle.top < innerHeight && rectangle.left < innerWidth;
+  });
+  check(visibleKeyboardFocus, 'A keyboard Tab reaches an on-screen focus target in the installed UI');
+
   const fleetCalls = calls.filter(call => call.path.startsWith('/api/v1/fleet/'));
   check(fleetCalls.length > 0 && fleetCalls.every(call => call.tenant === tenant && call.authenticated), 'Every observed Fleet request uses the selected tenant and real authenticated session');
   check(calls.some(call => call.surface === 'viewer' && call.path === '/api/v1/identity/permissions' && call.status === 200), 'Scoped member permissions are hydrated from the real server');
