@@ -28,6 +28,7 @@ import { useFleet } from "./context";
 import { fleetKey, type ColumnSpec } from "./model";
 import { ResourceEditor } from "./editor";
 import { ResourcePage } from "./resources";
+import { TirePanel } from "./tires";
 export function VehiclePage() {
   const { id = "" } = useParams();
   const { tenant, can, settings } = useFleet();
@@ -51,6 +52,7 @@ export function VehiclePage() {
     "expenses",
     "warranties",
     "assignments",
+    "tires",
     "qr",
   ];
   if (query.isPending) return <FleetLoading />;
@@ -114,7 +116,9 @@ export function VehiclePage() {
                 ? "vehicle.overview"
                 : value === "qr"
                   ? "vehicle.qr"
-                  : fleetKey(`${value}.title`),
+                  : value === "tires"
+                    ? "vehicle.tires"
+                    : fleetKey(`${value}.title`),
             )}
           </Link>
         ))}
@@ -182,7 +186,7 @@ export function VehiclePage() {
           </FleetSection>
         </>
       )}
-      {tabs.includes(tab) && tab !== "details" && tab !== "qr" && (
+      {tabs.includes(tab) && !["details", "tires", "qr"].includes(tab) && (
         <ResourcePage
           key={tab}
           resource={tab as Resource}
@@ -190,6 +194,7 @@ export function VehiclePage() {
           embedded
         />
       )}
+      {tab === "tires" && <TirePanel vehicleId={id} />}
       {tab === "qr" && <VehicleQr id={id} code={vehicle.code} />}
       {editing && (
         <ResourceEditor
