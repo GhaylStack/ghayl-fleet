@@ -28,6 +28,7 @@ services:
     healthcheck:
       # First-boot SQL runs on a temporary Unix-socket server. Wait for the final TCP listener.
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "ghaylfleet", "-d", "ghaylfleet-db"]
+      start_period: 90s
       interval: 5s
       timeout: 3s
       retries: 12
