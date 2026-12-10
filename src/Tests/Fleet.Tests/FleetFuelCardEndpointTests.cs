@@ -12,6 +12,7 @@ using GhaylFleet.Modules.Identity.Contracts.Services;
 using GhaylFleet.Modules.Organizations.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -40,6 +41,8 @@ public sealed class FleetFuelCardEndpointTests
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.Services.AddScoped<FleetService>(_ => throw new InvalidOperationException());
+        // Offline inspection routes also require this service for binding inference.
+        builder.Services.AddSingleton<IDataProtectionProvider>(_ => throw new InvalidOperationException());
         await using var app = builder.Build();
         app.MapGroup(Prefix).MapFleetEndpoints();
         var routes = Routes(app);
