@@ -25,11 +25,49 @@ test("Arabic narrow view-only users can read session details and page through hi
   await page.goto("/fleet/charging?culture=ar-OM");
   await expect(page.getByRole("heading", { name: "جلسات الشحن", level: 1 })).toBeVisible();
   await expect(page.getByRole("button", { name: "تسجيل جلسة" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "استيراد جلسات الشحن" })).toHaveCount(0);
   await page.getByRole("button", { name: /عرض التفاصيل والسجل/ }).click();
   await expect(page.getByText("تصحيح العداد")).toBeVisible();
   await expect(page.getByRole("button", { name: "تصحيح الجلسة" })).toHaveCount(0);
   await page.getByRole("button", { name: /التالي/ }).click();
   await expect(page.getByText("الأصل", { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("Arabic charging CSV requires preview and retries the exact confirmed batch", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 820 });
+  await setupFleet(page, { locale: "ar-OM", collections: { vehicles: [{ ...VEHICLE, fuelType: "electric" }] } });
+  const previews: unknown[] = [];
+  const imports: unknown[] = [];
+  await page.route("**/charging-events/import/validate", route => {
+    previews.push(route.request().postDataJSON());
+    return route.fulfill({ json: { rows: 1, newCount: 1, existingCount: 0 } });
+  });
+  await page.route("**/charging-events/import", route => {
+    imports.push(route.request().postDataJSON());
+    if (imports.length === 1) return route.abort("failed");
+    return route.fulfill({ json: { rows: 1, newCount: 0, existingCount: 1 } });
+  });
+  await page.goto("/fleet/charging?culture=ar-OM");
+  await page.getByRole("button", { name: "استيراد جلسات الشحن" }).click();
+  await page.locator("#fleet-vehicleId").click();
+  await page.getByRole("button", { name: /CAR-01/ }).click();
+  const csv = "transactionId,start,end,energyKwh,totalCost,location\n" +
+    "30000000-0000-0000-0000-000000000002,2026-01-01T06:00:00+04:00,2026-01-01T07:00:00+04:00,15.375,0,Depot";
+  await page.getByLabel("ملف الشحن بصيغة CSV").setInputFiles({
+    name: "synthetic-charging.csv", mimeType: "text/csv", buffer: Buffer.from(csv),
+  });
+  const confirm = page.getByRole("button", { name: "تأكيد الاستيراد" });
+  await expect(confirm).toHaveCount(0);
+  await page.getByRole("button", { name: "التحقق من الدفعة" }).click();
+  await expect(confirm).toBeEnabled();
+  expect(previews).toHaveLength(1);
+  expect(imports).toHaveLength(0);
+  await confirm.click();
+  await expect(page.getByRole("alert")).toContainText("تعذّر التحقق من نتيجة التأكيد");
+  await page.getByRole("button", { name: "إعادة الطلب نفسه" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "اكتمل استيراد جلسات الشحن" })).toBeVisible();
+  expect(imports).toEqual([previews[0], previews[0]]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 

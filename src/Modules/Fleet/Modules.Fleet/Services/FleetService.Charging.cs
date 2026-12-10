@@ -173,7 +173,8 @@ public sealed partial class FleetService
             EnergyKwh = values.Energy, TotalCost = values.Cost, Currency = values.Currency,
             Location = values.Location, Reason = reason
         }));
-        string action = reason is not null ? "corrected" : entry.Source == ChargingImportSource ? "imported" : "created";
+        string newAction = entry.Source == ChargingImportSource ? "imported" : "created";
+        string action = reason is not null ? "corrected" : newAction;
         writer.Record(entry, "charging", action, string.Empty);
         return ChargingDto(entry);
     }
