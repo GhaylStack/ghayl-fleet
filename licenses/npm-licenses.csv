@@ -670,6 +670,7 @@ mobile,2g,1.0.1,MIT,node_modules/2g,0,0
 mobile,@babel/code-frame,7.29.17,MIT,node_modules/@babel/code-frame,0,0
 mobile,@babel/compat-data,7.29.17,MIT,node_modules/@babel/compat-data,0,0
 mobile,@babel/core,7.29.17,MIT,node_modules/@babel/core,0,0
+mobile,await-lock,2.2.2,MIT,node_modules/await-lock,0,0
 mobile,semver,6.3.2,ISC,node_modules/@babel/core/node_modules/semver,0,0
 mobile,@babel/generator,7.29.17,MIT,node_modules/@babel/generator,0,0
 mobile,@babel/helper-annotate-as-pure,7.29.17,MIT,node_modules/@babel/helper-annotate-as-pure,0,0
@@ -1105,6 +1106,7 @@ mobile,expo-secure-store,58.0.3,MIT,node_modules/expo-secure-store,1,0
 mobile,expo-server,58.1.1,MIT,node_modules/expo-server,0,0
 mobile,expo-sharing,58.0.24,MIT,node_modules/expo-sharing,1,0
 mobile,expo-splash-screen,58.0.15,MIT,node_modules/expo-splash-screen,1,0
+mobile,expo-sqlite,58.0.18,MIT,node_modules/expo-sqlite,1,0
 mobile,expo-status-bar,58.0.5,MIT,node_modules/expo-status-bar,1,0
 mobile,expo-system-ui,58.0.7,MIT,node_modules/expo-system-ui,1,0
 mobile,@expo/cli,58.1.23,MIT,node_modules/expo/node_modules/@expo/cli,0,0
