@@ -543,4 +543,10 @@
   <data name="Fleet.OfflineInspectionOperationConflict" xml:space="preserve">
     <value>تتعارض عملية الفحص مع إرسال سابق.</value>
   </data>
+  <data name="Fleet.DeviceMappingUnavailable" xml:space="preserve">
+    <value>ربط الجهاز غير متاح.</value>
+  </data>
+  <data name="Fleet.DeviceMappingInvalid" xml:space="preserve">
+    <value>تحقق من الجهاز ومراجع الموافقات وسياسة الاحتفاظ وفترة السريان.</value>
+  </data>
 </root>

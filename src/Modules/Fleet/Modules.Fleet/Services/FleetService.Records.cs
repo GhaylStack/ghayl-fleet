@@ -67,7 +67,12 @@ public sealed partial class FleetService
                 throw FleetRules.Conflict("Return active assignments and finish or cancel scheduled trips before changing the owner.");
             if (nextStatus == "retired" && await db.Trips.AnyAsync(x => x.VehicleId == id && x.Status == "in-progress", ct).ConfigureAwait(false))
                 throw FleetRules.Conflict("An in-progress trip must be completed before retiring its vehicle.");
+            var previousUnit = vehicle.UnitId;
+            string previousOwnership = vehicle.Ownership, previousStatus = vehicle.TechnicalStatus;
             ApplyVehicle(vehicle, request);
+            if (vehicle.UnitId != previousUnit || vehicle.Ownership != previousOwnership ||
+                (nextStatus == "retired" && previousStatus != "retired"))
+                await CloseVehicleMappingsAsync(id, nextStatus == "retired" ? "retired" : "owner-changed", ct).ConfigureAwait(false);
             writer.Changed(vehicle);
             writer.Record(vehicle, "vehicle", "updated", vehicle.Code);
             return FleetProjection.Vehicle(vehicle);

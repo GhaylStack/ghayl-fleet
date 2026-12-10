@@ -13,6 +13,8 @@ internal static class FleetMessages
         string.Format(CultureInfo.InvariantCulture, Resources.GetString(key, CultureInfo.CurrentUICulture) ?? key, arguments);
     internal static string Key(string message) => message switch
     {
+        "This device mapping is unavailable." => "Fleet.DeviceMappingUnavailable",
+        "Check the device, approval references, retention policy and effective dates." => "Fleet.DeviceMappingInvalid",
         "Invalid offline inspection submission." => "Fleet.OfflineInspectionInvalid",
         "Offline inspection capture authorization is no longer valid." => "Fleet.OfflineInspectionGrantInvalid",
         "Offline inspection operation conflicts with an existing submission." => "Fleet.OfflineInspectionOperationConflict",

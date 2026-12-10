@@ -543,4 +543,10 @@
   <data name="Fleet.OfflineInspectionOperationConflict" xml:space="preserve">
     <value>Offline inspection operation conflicts with an existing submission.</value>
   </data>
+  <data name="Fleet.DeviceMappingUnavailable" xml:space="preserve">
+    <value>This device mapping is unavailable.</value>
+  </data>
+  <data name="Fleet.DeviceMappingInvalid" xml:space="preserve">
+    <value>Check the device, approval references, retention policy and effective dates.</value>
+  </data>
 </root>

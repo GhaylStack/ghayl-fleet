@@ -49,9 +49,12 @@ public sealed class FleetAccess(FleetDbContext db, ICurrentUser caller, IUserPer
         if (second != first) await CheckCurrentUnitAsync(second, permission, global, ct).ConfigureAwait(false);
     }
 
-    internal async Task<FleetVehicle> CurrentInspectionOwnerAsync(Guid vehicleId, CancellationToken ct)
+    internal Task<FleetVehicle> CurrentInspectionOwnerAsync(Guid vehicleId, CancellationToken ct) =>
+        CurrentOwnerAsync(vehicleId, FleetPermissions.Maintain, requireAllForShared: false, ct);
+
+    internal async Task<FleetVehicle> CurrentOwnerAsync(Guid vehicleId, string permission, bool requireAllForShared, CancellationToken ct)
     {
-        bool global = await CurrentGlobalScopeAsync(FleetPermissions.Maintain, ct).ConfigureAwait(false);
+        bool global = await CurrentGlobalScopeAsync(permission, ct).ConfigureAwait(false);
 
         // A reused context may still track the owner and revision seen when issuing a grant.
         // Never discard pending local edits or authorize against that earlier snapshot.
@@ -65,7 +68,8 @@ public sealed class FleetAccess(FleetDbContext db, ICurrentUser caller, IUserPer
 
         var vehicle = await db.Vehicles.SingleOrDefaultAsync(x => x.Id == vehicleId, ct).ConfigureAwait(false)
             ?? throw FleetRules.Missing();
-        await CheckCurrentUnitAsync(vehicle.UnitId, FleetPermissions.Maintain, global, ct).ConfigureAwait(false);
+        if (requireAllForShared && vehicle.UnitId is null && !global) throw FleetRules.Missing();
+        await CheckCurrentUnitAsync(vehicle.UnitId, permission, global, ct).ConfigureAwait(false);
         return vehicle;
     }
 
