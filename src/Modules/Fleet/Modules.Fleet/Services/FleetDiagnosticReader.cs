@@ -7,7 +7,10 @@ namespace GhaylFleet.Modules.Fleet.Services;
 public sealed record FleetPidSupport(bool CoolantTemperature, bool EngineSpeed, bool VehicleSpeed);
 
 public sealed record FleetDiagnosticGrant(string TenantId, Guid InstallationId, Guid VehicleId, long DeviceId,
-    long MappingRevision, FleetPidSupport Live, bool TroubleCodes, FleetPidSupport? FreezeFrame);
+    long MappingRevision, FleetPidSupport Live, bool TroubleCodes, FleetPidSupport? FreezeFrame)
+{
+    public Guid? MappingId { get; init; }
+}
 
 public interface IFleetDiagnosticAccess
 {
@@ -29,6 +32,7 @@ public sealed record FleetDiagnosticCapture(string TenantId, Guid InstallationId
     IReadOnlyList<FleetPidSample?>? Readings, IReadOnlyList<FleetTroubleCode?>? TroubleCodes,
     IReadOnlyList<FleetFreezeCapture?>? FreezeFrames)
 {
+    public Guid? MappingId { get; init; }
     public override string ToString() => nameof(FleetDiagnosticCapture);
 }
 
@@ -65,9 +69,7 @@ public sealed class FleetDiagnosticReader(string? configuredTenant, Guid approve
 
         var capture = await source.ReadAsync(grant, start, end, ct).ConfigureAwait(false);
         ct.ThrowIfCancellationRequested();
-        if (capture is null || capture.TenantId != grant.TenantId || capture.InstallationId != grant.InstallationId ||
-            capture.VehicleId != vehicleId || capture.DeviceId != grant.DeviceId || capture.MappingRevision != grant.MappingRevision)
-            return Unavailable;
+        if (capture is null || !MatchesGrant(capture, grant)) return Unavailable;
         var observed = clock.GetUtcNow();
         var snapshot = Normalize(capture, grant, start, end, observed);
         var current = await access.ResolveAsync(vehicleId, start, end, ct).ConfigureAwait(false);
@@ -76,9 +78,15 @@ public sealed class FleetDiagnosticReader(string? configuredTenant, Guid approve
         return snapshot is null ? new("invalid-capture") : new("ok", snapshot);
     }
 
-    private static FleetDiagnosticSnapshot? Normalize(FleetDiagnosticCapture capture, FleetDiagnosticGrant grant,
+    private static bool MatchesGrant(FleetDiagnosticCapture capture, FleetDiagnosticGrant grant) =>
+        capture.TenantId == grant.TenantId && capture.InstallationId == grant.InstallationId &&
+        capture.VehicleId == grant.VehicleId && capture.DeviceId == grant.DeviceId &&
+        capture.MappingRevision == grant.MappingRevision && capture.MappingId == grant.MappingId;
+
+    internal static FleetDiagnosticSnapshot? Normalize(FleetDiagnosticCapture capture, FleetDiagnosticGrant grant,
         DateTimeOffset start, DateTimeOffset end, DateTimeOffset observed)
     {
+        if (!MatchesGrant(capture, grant)) return null;
         if (string.IsNullOrWhiteSpace(capture.CaptureId) || capture.CaptureId.Length > 100 ||
             capture.CaptureId.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not ('-' or '_' or '.')) ||
             capture.EventTime < start || capture.EventTime > end || capture.ProviderReceived < capture.EventTime ||
@@ -117,7 +125,7 @@ public sealed class FleetDiagnosticReader(string? configuredTenant, Guid approve
         return new(grant.TenantId, grant.InstallationId, grant.VehicleId, grant.DeviceId, grant.MappingRevision,
             capture.CaptureId, capture.EventTime.ToUniversalTime(), capture.ProviderReceived.ToUniversalTime(), observed,
             readings, Section(grant.TroubleCodes, capture.TroubleCodes?.Count), codes,
-            Section(grant.FreezeFrame is not null, capture.FreezeFrames?.Count), frames);
+            Section(grant.FreezeFrame is not null, capture.FreezeFrames?.Count), frames) { MappingId = grant.MappingId };
     }
 
     private static string Section(bool supported, int? count)

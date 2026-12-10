@@ -13,6 +13,7 @@ public sealed record FleetDiagnosticSnapshot(string TenantId, Guid InstallationI
     DateTimeOffset ObservedOnUtc, IReadOnlyList<FleetPidReading> Readings, string TroubleCodeStatus,
     IReadOnlyList<FleetTroubleCode> TroubleCodes, string FreezeFrameStatus, IReadOnlyList<FleetFreezeFrame> FreezeFrames)
 {
+    public Guid? MappingId { get; init; }
     public override string ToString() => nameof(FleetDiagnosticSnapshot);
 }
 

@@ -94,6 +94,7 @@ public sealed partial class FleetDbContext(IMultiTenantContextAccessor<AppTenant
         ConfigurePurchasing(modelBuilder);
         ConfigureOfflineInspections(modelBuilder);
         ConfigureDeviceMappings(modelBuilder);
+        ConfigureStoredDiagnostics(modelBuilder);
         foreach (var entity in modelBuilder.Model.GetEntityTypes())
         {
             foreach (var property in entity.GetProperties())
