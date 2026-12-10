@@ -1,5 +1,6 @@
 using GhaylFleet.Framework.Core.Exceptions;
 using GhaylFleet.Modules.Fleet.Contracts;
+using GhaylFleet.Modules.Fleet.Domain;
 using GhaylFleet.Modules.Fleet.Services;
 using Microsoft.EntityFrameworkCore;
 using Shouldly;
@@ -89,6 +90,69 @@ public sealed class FleetDiagnosticStoragePersistenceTests(FleetDatabaseFixture 
         var current = await session.Service.ImportDiagnosticCaptureAsync(installation, vehicle, Now, Now, source, Ct);
         current.Snapshot.ShouldNotBeNull().MappingId.ShouldBe(replacement.Id);
         (await session.Db.StoredDiagnostics.CountAsync(Ct)).ShouldBe(2);
+    }
+
+    [Fact(Skip = "Requires FLEET_TEST_CONNECTION", SkipUnless = nameof(FleetDatabaseFixture.Available), SkipType = typeof(FleetDatabaseFixture))]
+    public async Task Stored_driver_summary_requires_an_independently_confirmed_exact_ingestion_receipt()
+    {
+        var installation = new ApprovedFleetInstallation("driver-" + Guid.NewGuid().ToString("N"), Guid.NewGuid());
+        var owner = Guid.NewGuid();
+        await using var session = database.Open(installation.TenantId, [owner], [FleetPermissions.Manage]);
+        var vehicle = await session.Service.CreateVehicleAsync(new("CAR", "REG-CAR", "Make", "Model", 2025, UnitId: owner), Ct);
+        var driver = await session.Service.CreateDriverAsync(new("Driver", "LIC-1", "B", new DateOnly(2028, 1, 1), UnitId: owner), Ct);
+        var start = Now.AddHours(-1);
+        // Seed a pre-existing approval because this fixture's clock is fixed.
+        var mapping = new FleetDeviceMapping
+        {
+            TenantId = installation.TenantId, UnitId = owner, InstallationId = installation.InstallationId,
+            VehicleId = vehicle.Id, DeviceId = 41, FromUtc = start, UntilUtc = Now.AddDays(1),
+            DiagnosticsApprovalId = Guid.NewGuid(), RetentionPolicyId = Guid.NewGuid(), Revision = 1, CreatedOnUtc = start
+        };
+        session.Db.DeviceMappings.Add(mapping);
+        await session.Db.SaveChangesAsync(Ct);
+        var source = new LocalSource();
+        Task<FleetDiagnosticImport> ImportAsync() =>
+            session.Service.ImportDiagnosticEvidenceAsync(installation, vehicle.Id, start, Now.AddMinutes(-10), source, Ct);
+        var imported = await ImportAsync();
+        var reference = imported.Reference.ShouldNotBeNull();
+        (await ImportAsync()).Reference.ShouldBe(reference);
+        imported.Result.Snapshot.ShouldNotBeNull().MappingId.ShouldBe(mapping.Id);
+        var grant = new FleetDriverEvidenceGrant(installation.TenantId, driver.Id, vehicle.Id, installation.InstallationId,
+            41, 1, 1, mapping.Id, Guid.NewGuid(), start, Now);
+        var coverage = new Coverage(grant, reference);
+        Task<FleetDriverSpeedResult> ReadAsync(IFleetDriverCoveragePolicy? proof) =>
+            session.Service.StoredDriverSpeedAsync(installation, driver.Id, vehicle.Id, start, Now, 30, source, proof, Ct);
+        (await ReadAsync(null)).Status.ShouldBe("unavailable");
+        var summary = (await ReadAsync(coverage)).Summary.ShouldNotBeNull();
+        summary.AttributionId.ShouldBe(grant.AttributionId);
+        summary.MappingId.ShouldBe(mapping.Id);
+        summary.AboveThresholdCount.ShouldBe(1);
+        summary.HighestObservedKmh.ShouldBe(35);
+        coverage.Sources = [];
+        (await ReadAsync(coverage)).Status.ShouldBe("unavailable");
+        coverage.Sources = [reference, reference with { Id = Guid.NewGuid() }];
+        (await ReadAsync(coverage)).Status.ShouldBe("unavailable");
+        coverage.Sources = [reference with { SourceDigest = new string('A', 64) }];
+        (await ReadAsync(coverage)).Status.ShouldBe("unavailable");
+        coverage.Sources = [reference];
+        coverage.ChangeOnRecheck = true;
+        (await ReadAsync(coverage)).Status.ShouldBe("unavailable");
+        await session.Service.RevokeDeviceMappingAsync(installation, vehicle.Id, mapping.Id, 1, Ct);
+        coverage.ChangeOnRecheck = false;
+        (await ReadAsync(coverage)).Status.ShouldBe("unavailable");
+        source.Calls.ShouldBe(2);
+    }
+
+    private sealed class Coverage(FleetDriverEvidenceGrant grant, FleetStoredCaptureReference source) : IFleetDriverCoveragePolicy
+    {
+        internal IReadOnlyList<FleetStoredCaptureReference> Sources { get; set; } = [source];
+        internal bool ChangeOnRecheck { get; set; }
+        private int checks;
+
+        public FleetDriverCoverage Resolve(FleetDeviceAuthorization mapping, Guid driverId, int driverRevision,
+            DateTimeOffset fromInclusiveUtc, DateTimeOffset untilExclusiveUtc) =>
+            new(mapping, driverRevision, ChangeOnRecheck && ++checks > 1 ? grant with { AttributionRevision = 2 } : grant,
+                fromInclusiveUtc, untilExclusiveUtc, true, Sources);
     }
 
     private sealed class LocalSource : IFleetDiagnosticStoragePolicy, IFleetDiagnosticSource

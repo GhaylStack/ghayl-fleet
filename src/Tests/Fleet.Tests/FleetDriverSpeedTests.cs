@@ -13,7 +13,10 @@ public sealed class FleetDriverSpeedTests
     private static readonly Guid Installation = Guid.NewGuid();
     private static readonly DateTimeOffset End = new(2026, 12, 5, 10, 0, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset Start = End.AddHours(-1);
-    private static FleetDriverEvidenceGrant Grant => new("tenant", Driver, Vehicle, Installation, 41, 3, 9);
+    private static readonly Guid Mapping = Guid.NewGuid();
+    private static readonly Guid Attribution = Guid.NewGuid();
+    private static FleetDriverEvidenceGrant Grant => new("tenant", Driver, Vehicle, Installation, 41, 3, 9,
+        Mapping, Attribution, Start, End);
 
     private sealed class Clock : TimeProvider
     {
@@ -25,6 +28,7 @@ public sealed class FleetDriverSpeedTests
         internal FleetDriverEvidenceGrant? Current { get; set; } = Grant;
         internal IReadOnlyList<FleetDiagnosticSnapshot>? Captures { get; init; } = [];
         internal Action<History>? DuringRead { get; init; }
+        internal Func<FleetDriverEvidenceWindow, FleetDriverEvidenceWindow>? ChangeWindow { get; init; }
         internal int Reads { get; private set; }
 
         public Task<FleetDriverEvidenceGrant?> ResolveAsync(Guid driverId, Guid vehicleId, DateTimeOffset fromInclusiveUtc,
@@ -38,7 +42,7 @@ public sealed class FleetDriverSpeedTests
             return Task.FromResult(Current);
         }
 
-        public Task<IReadOnlyList<FleetDiagnosticSnapshot>?> ReadAsync(FleetDriverEvidenceGrant grant,
+        public Task<FleetDriverEvidenceWindow?> ReadAsync(FleetDriverEvidenceGrant grant,
             DateTimeOffset fromInclusiveUtc, DateTimeOffset untilExclusiveUtc, int limit, CancellationToken ct)
         {
             ct.ThrowIfCancellationRequested();
@@ -46,7 +50,9 @@ public sealed class FleetDriverSpeedTests
             limit.ShouldBe(1001);
             Reads++;
             DuringRead?.Invoke(this);
-            return Task.FromResult(Captures);
+            if (Captures is null) return Task.FromResult<FleetDriverEvidenceWindow?>(null);
+            var window = new FleetDriverEvidenceWindow(grant, fromInclusiveUtc, untilExclusiveUtc, true, Captures);
+            return Task.FromResult<FleetDriverEvidenceWindow?>(ChangeWindow?.Invoke(window) ?? window);
         }
 
         internal Task<FleetDriverSpeedResult> FetchAsync(decimal? threshold = 50m) =>
@@ -61,7 +67,7 @@ public sealed class FleetDriverSpeedTests
         {
             ct.ThrowIfCancellationRequested();
             return Task.FromResult<FleetDiagnosticGrant?>(new("tenant", Installation, vehicleId, 41, 3,
-                new(false, false, true), false, new(false, false, true)));
+                new(false, false, true), false, new(false, false, true)) { MappingId = Mapping });
         }
 
         public Task<FleetDiagnosticCapture?> ReadAsync(FleetDiagnosticGrant grant, DateTimeOffset fromUtc,
@@ -70,12 +76,13 @@ public sealed class FleetDriverSpeedTests
             ct.ThrowIfCancellationRequested();
             return Task.FromResult<FleetDiagnosticCapture?>(new("tenant", Installation, Vehicle, 41, 3, "mph",
                 Start.AddMinutes(30), End, [new("0D", 40m, "mph")], null,
-                [new(0, "P0123", Start, [new("0D", 150m, "km/h")])]));
+                [new(0, "P0123", Start, [new("0D", 150m, "km/h")])]) { MappingId = Mapping });
         }
     }
 
     private static FleetDiagnosticSnapshot Sample(string id, FleetPidReading reading) =>
-        new("tenant", Installation, Vehicle, 41, 3, id, Start, Start.AddMinutes(1), End, [reading], "missing", [], "missing", []);
+        new("tenant", Installation, Vehicle, 41, 3, id, Start, Start.AddMinutes(1), End, [reading], "missing", [], "missing", [])
+        { MappingId = Mapping };
 
     [Fact]
     public async Task Actual_normalizer_output_drives_ordered_threshold_counts_without_freeze_or_duplicate_inflation()
@@ -98,6 +105,8 @@ public sealed class FleetDriverSpeedTests
         response.Status.ShouldBe("ok");
         var summary = response.Summary.ShouldNotBeNull();
         summary.DriverId.ShouldBe(Driver);
+        summary.MappingId.ShouldBe(Mapping);
+        summary.AttributionId.ShouldBe(Attribution);
         summary.AttributionRevision.ShouldBe(9);
         summary.MappingRevision.ShouldBe(3);
         summary.FromInclusiveUtc.ShouldBe(Start);
@@ -151,7 +160,9 @@ public sealed class FleetDriverSpeedTests
         FleetDriverEvidenceGrant?[] denied =
         [
             null, Grant with { DriverId = Guid.NewGuid() }, Grant with { VehicleId = Guid.NewGuid() },
-            Grant with { AttributionRevision = 0 }, Grant with { MappingRevision = 0 }, Grant with { TenantId = "" }
+            Grant with { AttributionRevision = 0 }, Grant with { MappingRevision = 0 }, Grant with { TenantId = "" },
+            Grant with { MappingId = Guid.Empty }, Grant with { AttributionId = Guid.Empty },
+            Grant with { VerifiedFromInclusiveUtc = Start.AddTicks(1) }, Grant with { VerifiedUntilExclusiveUtc = End.AddTicks(-1) }
         ];
         foreach (var grant in denied)
         {
@@ -167,7 +178,8 @@ public sealed class FleetDriverSpeedTests
         FleetDriverEvidenceGrant?[] changes =
         [
             null, Grant with { DriverId = Guid.NewGuid() }, Grant with { AttributionRevision = 10 },
-            Grant with { MappingRevision = 4 }, Grant with { TenantId = "other" }
+            Grant with { MappingRevision = 4 }, Grant with { TenantId = "other" },
+            Grant with { MappingId = Guid.NewGuid() }, Grant with { AttributionId = Guid.NewGuid() }
         ];
         foreach (var replacement in changes)
         {
@@ -191,6 +203,7 @@ public sealed class FleetDriverSpeedTests
         [
             sample with { TenantId = "other" }, sample with { VehicleId = Guid.NewGuid() },
             sample with { DeviceId = 42 }, sample with { InstallationId = Guid.NewGuid() },
+            sample with { MappingId = null }, sample with { MappingId = Guid.NewGuid() },
             sample with { MappingRevision = 4 }, sample with { EventTimeUtc = Start.AddTicks(-1) },
             sample with { EventTimeUtc = End, ProviderReceivedUtc = End }, sample with { CaptureId = "" },
 
@@ -211,5 +224,26 @@ public sealed class FleetDriverSpeedTests
         (await new History { Captures = [sample, conflict] }.FetchAsync()).Status.ShouldBe("unavailable");
         (await new History { Captures = null }.FetchAsync()).Status.ShouldBe("unavailable");
         (await new History { Captures = Enumerable.Repeat(sample, 1001).ToArray() }.FetchAsync()).Status.ShouldBe("unavailable");
+    }
+
+    [Fact]
+    public async Task Require_explicit_complete_coverage_bound_to_the_exact_driver_approval_and_window()
+    {
+        var offline = new FleetDriverSpeedReader(null, null, new Clock());
+        (await offline.ReadAsync(Driver, Vehicle, Start, End, 50, Ct)).ShouldBe(new FleetDriverSpeedResult("unavailable"));
+        Func<FleetDriverEvidenceWindow, FleetDriverEvidenceWindow>[] changes =
+        [
+            w => w with { Complete = false },
+            w => w with { FromInclusiveUtc = Start.AddTicks(1) },
+            w => w with { UntilExclusiveUtc = End.AddTicks(-1) },
+            w => w with { Grant = Grant with { DriverId = Guid.NewGuid() } },
+            w => w with { Grant = Grant with { AttributionId = Guid.NewGuid() } },
+            w => w with { Grant = Grant with { MappingId = Guid.NewGuid() } }
+        ];
+        foreach (var change in changes)
+        {
+            var result = await new History { ChangeWindow = change }.FetchAsync();
+            result.ShouldBe(new FleetDriverSpeedResult("unavailable"));
+        }
     }
 }

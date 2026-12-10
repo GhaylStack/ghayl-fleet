@@ -10,7 +10,8 @@ public sealed record FleetDriverSpeedResult(string Status, FleetDriverSpeedSumma
 
 /// <summary>Counts distinct captures. A threshold crossing here is an observed sample, never a duration or a violation.</summary>
 public sealed record FleetDriverSpeedSummary(Guid DriverId, Guid VehicleId, Guid InstallationId, long DeviceId,
-    long MappingRevision, long AttributionRevision, DateTimeOffset FromInclusiveUtc, DateTimeOffset UntilExclusiveUtc,
+    Guid MappingId, long MappingRevision, Guid AttributionId, long AttributionRevision,
+    DateTimeOffset FromInclusiveUtc, DateTimeOffset UntilExclusiveUtc,
     decimal ThresholdKmh, int ReportedCount, int MissingCount, int UnsupportedCount, int InvalidCount,
     decimal? HighestObservedKmh, int? AboveThresholdCount, IReadOnlyList<FleetDriverSpeedObservation> Observations)
 {

@@ -3,7 +3,24 @@ using GhaylFleet.Modules.Fleet.Contracts;
 namespace GhaylFleet.Modules.Fleet.Services;
 
 public sealed record FleetDriverEvidenceGrant(string TenantId, Guid DriverId, Guid VehicleId, Guid InstallationId,
-    long DeviceId, long MappingRevision, long AttributionRevision);
+    long DeviceId, long MappingRevision, long AttributionRevision, Guid MappingId, Guid AttributionId,
+    DateTimeOffset VerifiedFromInclusiveUtc, DateTimeOffset VerifiedUntilExclusiveUtc)
+{
+    internal bool Covers(Guid driverId, Guid vehicleId, DateTimeOffset start, DateTimeOffset end) =>
+        !string.IsNullOrWhiteSpace(TenantId) && driverId != Guid.Empty && vehicleId != Guid.Empty &&
+        DriverId == driverId && VehicleId == vehicleId && start != default && start < end &&
+        InstallationId != Guid.Empty && DeviceId > 0 && MappingId != Guid.Empty && MappingRevision > 0 &&
+        AttributionId != Guid.Empty && AttributionRevision > 0 && VerifiedFromInclusiveUtc != default &&
+        VerifiedFromInclusiveUtc <= start && end <= VerifiedUntilExclusiveUtc;
+
+    public override string ToString() => nameof(FleetDriverEvidenceGrant);
+}
+
+public sealed record FleetDriverEvidenceWindow(FleetDriverEvidenceGrant Grant, DateTimeOffset FromInclusiveUtc,
+    DateTimeOffset UntilExclusiveUtc, bool Complete, IReadOnlyList<FleetDiagnosticSnapshot> Captures)
+{
+    public override string ToString() => nameof(FleetDriverEvidenceWindow);
+}
 
 public interface IFleetDriverEvidenceAccess
 {
@@ -18,14 +35,14 @@ public interface IFleetDiagnosticHistory
 {
     // Return only normalized authorized captures for this mapping. Null means
     // unavailable or incomplete. Never silently truncate at the requested bound.
-    Task<IReadOnlyList<FleetDiagnosticSnapshot>?> ReadAsync(FleetDriverEvidenceGrant grant,
+    Task<FleetDriverEvidenceWindow?> ReadAsync(FleetDriverEvidenceGrant grant,
         DateTimeOffset fromInclusiveUtc, DateTimeOffset untilExclusiveUtc, int limit, CancellationToken ct);
 }
 
 public sealed class FleetDriverSpeedReader(IFleetDriverEvidenceAccess? access, IFleetDiagnosticHistory? history,
     TimeProvider clock) : IFleetDriverSpeedReader
 {
-    private const int MaxCaptures = 1000;
+    internal const int MaxCaptures = 1000;
     private static readonly FleetDriverSpeedResult Unavailable = new("unavailable");
 
     public async Task<FleetDriverSpeedResult> ReadAsync(Guid driverId, Guid vehicleId, DateTimeOffset fromInclusive,
@@ -41,25 +58,37 @@ public sealed class FleetDriverSpeedReader(IFleetDriverEvidenceAccess? access, I
 
         var grant = await access.ResolveAsync(driverId, vehicleId, start, end, ct).ConfigureAwait(false);
         ct.ThrowIfCancellationRequested();
-        if (grant is null || string.IsNullOrWhiteSpace(grant.TenantId) || grant.DriverId != driverId ||
-            grant.VehicleId != vehicleId || grant.InstallationId == Guid.Empty || grant.DeviceId <= 0 ||
-            grant.MappingRevision <= 0 || grant.AttributionRevision <= 0) return Unavailable;
+        if (grant is null || !grant.Covers(driverId, vehicleId, start, end)) return Unavailable;
 
-        var captures = await history.ReadAsync(grant, start, end, MaxCaptures + 1, ct).ConfigureAwait(false);
+        var window = await history.ReadAsync(grant, start, end, MaxCaptures + 1, ct).ConfigureAwait(false);
         ct.ThrowIfCancellationRequested();
-        if (captures is null || captures.Count > MaxCaptures) return Unavailable;
+        var result = Summarize(grant, window, start, end, thresholdKmh.Value, clock.GetUtcNow());
+        var current = await access.ResolveAsync(driverId, vehicleId, start, end, ct).ConfigureAwait(false);
+        ct.ThrowIfCancellationRequested();
+        return current == grant ? result : Unavailable;
+    }
+
+    internal static FleetDriverSpeedResult Summarize(FleetDriverEvidenceGrant grant, FleetDriverEvidenceWindow? window,
+        DateTimeOffset start, DateTimeOffset end, decimal thresholdKmh, DateTimeOffset now)
+    {
+        if (!grant.Covers(grant.DriverId, grant.VehicleId, start, end) || end > now ||
+            end - start > TimeSpan.FromDays(1) || thresholdKmh is < 0 or > 255 ||
+            window is not { Complete: true } || window.Grant != grant ||
+            window.FromInclusiveUtc != start || window.UntilExclusiveUtc != end ||
+            window.Captures is not { Count: <= MaxCaptures } captures) return Unavailable;
         var unique = new Dictionary<string, FleetDriverSpeedObservation>(StringComparer.Ordinal);
         foreach (var capture in captures)
         {
             if (capture is null || capture.TenantId != grant.TenantId || capture.InstallationId != grant.InstallationId ||
-                capture.VehicleId != vehicleId || capture.DeviceId != grant.DeviceId || capture.MappingRevision != grant.MappingRevision ||
+                capture.VehicleId != grant.VehicleId || capture.DeviceId != grant.DeviceId ||
+                capture.MappingId != grant.MappingId || capture.MappingRevision != grant.MappingRevision ||
                 string.IsNullOrWhiteSpace(capture.CaptureId) || capture.CaptureId.Length > 100 ||
                 capture.CaptureId.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not ('-' or '_' or '.')) ||
                 capture.EventTimeUtc < start || capture.EventTimeUtc >= end ||
                 capture.ProviderReceivedUtc < capture.EventTimeUtc || capture.ObservedOnUtc < capture.ProviderReceivedUtc ||
-                capture.ObservedOnUtc > clock.GetUtcNow()) return Unavailable;
+                capture.ObservedOnUtc > now) return Unavailable;
 
-            var observation = Project(capture, thresholdKmh.Value);
+            var observation = Project(capture, thresholdKmh);
             if (observation is null) return Unavailable;
             if (!unique.TryAdd(capture.CaptureId, observation))
             {
@@ -73,15 +102,12 @@ public sealed class FleetDriverSpeedReader(IFleetDriverEvidenceAccess? access, I
 
         var ordered = unique.Values.OrderBy(x => x.EventTimeUtc).ThenBy(x => x.CaptureId, StringComparer.Ordinal).ToArray();
         int reported = ordered.Count(x => x.Status == "reported");
-        var summary = new FleetDriverSpeedSummary(driverId, vehicleId, grant.InstallationId, grant.DeviceId,
-            grant.MappingRevision, grant.AttributionRevision, start, end, thresholdKmh.Value, reported,
+        var summary = new FleetDriverSpeedSummary(grant.DriverId, grant.VehicleId, grant.InstallationId, grant.DeviceId,
+            grant.MappingId, grant.MappingRevision, grant.AttributionId, grant.AttributionRevision, start, end, thresholdKmh, reported,
             ordered.Count(x => x.Status == "missing"), ordered.Count(x => x.Status == "unsupported"),
             ordered.Count(x => x.Status == "invalid"), ordered.Max(x => x.SpeedKmh),
             reported == 0 ? null : ordered.Count(x => x.AboveThreshold == true), ordered);
 
-        var current = await access.ResolveAsync(driverId, vehicleId, start, end, ct).ConfigureAwait(false);
-        ct.ThrowIfCancellationRequested();
-        if (current != grant) return Unavailable;
         return new(reported == 0 ? "insufficient-data" : "ok", summary);
     }
 
