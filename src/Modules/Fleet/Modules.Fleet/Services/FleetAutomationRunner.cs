@@ -14,7 +14,7 @@ internal sealed class FleetAutomationRunner(FleetDbContext db, TimeProvider cloc
         await using var transaction = await db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
         await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({expectedTenant}, 4104))", ct).ConfigureAwait(false);
         var result = await new FleetAutomationEngine(db, clock)
-            .RunAsync(db.Vehicles, expectedTenant, "fleet-automation", ct).ConfigureAwait(false);
+            .RunAsync(db.Vehicles, db.MaintenanceRules, expectedTenant, "fleet-automation", ct).ConfigureAwait(false);
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
         await transaction.CommitAsync(ct).ConfigureAwait(false);
         return result;

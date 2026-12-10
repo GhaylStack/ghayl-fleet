@@ -2,6 +2,7 @@ using System.Net;
 using GhaylFleet.Framework.Core.Exceptions;
 using GhaylFleet.Modules.Fleet.Contracts;
 using GhaylFleet.Modules.Fleet.Domain;
+using GhaylFleet.Modules.Fleet.Services;
 using Microsoft.EntityFrameworkCore;
 using Shouldly;
 using Xunit;
@@ -15,6 +16,74 @@ public sealed class FleetMaintenanceRuleTemplateTests(FleetDatabaseFixture datab
     private static string Tenant() => "rule-templates-" + Guid.NewGuid().ToString("N");
     private static SaveFleetVehicleRequest Vehicle(Guid? unitId = null, decimal odometer = 100) =>
         new("CAR-1", "REG-CAR-1", "Toyota", "Hilux", 2025, OdometerKm: odometer, EngineHours: 50, UnitId: unitId);
+
+    [Fact]
+    public async Task Manual_rule_filter_translates_to_a_correlated_tenant_query()
+    {
+        await using var session = database.Open(Tenant());
+        var owner = Guid.NewGuid();
+        var owned = session.Db.Vehicles.Where(x => x.UnitId == owner);
+        var engine = new FleetAutomationEngine(session.Db, database.Clock);
+        string sql = engine.ManualRules(owned).ToQueryString();
+        sql.ShouldContain("MaintenanceRuleTemplateDecisions");
+        sql.ShouldContain("NOT EXISTS");
+        sql.ShouldContain("VehicleId");
+        sql.ShouldContain("TenantId");
+    }
+
+    [Fact(Skip = "Requires FLEET_TEST_CONNECTION", SkipUnless = nameof(FleetDatabaseFixture.Available), SkipType = typeof(FleetDatabaseFixture))]
+    public async Task Temporary_maintainer_can_run_plain_rules_only_and_cannot_pause_or_resume_template_rules()
+    {
+        string tenant = Tenant();
+        var owner = Guid.NewGuid();
+        var borrower = Guid.NewGuid();
+        var vehicle = await database.RunAsync(tenant, s => s.CreateVehicleAsync(Vehicle(owner), Ct));
+        var template = await database.RunAsync(tenant, s => s.CreateServiceTemplateAsync(
+            new(owner, new("Owner service", IntervalKm: 500)), Ct));
+        var bound = await database.RunAsync(tenant, s => s.CreateMaintenanceRuleFromTemplateAsync(
+            new(vehicle.Id, new(template.Id, 1, "follow"), new(NextDueOdometerKm: 100)), Ct));
+        var plain = await database.RunAsync(tenant, s => s.CreateMaintenanceRuleAsync(
+            new(vehicle.Id, "Plain service", IntervalKm: 500, NextDueOdometerKm: 100), Ct));
+        var now = database.Clock.GetUtcNow();
+        await database.RunAsync(tenant, s => s.CreateAssignmentAsync(
+            new(vehicle.Id, borrower, now.AddHours(-1), now.AddHours(1)), Ct));
+
+        await using var temporary = database.Open(tenant, units: [borrower]);
+        var denied = await Should.ThrowAsync<CustomException>(() =>
+            temporary.Service.PauseMaintenanceRuleAsync(bound.Id, new(bound.Revision), Ct));
+        denied.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        var stale = await Should.ThrowAsync<CustomException>(() =>
+            temporary.Service.UpdateMaintenanceRuleAsync(bound.Id,
+                new(vehicle.Id, bound.Name, IntervalKm: 500, Revision: bound.Revision + 1), Ct));
+        stale.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+
+        var paused = await database.RunAsync(tenant, s =>
+            s.PauseMaintenanceRuleAsync(bound.Id, new(bound.Revision), Ct), [owner]);
+        paused.Enabled.ShouldBeFalse();
+        var resume = await Should.ThrowAsync<CustomException>(() =>
+            temporary.Service.ResumeMaintenanceRuleAsync(bound.Id, new(paused.Revision), Ct));
+        resume.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        var resumed = await database.RunAsync(tenant, s =>
+            s.ResumeMaintenanceRuleAsync(bound.Id, new(paused.Revision), Ct), [owner]);
+        resumed.Enabled.ShouldBeTrue();
+
+        var plainPaused = await temporary.Service.PauseMaintenanceRuleAsync(plain.Id, new(plain.Revision), Ct);
+        await temporary.Service.ResumeMaintenanceRuleAsync(plain.Id, new(plainPaused.Revision), Ct);
+        var manual = await temporary.Service.RunMaintenanceRulesAsync(new(vehicle.Id), Ct);
+        manual.EvaluatedCount.ShouldBe(1);
+        manual.CreatedCount.ShouldBe(1);
+        await using var verify = database.Open(tenant, units: [owner]);
+        var unchanged = await verify.Service.GetMaintenanceRuleAsync(bound.Id, Ct);
+        unchanged.Revision.ShouldBe(resumed.Revision);
+        unchanged.ActiveWorkOrderId.ShouldBeNull();
+        (await verify.Service.GetMaintenanceRuleAsync(plain.Id, Ct)).ActiveWorkOrderId.ShouldBe(manual.WorkOrderIds.Single());
+        (await verify.Db.Activity.CountAsync(x => x.EntityId == bound.Id &&
+            (x.Action == "paused" || x.Action == "resumed"), Ct)).ShouldBe(2);
+        var batch = await database.RunAsync(tenant, s => s.RunMaintenanceRulesAsync(new(), Ct), [borrower]);
+        batch.EvaluatedCount.ShouldBe(1);
+        batch.CreatedCount.ShouldBe(0);
+        (await verify.Service.RunMaintenanceRulesAsync(new(vehicle.Id), Ct)).CreatedCount.ShouldBe(1);
+    }
 
     [Fact]
     public async Task Creation_requires_an_explicit_mode_and_positive_version_before_writing()

@@ -6,11 +6,17 @@ using Microsoft.EntityFrameworkCore;
 namespace GhaylFleet.Modules.Fleet.Services;
 
 // Called only inside a tenant's Fleet write transaction. The public service supplies an
-// authorized vehicle query; the host job supplies the explicitly established tenant scope.
+// authorized vehicle and rule queries. The host job supplies its established tenant scope.
 internal sealed class FleetAutomationEngine(FleetDbContext db, TimeProvider clock)
 {
+    // A temporary assignment can still cover ordinary rules on this same vehicle.
+    // As with rule edits, any template decision requires current ownership scope.
+    internal IQueryable<FleetMaintenanceRule> ManualRules(IQueryable<FleetVehicle> ownedVehicles) =>
+        db.MaintenanceRules.Where(rule => ownedVehicles.Any(vehicle => vehicle.Id == rule.VehicleId) ||
+            !db.Set<FleetMaintenanceRuleTemplateDecision>().Any(decision => decision.RuleId == rule.Id));
+
     internal async Task<FleetMaintenanceRunDto> RunAsync(IQueryable<FleetVehicle> permittedVehicles,
-        string tenant, string actor, CancellationToken ct)
+        IQueryable<FleetMaintenanceRule> permittedRules, string tenant, string actor, CancellationToken ct)
     {
         ValidateTenant(db, tenant);
         ArgumentException.ThrowIfNullOrWhiteSpace(actor);
@@ -20,7 +26,7 @@ internal sealed class FleetAutomationEngine(FleetDbContext db, TimeProvider cloc
         string zone = await db.Settings.Select(x => x.TimeZone).SingleOrDefaultAsync(ct).ConfigureAwait(false) ?? "Asia/Muscat";
         var today = LocalDate(now, zone);
         var ids = permittedVehicles.Select(x => x.Id);
-        var eligible = db.MaintenanceRules.Where(x => x.Enabled && ids.Contains(x.VehicleId));
+        var eligible = permittedRules.Where(x => x.Enabled && ids.Contains(x.VehicleId));
         int evaluated = await eligible.CountAsync(ct).ConfigureAwait(false);
         var due = DueRules(eligible, permittedVehicles, today);
         var rows = await due.OrderBy(x => x.CreatedOnUtc).ThenBy(x => x.Id)

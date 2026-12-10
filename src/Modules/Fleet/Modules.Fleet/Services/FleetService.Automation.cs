@@ -66,14 +66,14 @@ public sealed partial class FleetService
         return writer.WriteAsync(async () =>
         {
             var rule = await MaintenanceRuleAsync(id, FleetPermissions.Maintain, ct).ConfigureAwait(false);
-            FleetRules.Revision(rule.Revision, request.Revision);
-            if (rule.VehicleId != request.VehicleId)
-                throw new CustomException("Create a new maintenance rule to use another vehicle.", (IEnumerable<string>?)null, HttpStatusCode.Conflict)
-                    .Localized<FleetResources>("Fleet.AutomationVehicleLocked");
             var templateDecision = await LatestRuleTemplateDecisionAsync(rule.Id, ct).ConfigureAwait(false);
             var vehicle = templateDecision is null
                 ? await VehicleAsync(rule.VehicleId, FleetPermissions.Maintain, ct).ConfigureAwait(false)
                 : (await OwnedTemplateRuleAsync(rule.Id, FleetPermissions.Maintain, ct).ConfigureAwait(false)).Vehicle;
+            FleetRules.Revision(rule.Revision, request.Revision);
+            if (rule.VehicleId != request.VehicleId)
+                throw new CustomException("Create a new maintenance rule to use another vehicle.", (IEnumerable<string>?)null, HttpStatusCode.Conflict)
+                    .Localized<FleetResources>("Fleet.AutomationVehicleLocked");
             if (templateDecision is not null && ChangesMaintenanceDefinition(rule, request))
             {
                 if (templateDecision.IsFollowing)
@@ -100,6 +100,8 @@ public sealed partial class FleetService
         return writer.WriteAsync(async () =>
         {
             var rule = await MaintenanceRuleAsync(id, FleetPermissions.Maintain, ct).ConfigureAwait(false);
+            if (await LatestRuleTemplateDecisionAsync(rule.Id, ct).ConfigureAwait(false) is not null)
+                _ = await OwnedTemplateRuleAsync(rule.Id, FleetPermissions.Maintain, ct).ConfigureAwait(false);
             FleetRules.Revision(rule.Revision, request.Revision);
             if (rule.Enabled != enabled)
             {
@@ -122,8 +124,10 @@ public sealed partial class FleetService
                 _ = await VehicleAsync(vehicleId, FleetPermissions.Maintain, ct).ConfigureAwait(false);
                 vehicles = vehicles.Where(x => x.Id == vehicleId);
             }
-            return await new FleetAutomationEngine(db, clock)
-                .RunAsync(vehicles, access.Tenant, access.Actor.ToString(), ct).ConfigureAwait(false);
+            var owned = await access.ScopeAsync(db.Vehicles, FleetPermissions.Maintain, ct).ConfigureAwait(false);
+            var engine = new FleetAutomationEngine(db, clock);
+            return await engine.RunAsync(vehicles, engine.ManualRules(owned), access.Tenant, access.Actor.ToString(), ct)
+                .ConfigureAwait(false);
         }, ct);
     }
 
