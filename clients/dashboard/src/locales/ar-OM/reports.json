@@ -9,6 +9,7 @@
   "xlsx": "تنزيل Excel",
   "csv": "تنزيل CSV",
   "print": "طباعة",
+  "invalidExport": "لم يُرجع الخادم ملف تقرير صالحًا.",
   "status": "الحالة",
   "priority": "الأولوية",
   "from": "من",

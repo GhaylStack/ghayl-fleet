@@ -1,10 +1,10 @@
-import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { FileText } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/auth/use-auth";
-import { exportReport, listReports, listUnits, preview, type Definition, type Parameters, type ReportFormat } from "@/api/reports";
+import { captureReportSession, exportReport, isReportFile, listReports, listUnits, preview, type Definition, type Parameters, type ReportFormat } from "@/api/reports";
 import { Combobox, EntityListCard, EntityPageHeader, EntityPager, EntitySearch, ErrorBand, Field } from "@/components/list";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,38 +13,54 @@ import { describe, formatNumber } from "@/lib/list-helpers";
 const statuses = ["Open","InProgress","Resolved","Closed"] as const;
 const priorities = ["Low","Medium","High","Critical"] as const;
 
-function showFile(blob: Blob, id: string, format: ReportFormat) {
+function showFile(blob: Blob, id: string, format: ReportFormat, session: ReturnType<typeof captureReportSession>,
+    controller: AbortController, onPrintDone: () => void) {
+  if (!session.isCurrent()) return false;
   const url = URL.createObjectURL(blob);
   if (format === "print") {
     const frame = document.createElement("iframe");
     frame.hidden = true;
     frame.setAttribute("sandbox", "allow-same-origin allow-modals");
-    const dispose = () => { frame.remove(); URL.revokeObjectURL(url); };
+    const dispose = () => {
+      if (!frame.isConnected) return;
+      frame.remove();
+      URL.revokeObjectURL(url);
+      session.stop();
+      controller.signal.removeEventListener("abort", dispose);
+      window.clearTimeout(cleanupTimer);
+      onPrintDone();
+    };
     frame.onload = () => {
       const win = frame.contentWindow;
       if (!win) { dispose(); return; }
       win.addEventListener("afterprint", dispose, { once:true });
-      void win.document.fonts.ready.then(() => win.print());
+      void win.document.fonts.ready.then(() => {
+        if (frame.isConnected && session.isCurrent()) win.print();
+        else dispose();
+      }, dispose);
     };
     frame.src = url;
     document.body.append(frame);
-    window.setTimeout(dispose, 300000);
-    return;
+    const cleanupTimer = window.setTimeout(dispose, 300000);
+    controller.signal.addEventListener("abort", dispose, { once: true });
+    return true;
   }
   const link = document.createElement("a");
   link.href=url;
   link.download=id+"."+format;
   link.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+  return false;
 }
 
 export function ReportsPage() {
   const { t, i18n } = useTranslation("reports");
-  const { user } = useAuth();
+  const { user, impersonation } = useAuth();
   const [term, setTerm] = useState("");
   const [selected, setSelected] = useState("");
-  const query = useQuery({ queryKey:["reports","definitions",user?.id,user?.tenant,i18n.language], queryFn:listReports });
-  const available = (query.data ?? []).filter(r => (r.name+" "+r.description).toLocaleLowerCase().includes(term.trim().toLocaleLowerCase()));
+  const scope = [user?.id, user?.tenant, impersonation?.actorUserId, impersonation?.actorTenant];
+  const query = useQuery({ queryKey:["reports","definitions",...scope,i18n.language], queryFn:listReports });
+  const available = (query.isSuccess ? query.data : []).filter(r => (r.name+" "+r.description).toLocaleLowerCase().includes(term.trim().toLocaleLowerCase()));
   const report = available.find(r => r.id === selected);
   return <div className="space-y-5">
     <EntityPageHeader icon={FileText} title={t("title")} />
@@ -56,27 +72,52 @@ export function ReportsPage() {
       <Button variant={item.id === selected ? "secondary" : "ghost"} aria-pressed={item.id === selected} onClick={() => setSelected(item.id)}>{item.name}</Button>
       <p className="mt-2 text-sm text-muted-foreground">{item.description}</p>
     </EntityListCard>)}</div>
-    {report && <ReportPanel key={report.id + i18n.language} report={report} />}
+    {report && <ReportPanel key={JSON.stringify([report.id, i18n.language, ...scope])} report={report} />}
   </div>;
 }
 
 function ReportPanel({ report }: { report: Definition }) {
   const { t, i18n } = useTranslation("reports");
-  const { user } = useAuth();
+  const { user, impersonation } = useAuth();
   const [filters, setFilters] = useState<Parameters>({});
   const [applied, setApplied] = useState<Parameters>({});
   const [page,setPage] = useState(1);
+  const [downloading, setDownloading] = useState(false);
+  const request = useRef<AbortController | null>(null);
+  useEffect(() => () => request.current?.abort(), []);
   const size=Math.min(25,report.maxPreviewSize);
-  const query = useQuery({queryKey:["reports",report.id,user?.id,user?.tenant,i18n.language,applied,page],
+  const scope = [user?.id,user?.tenant,impersonation?.actorUserId,impersonation?.actorTenant];
+  const query = useQuery({queryKey:["reports",report.id,...scope,i18n.language,applied,page],
     queryFn:({signal})=>preview(report.id,{...applied,page,pageSize:size},signal), retry:false});
-  const units = useQuery({queryKey:["reports",report.id,"units",user?.id,user?.tenant,i18n.language], queryFn:()=>listUnits(report.id),enabled:report.filters.includes("unitId")});
-  const download=useMutation({mutationFn:exportReport,onSuccess:(blob,input)=>showFile(blob,input.id,input.format),
-    onError:(e)=>toast.error(describe(e))});
+  const units = useQuery({queryKey:["reports",report.id,"units",...scope,i18n.language], queryFn:()=>listUnits(report.id),enabled:report.filters.includes("unitId")});
   const changed = (key: keyof Parameters, value: string | null) => setFilters(old => ({...old,[key]:value || undefined}));
   const lookup = (key: string) => t(key as keyof typeof import("@/locales/en-US/reports.json"), {defaultValue:key});
   const count=query.data?.totalCount ?? 0;
   const dirty = JSON.stringify(filters) !== JSON.stringify(applied);
   const canExport=user?.permissions.includes("Permissions.Reporting.Export");
+  async function download(format: ReportFormat) {
+    if (request.current || dirty || !query.isSuccess) return;
+    const controller = new AbortController();
+    const session = captureReportSession(controller, report.id.startsWith("fleet-"));
+    if (!session.isCurrent()) { session.stop(); return; }
+    request.current = controller;
+    setDownloading(true);
+    const endDownload = () => { request.current = null; setDownloading(false); };
+    let printPending = false;
+    try {
+      const blob = await exportReport({ id: report.id, format, parameters: applied, signal: controller.signal });
+      if (!session.isCurrent()) return;
+      if (!isReportFile(blob, format)) { toast.error(t("invalidExport")); return; }
+      printPending = showFile(blob, report.id, format, session, controller, endDownload);
+    } catch (error) {
+      if (session.isCurrent()) toast.error(describe(error));
+    } finally {
+      if (!printPending) {
+        session.stop();
+        endDownload();
+      }
+    }
+  }
   return <section className="space-y-4">
     <EntityListCard className="space-y-4 p-4"><h2 className="font-semibold">{report.name}</h2>
       <form className="flex flex-wrap items-end gap-3" onSubmit={e=>{e.preventDefault();setPage(1);setApplied({...filters});void (!dirty && query.refetch());}}>
@@ -87,16 +128,16 @@ function ReportPanel({ report }: { report: Definition }) {
         {report.filters.includes("priority") && <Combobox label={t("priority")} value={filters.priority ?? null} onChange={v=>changed("priority",v)}
           options={[{value:"",label:t("all")},...priorities.map(value=>({value,label:t(value)}))]} />}
         {report.filters.includes("unitId") && <Combobox label={t("unitId")} value={filters.unitId ?? null} onChange={v=>changed("unitId",v)}
-          options={[{value:"",label:t("all")},...(units.data ?? []).map(u=>({value:u.id,label:u.name}))]} />}
+          options={[{value:"",label:t("all")},...(units.isSuccess ? units.data : []).map(u=>({value:u.id,label:u.name}))]} />}
         <Button type="submit">{t("preview")}</Button>
       </form>{units.error && <ErrorBand message={describe(units.error)} />}
     </EntityListCard>
     {query.error && <ErrorBand message={describe(query.error)} />}
     {query.isPending && <p role="status">{t("loading")}</p>}
-    {query.data && <EntityListCard className="space-y-4 p-4">
+    {query.isSuccess && <EntityListCard className="space-y-4 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3"><p>{t("rows")} · {formatNumber(count)}</p>
-        {canExport && <div className="flex flex-wrap gap-2">{report.formats.map(format=><Button key={format} variant="outline" disabled={download.isPending || dirty}
-          onClick={()=>download.mutate({id:report.id,format,parameters:applied})}>{t(format)}</Button>)}</div>}</div>
+        {canExport && <div className="flex flex-wrap gap-2">{report.formats.map(format=><Button key={format} variant="outline" disabled={downloading || dirty || query.isFetching}
+          onClick={()=>void download(format)}>{t(format)}</Button>)}</div>}</div>
       {query.data.rows.length ? <div className="overflow-x-auto"><table className="w-full text-start text-sm"><thead><tr>
         {report.columns.map(c=><th scope="col" className="border-b p-2 text-start" key={c.key}>{c.label}</th>)}</tr></thead><tbody>
         {query.data.rows.map((row,index)=><tr key={index}>{row.map((v,i)=>{

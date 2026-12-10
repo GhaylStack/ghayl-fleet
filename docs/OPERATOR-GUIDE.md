@@ -88,9 +88,13 @@ The cost summary combines recorded fuel and charging costs, completed work-order
 
 أدخل المصروف الفعلي وتاريخه ومرجعه مرة واحدة. تكلفة إكمال أمر الصيانة هي الإجمالي الذي أدخلته بما فيه القطع؛ لا تضف حركة المخزون أو الوقود مرة أخرى إلى سجل المصروفات. تكلفة الكيلومتر مبنية على المسافة المسجلة للمهام المكتملة، وتظهر غير متاحة عند غياب المسافة. اختر العملة قبل تسجيل البيانات المالية؛ وجودها يمنع تغيير العملة دون معالجة صريحة للبيانات.
 
-The cost report can compare one vehicle’s recorded costs with an optional straight-line depreciation estimate. Enter the basis, residual value, and inclusive service dates. The estimate allocates the difference across service days. It is separate from recorded expenses and stays in the current report session, outside the CSV export.
+Open **Fleet → Reports**, apply the dates and choose CSV, XLSX or PDF for the activity summary or the cost breakdown. Export requires Fleet View and Reporting View and Export permissions. The server applies current record visibility and the report’s row limits each time. If there are too many vehicles, open the Report center and select an organizational unit. Cost exports retain workspace currency, actual charging energy and costs, and a blank cost per kilometre when recorded distance is missing.
 
-يمكنك مقارنة التكاليف المسجلة لمركبة واحدة بتقدير إهلاك اختياري بطريقة القسط الثابت. أدخل أساس الإهلاك والقيمة المتبقية وتاريخَي بدء الخدمة ونهايتها. يوزّع التقدير الفرق على أيام الخدمة بما فيها اليومان الأول والأخير. يبقى التقدير منفصلًا عن المصروفات المسجلة وفي جلسة التقرير الحالية، وخارج تصدير CSV.
+افتح **الأسطول ← التقارير** وطبّق الفترة ثم اختر CSV أو XLSX أو PDF لملخص النشاط أو تفاصيل التكاليف. يتطلب التصدير صلاحية عرض الأسطول وصلاحيتي عرض التقارير وتصديرها. يطبق الخادم صلاحيات السجلات الحالية وحدود صفوف التقرير عند كل تصدير. إذا تجاوز عدد المركبات الحد، افتح مركز التقارير واختر وحدة تنظيمية. يتضمن ملف التكاليف عملة مساحة العمل وطاقة الشحن وتكلفته الفعليتين، وتبقى تكلفة الكيلومتر فارغة عند غياب مسافة مسجّلة.
+
+The cost report can compare one vehicle’s recorded costs with an optional straight-line depreciation estimate. Enter the basis, residual value, and inclusive service dates. The estimate allocates the difference across service days and stays in the current report session.
+
+يمكنك مقارنة التكاليف المسجلة لمركبة واحدة بتقدير إهلاك اختياري بطريقة القسط الثابت. أدخل أساس الإهلاك والقيمة المتبقية وتاريخَي بدء الخدمة ونهايتها. يوزّع التقدير الفرق على أيام الخدمة بما فيها اليومان الأول والأخير، ويظل في جلسة التقرير الحالية.
 
 ## Warranties · الضمانات
 

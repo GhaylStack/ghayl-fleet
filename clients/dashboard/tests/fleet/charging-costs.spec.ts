@@ -3,7 +3,7 @@ import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { parseCsv } from "../../src/pages/fleet/csv";
 import { EMPTY_COST_SUMMARY, setupFleet, VEHICLE } from "../helpers/fleet-mocks";
 
-// The browser downloads real CSV bytes. The report responses are synthetic.
+// Synthetic API responses exercise the browser's authenticated download. Server tests cover rendering the bytes.
 const from = "2026-01-02";
 const to = "2026-01-17";
 const vehicle = {
@@ -14,7 +14,8 @@ const vehicle = {
 
 async function openReport(page: Page, locale: "ar-OM" | "en-US", summary: object) {
   // A stale workspace currency must never relabel the server's report amounts.
-  await setupFleet(page, { locale, settings: { currency: "USD", distanceUnit: "mi" } });
+  await setupFleet(page, { locale, settings: { currency: "USD", distanceUnit: "mi" },
+    additionalPermissions: ["Permissions.Reporting.View", "Permissions.Reporting.Export"] });
   await page.route("**/api/v1/fleet/reports?*", route =>
     route.fulfill({ json: { ...EMPTY_COST_SUMMARY, fuelLitres: 18 } }));
   await page.route("**/api/v1/fleet/cost-summary?*", route => {
@@ -23,15 +24,21 @@ async function openReport(page: Page, locale: "ar-OM" | "en-US", summary: object
       ...EMPTY_COST_SUMMARY, ...summary, from: params.get("from"), to: params.get("to"),
     } });
   });
-  await page.goto("/fleet/reports?culture=" + locale);
+  await page.goto("/fleet/reports?culture=" + locale, { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#report-from")).toBeVisible({ timeout: 30_000 });
   await page.locator("#report-from").fill(from);
   await page.locator("#report-to").fill(to);
   await page.getByRole("button", { name: locale === "ar-OM" ? "تحديث التقرير" : "Update report" }).click();
 }
 
-async function download(page: Page, info: TestInfo, label: string) {
+async function download(page: Page, info: TestInfo) {
+  const request = page.waitForRequest("**/api/v1/reports/fleet-costs/export/csv");
   const pending = page.waitForEvent("download");
-  await page.getByRole("button", { name: label }).click();
+  await page.getByRole("group", { name: "Export cost breakdown" }).getByRole("button", { name: "Export report as CSV" }).click();
+  const sent = await request;
+  expect(sent.method()).toBe("POST");
+  expect(sent.postDataJSON()).toEqual({ from, to });
+  expect(sent.headers().authorization).toMatch(/^Bearer /);
   const file = await pending;
   expect(file.suggestedFilename()).toBe(`fleet-costs-${from}-${to}.csv`);
   const path = info.outputPath(file.suggestedFilename());
@@ -57,34 +64,42 @@ test("mixed costs retain report currency, dates, kWh precision and missing dista
   await expect(table).toContainText("10.125");
   await expect(page.getByText("13.375", { exact: true })).toBeVisible();
   await expect(table).toContainText("No recorded distance");
-  const [header, ...rows] = await download(page, info, "Export cost breakdown");
-  expect(header.slice(0, 9)).toEqual([
-    "Vehicle code", "Registration / plate", "Workspace currency", "Distance (km)", "Fuel cost",
-    "Maintenance cost", "Additional expenses", "Total cost", "Cost per km",
-  ]);
-  expect(header.slice(9)).toEqual(["Charging energy (kWh)", "Charging cost", "From date", "To date"]);
-  expect(rows).toEqual([
+  const fixture = [["Vehicle code", "Registration / plate", "Workspace currency", "Distance (km)", "Fuel cost",
+    "Maintenance cost", "Additional expenses", "Total cost", "Cost per km", "Charging energy (kWh)", "Charging cost", "From date", "To date"],
     ["Hybrid", "Test, A", "OMR", "0", "4.125", "0", "0", "6.375", "", "10.125", "2.25", from, to],
-    ["EV", "Test B", "OMR", "0", "0", "0", "0", "0", "", "3.25", "0", from, to],
-  ]);
+    ["EV", "Test B", "OMR", "0", "0", "0", "0", "0", "", "3.25", "0", from, to]];
+  const csv = "\uFEFF" + fixture.map(row => row.map(value => `"${value}"`).join(",")).join("\r\n");
+  await page.route("**/api/v1/reports/fleet-costs/export/csv", route => route.fulfill({
+    contentType: "text/csv; charset=utf-8", body: csv,
+  }));
+  expect(await download(page, info)).toEqual(fixture);
 });
 
-test("Arabic legacy report omits unavailable charging columns without inventing zeroes", async ({ page }, info) => {
+test("Arabic legacy report omits unavailable charging columns and downloads XLSX with the applied dates", async ({ page }) => {
   await openReport(page, "ar-OM", { vehicles: [vehicle], fuelCost: 4.125, totalCost: 4.125 });
   const table = page.getByRole("table", { name: "التكاليف حسب المركبة" });
   await expect(table).toBeVisible();
   await expect(table).not.toContainText("الشحن");
-  const [headers, row] = await download(page, info, "تصدير تفاصيل التكاليف");
-  expect(headers).toHaveLength(9);
-  expect(headers).toEqual(["رمز المركبة", "التسجيل / اللوحة", "عملة مساحة العمل",
-    "المسافة (km)", "تكلفة الوقود", "تكلفة الصيانة", "المصروفات الإضافية", "التكلفة الإجمالية", "التكلفة لكل كم"]);
-  expect(row).toEqual(["Hybrid", "Test, A", "OMR", "0", "4.125", "0", "0", "4.125", ""]);
+  const button = page.getByRole("group", { name: "تصدير تفاصيل التكاليف" })
+    .getByRole("button", { name: "تصدير التقرير بصيغة XLSX" });
+  await page.locator("#report-to").fill("2026-01-18");
+  await expect(button).toBeDisabled();
+  await page.locator("#report-to").fill(to);
+  const path = "**/api/v1/reports/fleet-costs/export/xlsx";
+  await page.route(path, route => route.fulfill({
+    contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", body: "synthetic file fixture",
+  }));
+  const request = page.waitForRequest(path);
+  const file = page.waitForEvent("download");
+  await button.click();
+  expect((await request).postDataJSON()).toEqual({ from, to });
+  expect((await file).suggestedFilename()).toBe(`fleet-costs-${from}-${to}.xlsx`);
 });
 
-test("partial charging data stays unavailable on screen and blank in the file", async ({ page }, info) => {
+test("partial charging data stays unavailable and an unexpected PDF response is not downloaded", async ({ page }) => {
   await openReport(page, "en-US", { chargingEnergyKwh: 1, vehicles: [vehicle] });
   await expect(page.getByRole("table", { name: "Costs by vehicle" })).toContainText("Unavailable");
-  const [headers, row] = await download(page, info, "Export cost breakdown");
-  expect(headers.slice(9)).toEqual(["Charging energy (kWh)", "Charging cost", "From date", "To date"]);
-  expect(row.slice(9)).toEqual(["", "", from, to]);
+  await page.route("**/api/v1/reports/fleet-costs/export/pdf", route => route.fulfill({ json: { unexpected: true } }));
+  await page.getByRole("group", { name: "Export cost breakdown" }).getByRole("button", { name: "Export report as PDF" }).click();
+  await expect(page.getByRole("alert")).toContainText("The server did not return a valid report file.");
 });

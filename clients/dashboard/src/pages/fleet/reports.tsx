@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ChartNoAxesCombined, Download } from "lucide-react";
+import { ChartNoAxesCombined } from "lucide-react";
 import { fleetReport, type FleetRecord } from "@/api/fleet";
+import { useAuth } from "@/auth/use-auth";
 import { EntityPageHeader } from "@/components/list/entity-shell";
 import { Field } from "@/components/list/field";
 import { Button } from "@/components/ui/button";
@@ -17,12 +19,13 @@ import {
 } from "./ui";
 import { useFleetFormat } from "./hooks";
 import { useFleet } from "./context";
-import { csvCell, downloadFile } from "./csv";
-import { fleetKey, toLocalInput } from "./model";
+import { toLocalInput } from "./model";
 import { FleetCosts } from "./costs";
+import { FleetReportExport } from "./report-export";
 export function FleetReports() {
   const { t } = useTranslation("fleet");
   const { tenant, settings } = useFleet();
+  const { user, impersonation } = useAuth();
   const format = useFleetFormat();
   const today = toLocalInput(new Date().toISOString(), settings.timeZone).slice(
     0,
@@ -35,47 +38,11 @@ export function FleetReports() {
   const [range, setRange] = useState(dates);
   const [invalid, setInvalid] = useState(false);
   const query = useQuery({
-    queryKey: ["fleet", tenant, "reports", range],
+    queryKey: ["fleet", tenant, "reports", range, user?.id, impersonation?.actorUserId],
     queryFn: () => fleetReport(range.from, range.to),
   });
   const data = query.data;
-  const exportReport = () => {
-    if (!data) return;
-    const keys = [
-      "code",
-      "registration",
-      "distanceKm",
-      "fuelLitres",
-      "fuelCost",
-      "maintenanceCost",
-    ] as const;
-    const lines = [
-      keys
-        .map((key) => {
-          const unit =
-            key === "distanceKm"
-              ? t("unit.km")
-              : key === "fuelLitres"
-                ? t("unit.litre")
-                : key.endsWith("Cost")
-                  ? data.currency
-                  : "";
-          return csvCell(
-            `${t(fleetKey(`field.${key}`))}${unit ? ` (${unit})` : ""}`,
-          );
-        })
-        .join(","),
-      ...data.vehicles.map((vehicle) =>
-        keys.map((key) => csvCell(vehicle[key])).join(","),
-      ),
-    ];
-    downloadFile(
-      new Blob(["\uFEFF", lines.join("\r\n")], {
-        type: "text/csv;charset=utf-8",
-      }),
-      `fleet-report-${range.from}-${range.to}.csv`,
-    );
-  };
+  const datesUnapplied = dates.from !== range.from || dates.to !== range.to;
   return (
     <div className="space-y-5">
       <EntityPageHeader
@@ -83,15 +50,11 @@ export function FleetReports() {
         title={t("reports.title")}
         description={t("reports.description")}
       >
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={!data?.vehicles.length}
-          onClick={exportReport}
-        >
-          <Download className="size-4" />
-          {t("export.vehicles")}
-        </Button>
+        <FleetReportExport id="fleet-summary" from={range.from} to={range.to}
+          disabled={query.isFetching || query.isError || datesUnapplied || !data?.vehicles.length} />
+        {user?.permissions.includes("Permissions.Reporting.View") && <Button asChild variant="ghost" size="sm">
+          <Link to="/reports">{t("reports.reportCenter")}</Link>
+        </Button>}
       </EntityPageHeader>
       <FleetSection>
         <form
@@ -217,7 +180,7 @@ export function FleetReports() {
           </>
         )
       )}
-      <FleetCosts from={range.from} to={range.to} />
+      <FleetCosts from={range.from} to={range.to} exportDisabled={datesUnapplied} />
     </div>
   );
 }

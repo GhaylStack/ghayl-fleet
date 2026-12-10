@@ -93,10 +93,12 @@ export async function installFleetMocks(
     settings?: Partial<typeof SETTINGS>;
     collections?: Record<string, object[]>;
     locale?: string;
+    additionalPermissions?: string[];
   } = {},
 ) {
   await mockJsonResponse(page, "**/api/v1/identity/permissions", [
     ...SHELL_PERMISSIONS,
+    ...(options.additionalPermissions ?? []),
     ...(
       options.grants ?? [
         "View",

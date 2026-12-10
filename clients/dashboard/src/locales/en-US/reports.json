@@ -9,6 +9,7 @@
   "xlsx": "Download Excel",
   "csv": "Download CSV",
   "print": "Print",
+  "invalidExport": "The server did not return a valid report file.",
   "status": "Status",
   "priority": "Priority",
   "from": "From",

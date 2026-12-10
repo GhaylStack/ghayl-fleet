@@ -9,6 +9,7 @@
   "xlsx": "Baixar Excel",
   "csv": "Baixar CSV",
   "print": "Imprimir",
+  "invalidExport": "O servidor não retornou um arquivo de relatório válido.",
   "status": "Status",
   "priority": "Prioridade",
   "from": "De",
