@@ -60,6 +60,8 @@ import { RuleTemplatePanel } from "./rule-template";
 import { MaintenanceOutlookPanel } from "./maintenance-outlook";
 import { VehicleViews } from "./vehicle-views";
 import { printVehicleCsv } from "./vehicle-print";
+import { TripCalendarPanel } from "./trip-calendar";
+import { useTripCalendarCopy } from "./trip-calendar-copy";
 
 type ResourcePageProps = {
   resource: Resource;
@@ -89,6 +91,7 @@ function ResourceContent({
   vehicleViewPreference: string | null;
 }) {
   const { t, i18n } = useTranslation("fleet");
+  const calendarCopy = useTripCalendarCopy();
   const { tenant, can, settings } = useFleet();
   const { user, impersonation } = useAuth();
   const client = useQueryClient();
@@ -119,7 +122,9 @@ function ResourceContent({
   const [exporting, setExporting] = useState(false);
   const [movements, setMovements] = useState<FleetRecord | null>(null);
   const [showPurchasing, setShowPurchasing] = useState(false);
+  const [showTripCalendar, setShowTripCalendar] = useState(false);
   const showStockPanel = resource === "parts" && !embedded;
+  const tripCalendarAvailable = resource === "trips" && !embedded && can("View");
   const runMaintenance = useMutation({
     mutationFn: () => fleetRunMaintenance(vehicleId),
     onSuccess: async () => { await client.invalidateQueries({ queryKey: ["fleet", tenant] }); },
@@ -237,6 +242,9 @@ function ResourceContent({
             {purchasingCopy(i18n.language).panel}
           </Button>
         )}
+        {tripCalendarAvailable && <Button size="sm" variant="outline" aria-expanded={showTripCalendar}
+          aria-controls={showTripCalendar ? "fleet-trip-calendar" : undefined}
+          onClick={() => setShowTripCalendar(previous => !previous)}>{calendarCopy("title")}</Button>}
         {resource === "maintenance-rules" && can("Maintain") && <Button size="sm" variant="outline"
           disabled={runMaintenance.isPending} onClick={() => runMaintenance.mutate()}>{t("maintenance.run")}</Button>}
         {resource === "vehicles" && (
@@ -276,6 +284,8 @@ function ResourceContent({
         )}
       </EntityPageHeader>
       {showStockPanel && showPurchasing && <PurchasingPanel />}
+      {tripCalendarAvailable && showTripCalendar && <div id="fleet-trip-calendar"
+        key={JSON.stringify([tenant, user?.id, impersonation?.actorUserId])}><TripCalendarPanel /></div>}
       {resource === "maintenance-rules" && !embedded && <ServiceTemplateLibrary key={tenant} />}
       {resource === "maintenance-rules" && <p className="text-sm leading-relaxed text-[var(--color-muted-foreground)]">{t("maintenance.scheduleHint")}</p>}
       {resource === "maintenance-rules" && runMaintenance.data && <p role="status" className="rounded-xl bg-[var(--color-primary-soft)] p-4 text-sm">
