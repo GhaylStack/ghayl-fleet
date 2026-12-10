@@ -1,9 +1,12 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { downloadFile } from "./csv";
 import { FleetFields } from "./ui";
 import { failure, useRequest, useText } from "./fuel-card-session";
 import {
   command,
+  decisionCountsCsv,
+  reviewedPage,
   limit,
   options,
   page,
@@ -14,6 +17,8 @@ import {
 
 type Page = ReturnType<typeof page>;
 type Item = Page["items"][number];
+type Reviewed = ReturnType<typeof reviewedPage>;
+type Listing = { kind: "pending"; data: Page } | { kind: "reviewed"; data: Reviewed; after: Page["next"] };
 type Command = ReturnType<typeof command>;
 function Facts({ item }: { item: Item }) {
   const t = useText();
@@ -39,7 +44,7 @@ function Queue({
 }) {
   const t = useText(),
     { busy, run } = useRequest();
-  const [list, setList] = useState<Page | null>(null),
+  const [list, setList] = useState<Listing | null>(null),
     [item, setItem] = useState<Item | null>(null),
     [detail, setDetail] = useState<ReturnType<typeof review> | null>(null);
   const [choice, setChoice] = useState<Choice | null>(null),
@@ -60,16 +65,34 @@ function Queue({
     setList(null);
     setMessage(failure(status, t));
   }
-  function load(after: Page["next"]) {
+  function load(kind: Listing["kind"], after: Page["next"]) {
     clear();
     setList(null);
     void run(
-      async (post) =>
-        page(
-          await post("pending", JSON.stringify({ vehicleId, limit, after })),
-          vehicleId,
-        ),
+      async (post): Promise<Listing> => {
+        const raw = await post(kind, JSON.stringify({ vehicleId, limit, after }));
+        return kind === "reviewed"
+          ? { kind, data: reviewedPage(raw, vehicleId), after }
+          : { kind, data: page(raw, vehicleId) };
+      },
       setList,
+      failed,
+    );
+  }
+  function exportCounts() {
+    if (!list || list.kind !== "reviewed" || !list.data.items.length || busy) return;
+    locked(true);
+    setMessage("");
+    void run(
+      async (post) => {
+        const body = JSON.stringify({ vehicleId, limit, after: list.after });
+        const current = reviewedPage(await post("reviewed", body), vehicleId);
+        return decisionCountsCsv(list.data, current);
+      },
+      csv => {
+        locked(false);
+        downloadFile(new Blob([csv], { type: "text/csv;charset=utf-8" }), "fuel-review-page-counts.csv");
+      },
       failed,
     );
   }
@@ -121,6 +144,11 @@ function Queue({
       },
     );
   }
+  const states = {
+    matched: t("Linked", "مرتبطة"),
+    rejected: t("Rejected", "مرفوضة"),
+    unmatched: t("Open", "مفتوحة"),
+  };
   const labels: Record<Choice, string> = {
     match: t(
       "Link the single verified entry",
@@ -142,36 +170,52 @@ function Queue({
       <Button
         type="button"
         disabled={busy || !!retry}
-        onClick={() => load(null)}
+        onClick={() => load("pending", null)}
       >
         {t("Load pending transactions", "عرض المعاملات المعلّقة")}
+      </Button>
+      <Button type="button" variant="outline" disabled={busy || !!retry} onClick={() => load("reviewed", null)}>
+        {t("Revisit reviewed transactions", "عرض المعاملات التي سبق مراجعتها")}
       </Button>
       <p role="status">{busy ? t("Working…", "جارٍ التنفيذ…") : message}</p>
       {list && (
         <>
-          {!list.items.length && (
+          {!list.data.items.length && (
             <p role="status">
-              {t(
-                "No pending transactions for this vehicle.",
-                "لا معاملات معلّقة لهذه المركبة.",
-              )}
+              {list.kind === "reviewed"
+                ? t("No reviewed transactions are available.", "لا توجد معاملات متاحة سبق مراجعتها.")
+                : t("No pending transactions for this vehicle.", "لا معاملات معلّقة لهذه المركبة.")}
             </p>
           )}
+          {list.kind === "reviewed" && list.data.items.length > 0 && (
+            <div className="space-y-2">
+              <p>{t(
+                "Download only if permitted. The CSV counts current decisions on this page after checking access and refreshing the page. It excludes transaction details and amounts. Store the file securely.",
+                "نزّل الملف فقط إذا كان التصدير مسموحًا لك. بعد تحديث الصفحة والتحقق من صلاحيتك، يعرض الملف عدد القرارات الحالية لكل حالة في هذه الصفحة فقط، دون تفاصيل المعاملات أو مبالغها. احفظه بأمان.",
+              )}</p>
+              <Button type="button" variant="outline" disabled={busy} onClick={exportCounts}>
+                {t("Download decision counts for this page", "تنزيل أعداد قرارات هذه الصفحة")}
+              </Button>
+            </div>
+          )}
           <ol className="space-y-3">
-            {list.items.map((row, index) => (
+            {list.data.items.map((row, index) => (
               <li key={row.evidenceId} className="space-y-1 border-b pb-2">
                 <Facts item={row} />
+                {list.kind === "reviewed" && <p>
+                  {states[list.data.items[index].state]} · {t("Sequence", "التسلسل")} {list.data.items[index].sequence}
+                </p>}
                 <Button type="button" disabled={busy} onClick={() => open(row)}>
                   {t("Review row", "مراجعة الصف")} {index + 1}
                 </Button>
               </li>
             ))}
           </ol>
-          {list.next && (
+          {list.data.next && (
             <Button
               type="button"
               disabled={busy}
-              onClick={() => load(list.next)}
+              onClick={() => load(list.kind, list.data.next)}
             >
               {t("Next page", "الصفحة التالية")}
             </Button>
@@ -189,11 +233,7 @@ function Queue({
           <p>
             {t("Latest decision", "آخر قرار")} ·{" "}
             {detail.latest
-              ? {
-                  matched: t("Linked", "مرتبطة"),
-                  rejected: t("Rejected", "مرفوضة"),
-                  unmatched: t("Open", "مفتوحة"),
-                }[detail.latest.state] +
+              ? states[detail.latest.state] +
                 " " +
                 detail.latest.sequence
               : t("None", "لا يوجد")}
@@ -287,8 +327,8 @@ export function FuelCardReview() {
       </h2>
       <p>
         {t(
-          "Select a vehicle you manage. Only pending transactions appear. You can revisit a saved decision here until you leave this record. Decisions add history. Fuel entries remain the cost source.",
-          "اختر مركبة تديرها. تظهر المعاملات المعلّقة فقط. يمكنك مراجعة القرار المحفوظ هنا حتى تغادر السجل. تُضاف القرارات إلى السجل التاريخي وتبقى سجلات الوقود مصدر التكلفة.",
+          "Select a vehicle you manage. Choose pending transactions or reopen a reviewed record. Reopened transactions may appear in both lists. Decisions add history. Fuel entries remain the cost source.",
+          "اختر مركبة تديرها. اعرض المعاملات المعلّقة أو راجع قرارًا سابقًا. قد تظهر المعاملة المعاد فتحها في القائمتين. تُضاف القرارات إلى السجل التاريخي وتبقى سجلات الوقود مصدر التكلفة.",
         )}
       </p>
       <FleetFields

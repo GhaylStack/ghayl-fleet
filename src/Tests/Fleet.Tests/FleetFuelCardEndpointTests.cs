@@ -73,7 +73,7 @@ public sealed class FleetFuelCardEndpointTests
         FleetEndpoints.MapFuelCardCandidate(app.MapGroup(Prefix));
         var routes = Routes(app);
         routes.Select(x => x.RoutePattern.RawText).Order(StringComparer.Ordinal).ToArray().ShouldBe(
-            new[] { "decisions", "import", "pending", "review", "validate" }.Select(x => Prefix + "/fuel-cards/" + x).ToArray());
+            new[] { "decisions", "import", "pending", "review", "reviewed", "validate" }.Select(x => Prefix + "/fuel-cards/" + x).ToArray());
         foreach (var route in routes)
         {
             route.Metadata.GetMetadata<IHttpMethodMetadata>().ShouldNotBeNull().HttpMethods.Single().ShouldBe("POST");

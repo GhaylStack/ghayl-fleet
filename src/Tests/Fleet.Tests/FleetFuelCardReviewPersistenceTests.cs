@@ -99,6 +99,10 @@ public sealed class FleetFuelCardReviewPersistenceTests(FleetDatabaseFixture dat
         var (tenant, owner, vehicle, match) = await SeedAsync();
         await using var original = database.Open(tenant, units: [owner], permissions: [FleetPermissions.Manage]);
         await original.Service.ReviewFuelCardAsync(match, Ct);
+        var linked = (await original.Service.GetReviewedFuelCardsAsync(vehicle, 1, null, Ct)).Items.Single();
+        linked.State.ShouldBe("matched");
+        linked.Sequence.ShouldBe(1);
+        linked.EvidenceId.ShouldBe(match.EvidenceId);
         await using var staleAll = database.Open(tenant, permissions: [FleetPermissions.Manage],
             freshPermissions: [FleetPermissions.Manage]);
         (await Should.ThrowAsync<CustomException>(() => staleAll.Service.GetFuelCardReviewAsync(match.EvidenceId, Ct)))

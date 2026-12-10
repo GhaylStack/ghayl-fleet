@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { decodeJwt } from "@/auth/jwt";
 import { tokenStore } from "@/auth/token-store";
@@ -14,7 +14,7 @@ export function useRequest() {
   const { user, impersonation } = useAuth();
   const active = useRef<AbortController | null>(null);
   const [busy, setBusy] = useState(false);
-  useEffect(() => () => active.current?.abort(), []);
+  useLayoutEffect(() => () => active.current?.abort(), []);
   function current() {
     const c = decodeJwt(tokenStore.getAccessToken());
     return (
@@ -31,7 +31,7 @@ export function useRequest() {
   async function run<T>(
     operation: (
       post: (
-        path: "validate" | "import" | "pending" | "review" | "decisions",
+        path: "validate" | "import" | "pending" | "reviewed" | "review" | "decisions",
         body: string,
       ) => Promise<unknown>,
     ) => Promise<T>,

@@ -56,6 +56,22 @@ public sealed class FleetFuelCardDiscoveryTests
     }
 
     [Fact]
+    public void Reviewed_query_projects_only_current_scoped_summaries_and_bounds_the_page()
+    {
+        using var db = new FleetDbContextFactory().CreateDbContext([]);
+        var vehicle = Guid.NewGuid();
+        var cursor = new FuelCardPendingCursor(vehicle, 1, DateTimeOffset.UnixEpoch, Guid.NewGuid());
+        string sql = FleetService.ReviewedFuelCards(db, vehicle, Guid.NewGuid(), 1, cursor).ToQueryString();
+        sql.ShouldContain("ORDER BY");
+        sql.ShouldContain("LIMIT");
+        sql.ShouldContain("EXISTS");
+        sql.ShouldContain("Sequence");
+        foreach (string field in new[] { "Provider", "TransactionId", "ReviewerId", "OdometerKm", "Reason", "RequestId" })
+            sql.ShouldNotContain(field);
+        Should.Throw<CustomException>(() => FleetService.ReviewedFuelCards(db, vehicle, null, 51, null));
+    }
+
+    [Fact]
     public void Page_bounds_reject_empty_and_excessive_requests()
     {
         using var db = new FleetDbContextFactory().CreateDbContext([]);
@@ -113,6 +129,30 @@ public sealed class FleetFuelCardDiscoveryPersistenceTests(FleetDatabaseFixture 
             Action = "correct", Reason = "reopen"
         }, Ct);
         (await service.GetPendingFuelCardsAsync(vehicle.Id, 3, null, Ct)).Items.ShouldBe(all.Items);
+
+        var nextReview = await service.GetFuelCardReviewAsync(rest.Items[0].EvidenceId, Ct);
+        await service.ReviewFuelCardAsync(reject with
+        {
+            EvidenceId = nextReview.EvidenceId, EvidenceRevision = nextReview.EvidenceRevision, RequestId = Guid.NewGuid()
+        }, Ct);
+        var reviewed = await service.GetReviewedFuelCardsAsync(vehicle.Id, 1, null, Ct);
+        var reopened = reviewed.Items.Single();
+        reopened.EvidenceId.ShouldBe(review.EvidenceId);
+        reopened.State.ShouldBe("unmatched");
+        reopened.Sequence.ShouldBe(2);
+        var cursor = reviewed.Next.ShouldNotBeNull();
+        var final = await service.GetReviewedFuelCardsAsync(vehicle.Id, 1, cursor, Ct);
+        final.Items.Single().State.ShouldBe("rejected");
+        final.Items.Single().EvidenceId.ShouldBe(nextReview.EvidenceId);
+        final.Next.ShouldBeNull();
+        (await service.GetReviewedFuelCardsAsync(other.Id, 1, null, Ct)).Items.ShouldBeEmpty();
+        await Should.ThrowAsync<CustomException>(() => service.GetReviewedFuelCardsAsync(other.Id, 1, cursor, Ct));
+        await Should.ThrowAsync<CustomException>(() => service.GetReviewedFuelCardsAsync(vehicle.Id, 1,
+            cursor with { VehicleRevision = cursor.VehicleRevision + 1 }, Ct));
+        string json = JsonSerializer.Serialize(reviewed);
+        json.ShouldNotContain("private-");
+        json.ShouldNotContain("ReviewerId");
+        json.ShouldNotContain("FuelEntryId");
     }
 
     [Fact(Skip = "Requires FLEET_TEST_CONNECTION", SkipUnless = nameof(FleetDatabaseFixture.Available), SkipType = typeof(FleetDatabaseFixture))]
@@ -130,6 +170,11 @@ public sealed class FleetFuelCardDiscoveryPersistenceTests(FleetDatabaseFixture 
             (await Should.ThrowAsync<CustomException>(() => wrong.Service.GetPendingFuelCardsAsync(id, 10, null, Ct)))
                 .StatusCode.ShouldBe(HttpStatusCode.NotFound);
             await Should.ThrowAsync<ForbiddenException>(() => revoked.Service.GetPendingFuelCardsAsync(id, 10, null, Ct));
+            await Should.ThrowAsync<ForbiddenException>(() => revoked.Service.GetReviewedFuelCardsAsync(id, 10, null, Ct));
+            (await Should.ThrowAsync<CustomException>(() => wrong.Service.GetReviewedFuelCardsAsync(id, 10, null, Ct)))
+                .StatusCode.ShouldBe(HttpStatusCode.NotFound);
+            (await Should.ThrowAsync<CustomException>(() => foreign.Service.GetReviewedFuelCardsAsync(id, 10, null, Ct)))
+                .StatusCode.ShouldBe(HttpStatusCode.NotFound);
             (await Should.ThrowAsync<CustomException>(() => foreign.Service.GetPendingFuelCardsAsync(id, 10, null, Ct)))
                 .StatusCode.ShouldBe(HttpStatusCode.NotFound);
         }

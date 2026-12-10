@@ -67,6 +67,40 @@ export function page(value: unknown, vehicleId: string) {
     },
   };
 }
+type DecisionState = "matched" | "unmatched" | "rejected";
+function disposition(value: unknown): DecisionState {
+  check(value === "matched" || value === "unmatched" || value === "rejected");
+  return value;
+}
+
+export function reviewedPage(value: unknown, vehicleId: string) {
+  const parsed = page(value, vehicleId);
+  const rows = object(value).items;
+  check(Array.isArray(rows));
+  return {
+    ...parsed,
+    items: parsed.items.map((item, index) => {
+      const row = object(rows[index]);
+      return { ...item, state: disposition(row.state), sequence: revision(row.sequence) };
+    }),
+  };
+}
+
+// Both inputs have passed reviewedPage. No server strings, identifiers or
+// financial amounts enter the file. A changed page requires a fresh selection.
+export function decisionCountsCsv(
+  displayed: ReturnType<typeof reviewedPage>,
+  current: ReturnType<typeof reviewedPage>,
+) {
+  check(current.items.length > 0 && JSON.stringify(displayed) === JSON.stringify(current));
+  const counts: Record<DecisionState, number> = { matched: 0, rejected: 0, unmatched: 0 };
+  for (const item of current.items) counts[disposition(item.state)]++;
+  return [
+    "currentDecision,pageCount",
+    ...Object.entries(counts).map(([state, count]) => state + "," + count),
+  ].join("\r\n") + "\r\n";
+}
+
 function receipt(value: unknown): {
   id: string;
   sequence: number;
@@ -75,8 +109,7 @@ function receipt(value: unknown): {
   fuelRevision: number | null;
 } {
   const r = object(value),
-    state = r.state;
-  check(state === "matched" || state === "rejected" || state === "unmatched");
+    state = disposition(r.state);
   const fuelEntryId = r.fuelEntryId == null ? null : id(r.fuelEntryId),
     fuelRevision = r.fuelRevision == null ? null : revision(r.fuelRevision);
   check(

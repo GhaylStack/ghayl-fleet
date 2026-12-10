@@ -7,6 +7,8 @@ import {
 } from "../src/pages/fleet/fuel-card-model.ts";
 import {
   page,
+  reviewedPage,
+  decisionCountsCsv,
   review,
   options,
   command,
@@ -169,4 +171,27 @@ test("reopening, undoing and correcting append to the reviewed head", () => {
   );
   assert.deepEqual(options(rejected), ["reopen"]);
   assert.equal(command(rejected, "reopen", requestId).reason, "reopen");
+});
+
+test("review export includes only fixed current-page disposition counts", () => {
+  const row = {
+    evidenceId, occurredOnUtc, amount: 17.125, litres: 5, currency: "OMR",
+    sequence: 2, state: "matched", provider: "ignored", reviewerId: uuid(99),
+  };
+  const items = [row, { ...row, evidenceId: uuid(6), state: "rejected" }];
+  const displayed = reviewedPage({ items, next: null }, vehicleId);
+  assert.equal("provider" in displayed.items[0], false);
+  assert.equal("reviewerId" in displayed.items[0], false);
+  assert.equal(
+    decisionCountsCsv(displayed, reviewedPage({ items }, vehicleId)),
+    "currentDecision,pageCount\r\nmatched,1\r\nrejected,1\r\nunmatched,0\r\n",
+  );
+  for (const change of [{ sequence: 3 }, { state: "unmatched" }, { evidenceId: uuid(9) }]) {
+    const current = reviewedPage({ items: [{ ...row, ...change }, items[1]] }, vehicleId);
+    assert.throws(() => decisionCountsCsv(displayed, current));
+  }
+  for (const change of [{ state: "unknown" }, { sequence: 0 }, { sequence: null }])
+    assert.throws(() => reviewedPage({ items: [{ ...row, ...change }] }, vehicleId));
+  const empty = reviewedPage({ items: [] }, vehicleId);
+  assert.throws(() => decisionCountsCsv(empty, empty));
 });

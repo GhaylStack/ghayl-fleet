@@ -11,6 +11,7 @@ All operations use POST under the reserved versioned Fleet prefix `/fuel-cards`.
 | /validate | Canonical evidence array, at most 500 rows and 1 MiB | Validated count only |
 | /import | Same array, independently validated at write time | Imported count only |
 | /pending | `vehicleId`, `limit` (1–50), and `after` (explicit null or the returned cursor), at most 4 KiB | Pending evidence for the selected current owner, excluding provider and transaction references |
+| /reviewed | Same bounded vehicle request and cursor as /pending | Approved display fields plus state and sequence of the latest accessible decision |
 | /review | Object containing the surrogate evidenceId | Evidence and vehicle revisions, current decision if any, candidate status and at most two scoped entry references |
 | /decisions | Explicit camel-case review command, at most 4 KiB | Decision ID, sequence, state and any linked fuel entry ID and revision |
 
@@ -19,6 +20,14 @@ Both review requests have a 4 KiB limit. The command requires evidenceId, eviden
 Every route requires authentication and Fleet Manage. Even if an ordinary policy cache admits the caller, the candidate filter verifies active Manage before parsing any body. The internal import adapter independently verifies active Manage before reading the body. Import checks current grants again under the tenant lock and checks each distinct owner. Review verifies active Manage, current owner and eligibility before returning evidence or replaying a receipt. Shared null-unit vehicles require active workspace-wide organization authority. Other owners require a live unit grant or current workspace authority over an active unit. Temporary beneficiary access confers no review rights. Review requires evidence and current vehicle to have the same unit. Retired and electric vehicles are ineligible.
 
 Before activation verify revocation in the installed system, including a fresh permission check before parsing discovery, review and decision bodies. Settle transfers away and back and cross-unit duplicate-reference disclosure. The cursor is a position in the selected vehicle's live queue. Each page rechecks the current owner and vehicle revision.
+
+## Revisiting a decision and downloading counts
+
+The isolated Arabic and English candidate can reopen a reviewed record through /review. The reviewed list checks active ownership before and after paging. It includes only the latest decision for each eligible record. A linked entry must still match the vehicle, owner and recorded revision. Reopened records can also appear in the pending list. Neither list is an immutable historical snapshot.
+
+An explicit download repeats /reviewed for the same vehicle and cursor. A denied, unverifiable or changed page produces no file. The CSV gives only the number of matched, rejected and unmatched decisions on that one live page. It contains no transaction rows, identifiers, actors, references, timestamps, amounts or running totals. Each page is independent. Protect local copies and establish permission, retention and deletion rules before enabling downloads.
+
+Any row-level export needs an approved field list, recipients, purpose, retention period, deletion process and provider rights. This candidate implements only aggregate page counts. Production registration remains disabled.
 
 ## Required verification before enabling
 
