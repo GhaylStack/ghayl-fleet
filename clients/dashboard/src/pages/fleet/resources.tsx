@@ -51,6 +51,7 @@ import { downloadFile } from "./csv";
 import { PurchasingPanel } from "./purchasing";
 import { purchasingCopy } from "./purchasing-copy";
 import { fleetPreferenceKey } from "./preferences";
+import { MaintenanceOutlookPanel } from "./maintenance-outlook";
 import { VehicleViews } from "./vehicle-views";
 
 type ResourcePageProps = {
@@ -468,6 +469,7 @@ function RecordDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="fleet-form-body space-y-5">
+          {resource === "maintenance-rules" && <MaintenanceOutlookPanel key={record.id} record={record} />}
           <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {fields.map(([key, value]) => (
               <div
