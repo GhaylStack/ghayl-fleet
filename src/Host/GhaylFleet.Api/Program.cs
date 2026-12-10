@@ -1,3 +1,4 @@
+using GhaylFleet.Framework.Shared.Auditing;
 using GhaylFleet.Framework.Eventing;
 using GhaylFleet.Framework.Web;
 using GhaylFleet.Framework.Web.Modules;
@@ -128,6 +129,19 @@ builder.Services.AddHostedService<GhaylFleet.Api.OrphanedOutboxRecurringJobClean
 // See src/Host/GhaylFleet.DbMigrator/README.md.
 
 var app = builder.Build();
+
+app.Use(async (context, next) =>
+{
+    if (!SensitiveHttpRequest.IsProtectedFleetPath(context.Request.Path))
+    {
+        await next(context);
+        return;
+    }
+
+    context.Items[HttpContextItemKeys.SensitiveHttpAudit] = true;
+    using var suppression = OpenTelemetry.SuppressInstrumentationScope.Begin();
+    await next(context);
+});
 
 app.UseHeroMultiTenantDatabases();
 app.UseHeroPlatform(p =>

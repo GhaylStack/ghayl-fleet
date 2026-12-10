@@ -141,4 +141,19 @@ public sealed class SensitiveHttpExceptionTests
             new HttpContextAccessor().HttpContext = null;
         }
     }
+    [Theory]
+    [InlineData("/api/v1/fleet/fuel-cards", true)]
+    [InlineData("/Api/V1.0/Fleet/Fuel-Cards/import", true)]
+    [InlineData("/api/v1/fleet/inspections/offline-grants/example", true)]
+    [InlineData("/api/v1/fleet/inspections/offline-submissions/", true)]
+    [InlineData("/api/v1/fleet/inspections", false)]
+    [InlineData("/api/v1/fleet/fuel-cards-archive", false)]
+    [InlineData("/api/v1/fleet-work/fuel-cards", false)]
+    [InlineData("/assets/v1/fleet/fuel-cards", false)]
+    public void Reserved_routes_are_sensitive_before_routing(string path, bool sensitive)
+    {
+        var context = new DefaultHttpContext();
+        context.Request.Path = path;
+        SensitiveHttpRequest.IsMarked(context).ShouldBe(sensitive);
+    }
 }

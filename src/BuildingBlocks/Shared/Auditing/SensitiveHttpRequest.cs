@@ -16,9 +16,29 @@ public static class SensitiveHttpRequest
     {
         ArgumentNullException.ThrowIfNull(context);
         return (context.Items.TryGetValue(HttpContextItemKeys.SensitiveHttpAudit, out var marker) && marker is true)
+            || IsProtectedFleetPath(context.Request.Path)
             || context.GetEndpoint()?.Metadata.GetMetadata<SensitiveHttpAuditAttribute>() is not null
             || context.Features.Get<IExceptionHandlerFeature>()?.Endpoint?.Metadata
                 .GetMetadata<SensitiveHttpAuditAttribute>() is not null;
+    }
+
+    // These reserved subtrees receive sensitive bodies or return sensitive evidence.
+    // Evaluate before routing so early rejection and tracing use the same boundary.
+    public static bool IsProtectedFleetPath(PathString path)
+    {
+        if (!path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase, out var remainder) ||
+            remainder.Value is not { Length: > 3 } versioned ||
+            !versioned.StartsWith("/v", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        int nextSegment = versioned.IndexOf('/', 2);
+        if (nextSegment <= 2 ||
+            !new PathString(versioned[nextSegment..]).StartsWithSegments("/fleet", StringComparison.OrdinalIgnoreCase, out var fleet))
+            return false;
+
+        return fleet.StartsWithSegments("/fuel-cards", StringComparison.OrdinalIgnoreCase)
+            || fleet.StartsWithSegments("/inspections/offline-grants", StringComparison.OrdinalIgnoreCase)
+            || fleet.StartsWithSegments("/inspections/offline-submissions", StringComparison.OrdinalIgnoreCase);
     }
 
     public static string GetSupportId(HttpContext context)

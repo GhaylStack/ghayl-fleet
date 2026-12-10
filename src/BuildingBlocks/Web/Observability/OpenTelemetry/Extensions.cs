@@ -1,3 +1,4 @@
+using GhaylFleet.Framework.Shared.Auditing;
 using GhaylFleet.Framework.Caching.Telemetry;
 using Mediator;
 using Microsoft.AspNetCore.Http;
@@ -147,7 +148,8 @@ public static class Extensions
                     .SetResourceBuilder(resourceBuilder)
                     .AddAspNetCoreInstrumentation(instrumentation =>
                     {
-                        instrumentation.Filter = context => !IsHealthCheck(context.Request.Path);
+                        instrumentation.Filter = context => !IsHealthCheck(context.Request.Path)
+                            && !SensitiveHttpRequest.IsProtectedFleetPath(context.Request.Path);
                         instrumentation.EnrichWithHttpRequest = EnrichWithHttpRequest;
                         instrumentation.EnrichWithHttpResponse = EnrichWithHttpResponse;
                     })
