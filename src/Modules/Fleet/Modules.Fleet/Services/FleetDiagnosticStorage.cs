@@ -18,11 +18,19 @@ internal sealed record ApprovedDiagnosticSource(
     FleetDeviceAuthorization Mapping, FleetPidSupport Live, bool TroubleCodes, FleetPidSupport? FreezeFrame,
     TimeSpan Retention, IFleetDiagnosticSource Source)
 {
+    internal string? Origin { get; init; }
+    internal FleetLiveDeviceApproval? Authority { get; init; }
+
+    // Preserve the old digest for unclassified evidence. It can never appear
+    // under an operator label or a different approval revision.
     internal string ProfileDigest => Convert.ToHexString(SHA256.HashData(
-        JsonSerializer.SerializeToUtf8Bytes(new { Live, TroubleCodes, FreezeFrame })));
+        Origin is null && Authority is null
+            ? JsonSerializer.SerializeToUtf8Bytes(new { Live, TroubleCodes, FreezeFrame })
+            : JsonSerializer.SerializeToUtf8Bytes(new { Live, TroubleCodes, FreezeFrame, Origin, PolicyRevision = Authority?.PolicyRevision })));
 
     internal FleetDiagnosticGrant Grant => new(Mapping.TenantId, Mapping.InstallationId, Mapping.VehicleId,
-        Mapping.DeviceId, Mapping.Revision, Live, TroubleCodes, FreezeFrame) { MappingId = Mapping.MappingId };
+        Mapping.DeviceId, Mapping.Revision, Live, TroubleCodes, FreezeFrame)
+        { MappingId = Mapping.MappingId, Authority = Authority };
 
     public override string ToString() => nameof(ApprovedDiagnosticSource);
 }
@@ -47,6 +55,8 @@ internal static class FleetDiagnosticStorage
     internal static bool Approved(FleetDeviceAuthorization mapping, ApprovedDiagnosticSource? policy) =>
         policy is not null && policy.Mapping == mapping && mapping.Capability == FleetDeviceCapability.Diagnostics &&
         mapping.MappingId != Guid.Empty && mapping.ApprovalId != Guid.Empty && mapping.RetentionPolicyId != Guid.Empty &&
+        ((policy.Origin is null && policy.Authority is null) ||
+            (policy.Origin is "synthetic" or "device" && policy.Authority?.Mapping == mapping && policy.Authority.PolicyRevision > 0)) &&
         policy.Live is not null && policy.Source is not null && policy.Retention > TimeSpan.Zero &&
         policy.Retention <= TimeSpan.FromDays(365) && policy.Retention.Ticks % TimeSpan.TicksPerMicrosecond == 0;
 
@@ -63,8 +73,7 @@ internal static class FleetDiagnosticStorage
         var source = JsonSerializer.SerializeToUtf8Bytes(capture);
         string payload = JsonSerializer.Serialize(snapshot);
         if (source.Length > 65536 || Encoding.UTF8.GetByteCount(payload) > 131072) throw InvalidCapture();
-        var earliest = snapshot.FreezeFrames.Aggregate(snapshot.EventTimeUtc,
-            static (time, frame) => frame.EventTimeUtc < time ? frame.EventTimeUtc : time);
+        var earliest = EarliestEvent(snapshot);
         if (earliest > DateTimeOffset.MaxValue - policy.Retention || earliest + policy.Retention <= observed)
             throw InvalidCapture();
 
@@ -110,6 +119,10 @@ internal static class FleetDiagnosticStorage
             snapshot.ObservedOnUtc != row.FirstObservedUtc) throw FleetRules.Missing();
         return snapshot;
     }
+
+    internal static DateTimeOffset EarliestEvent(FleetDiagnosticSnapshot snapshot) =>
+        snapshot.FreezeFrames.Aggregate(snapshot.EventTimeUtc,
+            static (time, frame) => frame.EventTimeUtc < time ? frame.EventTimeUtc : time);
 
     private static FleetDiagnosticCapture BoundedCopy(FleetDiagnosticCapture capture)
     {

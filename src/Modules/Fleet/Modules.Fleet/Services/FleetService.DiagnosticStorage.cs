@@ -85,9 +85,16 @@ public sealed partial class FleetService
     {
         if (fromUtc == default || fromUtc.Offset != TimeSpan.Zero || toUtc.Offset != TimeSpan.Zero ||
             toUtc < fromUtc || toUtc - fromUtc > TimeSpan.FromDays(1)) return null;
-        var mapping = await ResolveDeviceMappingAsync(installation, vehicleId, FleetDeviceCapability.Diagnostics,
-            fromUtc, toUtc, ct).ConfigureAwait(false);
-        return FleetDiagnosticStorage.Resolve(policy, mapping);
+        async Task<ApprovedDiagnosticSource?> ResolveAsync()
+        {
+            var mapping = await ResolveDeviceMappingAsync(installation, vehicleId, FleetDeviceCapability.Diagnostics,
+                fromUtc, toUtc, ct).ConfigureAwait(false);
+            return FleetDiagnosticStorage.Resolve(policy, mapping);
+        }
+
+        return await (db.Database.CurrentTransaction is null
+            ? writer.ReadLockedAsync(ResolveAsync, ct)
+            : ResolveAsync()).ConfigureAwait(false);
     }
 
     [SuppressMessage("Major Code Smell", "S1166:Exception handlers should preserve the original exceptions",
@@ -97,7 +104,10 @@ public sealed partial class FleetService
     {
         try
         {
-            return await approved.Source.ReadAsync(approved.Grant, fromUtc, toUtc, ct).ConfigureAwait(false);
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            deadline.CancelAfter(TimeSpan.FromSeconds(5));
+            return await approved.Source.ReadAsync(approved.Grant, fromUtc, toUtc, deadline.Token)
+                .WaitAsync(deadline.Token).ConfigureAwait(false);
         }
         catch (Exception error) when (error is OperationCanceledException or IOException or HttpRequestException or TimeoutException)
         {
