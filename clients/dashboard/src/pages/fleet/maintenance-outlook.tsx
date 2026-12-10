@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { FleetRecord } from "@/api/fleet";
@@ -216,6 +216,32 @@ function OutlookResult({ data }: { data: MaintenanceOutlook }) {
   );
 }
 
+function subscribeToAvailability(update: () => void) {
+  document.addEventListener("visibilitychange", update);
+  window.addEventListener("online", update);
+  window.addEventListener("offline", update);
+  return () => {
+    document.removeEventListener("visibilitychange", update);
+    window.removeEventListener("online", update);
+    window.removeEventListener("offline", update);
+  };
+}
+
+function OutlookWhileVisible({ record }: { record: FleetRecord }) {
+  const { t } = useOutlookCopy();
+  const available = useSyncExternalStore(
+    subscribeToAvailability,
+    () => document.visibilityState === "visible" && navigator.onLine,
+    () => false,
+  );
+  // Unmount the observer when hidden or offline. Returning requires a fresh read.
+  return available ? (
+    <OutlookQuery record={record} />
+  ) : (
+    <p role="alert">{t("unavailable")}</p>
+  );
+}
+
 function OutlookQuery({ record }: { record: FleetRecord }) {
   const { t } = useOutlookCopy();
   const { tenant } = useFleet();
@@ -238,6 +264,10 @@ function OutlookQuery({ record }: { record: FleetRecord }) {
         { signal, cache: "no-store" },
       ),
     gcTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
+    refetchInterval: 60_000,
     retry: false,
   });
   const data = query.data,
@@ -297,7 +327,7 @@ export function MaintenanceOutlookPanel({ record }: { record: FleetRecord }) {
         {open ? t("close") : t("open")}
       </Button>
       <div id={id} hidden={!open}>
-        {open && <OutlookQuery record={record} />}
+        {open && <OutlookWhileVisible record={record} />}
       </div>
     </div>
   );

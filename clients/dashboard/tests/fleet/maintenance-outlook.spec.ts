@@ -171,6 +171,71 @@ test("Arabic narrow detail keeps calendar and hours independent when history is 
   ).toBe(true);
 });
 
+test("an open outlook rechecks permission and removes withdrawn evidence", async ({
+  page,
+}) => {
+  await page.clock.install();
+  let denied = false;
+  const { panel, methods } = await open(page, "en-US", () =>
+    denied ? 403 : outlook,
+  );
+  await expect(panel).toContainText("trip-2");
+  const before = methods.length;
+  denied = true;
+  await page.clock.fastForward(61_000);
+  await expect(panel.getByRole("alert")).toBeVisible();
+  expect(methods.length).toBeGreaterThan(before);
+  await expect(panel).not.toContainText("trip-2");
+  await expect(panel).not.toContainText("private server detail");
+});
+
+test("offline removes the outlook and reconnect checks permission again", async ({
+  page,
+  context,
+}) => {
+  let denied = false;
+  const { panel, dialog, methods } = await open(page, "en-US", () =>
+    denied ? 403 : outlook,
+  );
+  await expect(panel).toContainText("trip-2");
+  const before = methods.length;
+  await context.setOffline(true);
+  await expect(panel).toHaveCount(0);
+  await expect(dialog).not.toContainText("trip-2");
+  denied = true;
+  await context.setOffline(false);
+  await expect(panel.getByRole("alert")).toBeVisible();
+  expect(methods.length).toBeGreaterThan(before);
+  await expect(panel).not.toContainText("trip-2");
+});
+
+test("a hidden tab drops source readings and verifies access on return", async ({
+  page,
+}) => {
+  let denied = false;
+  const { panel, dialog, methods } = await open(page, "en-US", () =>
+    denied ? 403 : outlook,
+  );
+  await expect(panel).toContainText("trip-2");
+  const before = methods.length;
+  const visibility = (state: "hidden" | "visible") =>
+    page.evaluate((value) => {
+      Object.defineProperty(document, "visibilityState", {
+        configurable: true,
+        value,
+      });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, state);
+  await visibility("hidden");
+  await expect(panel).toHaveCount(0);
+  await expect(dialog).not.toContainText("trip-2");
+  denied = true;
+  await visibility("visible");
+  await expect(panel.getByRole("alert")).toBeVisible();
+  expect(methods.length).toBeGreaterThan(before);
+  await expect(panel).not.toContainText("trip-2");
+});
+
 test("unknown results and stale rule revisions cannot display an estimate", async ({
   page,
 }) => {
