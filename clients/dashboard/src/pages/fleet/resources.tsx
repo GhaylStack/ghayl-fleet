@@ -1,3 +1,4 @@
+import { TripRoutePanel } from "./trip-route";
 import { useDeferredValue, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -472,6 +473,7 @@ function RecordDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="fleet-form-body space-y-5">
+          {resource === "trips" && <TripRoutePanel record={record} />}
           {resource === "maintenance-rules" && <RuleTemplatePanel key={"template-" + record.id} record={record} onClose={onClose} />}
           {resource === "maintenance-rules" && <MaintenanceOutlookPanel key={record.id} record={record} />}
           <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">

@@ -159,3 +159,13 @@ The registered background schedule is every five minutes when the job infrastruc
 Completing a generated work order advances the next date/km/hour thresholds from actual completion and recorded readings. Supply `engineHours` on `CompleteFleetWorkOrderRequest` for rules with an engine-hour interval; decreasing readings are rejected. Completion retains existing safety and revision checks. Pausing stops future generation and preserves an active order. Cancelling an order does not pause its rule: if still enabled and due, a later run can create its replacement. The engine does not backfill multiple missed cycles, operate the workshop or infer readings from telemetry.
 
 The implementation and current verification boundaries are recorded in [Delivery status](../../../docs/DELIVERY-STATUS.md); this contract does not assert that every deployment or browser journey has already passed acceptance.
+
+## Trip driving estimate candidate
+
+The host does not register this route or advertise the Dashboard capability. Eligible dispatchers see an unavailable notice and can plan manually. There is no automatic location lookup, external map or routing fallback.
+
+The isolated mapper defines a possible `POST /trips/{id}/route-preview` with Dispatch permission, sensitive HTTP audit metadata and no-store responses. It accepts JSON bodies up to 8192 bytes with `tripRevision`, `vehicleId`, `vehicleRevision` and 2–20 ordered `stops` containing decimal `latitude` and `longitude`. The Dashboard accepts up to eight decimal places and sends stops only on explicit submission. The service checks current access to both owners, readiness, revisions and regional approval before releasing a result. The trip must still be within its planning window and either approved without a vehicle or scheduled with the selected vehicle.
+
+Only `ok` supplies a driving estimate with metres, seconds, dataset revision and attribution. Treat `no-route`, `invalid-stops` and `unavailable` as missing estimates. The estimate does not schedule a vehicle, optimize stops, account for live traffic or establish dispatch readiness.
+
+Keep the mapper and Dashboard capability inactive until a trusted deployment policy authorizes every stop, the regional data and profile are qualified, attribution and rights are reviewed, and request bodies and provider paths are excluded from logs, traces and session replay. Verify the installed tenant and owner boundaries before enabling either surface.
