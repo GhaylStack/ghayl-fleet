@@ -531,4 +531,7 @@
   <data name="FleetField.CorrectionReason" xml:space="preserve">
     <value>سبب التصحيح</value>
   </data>
+  <data name="Fleet.ChargingLedgerCurrencyMismatch" xml:space="preserve">
+    <value>عملات سجلات الشحن لا تطابق عملة مساحة العمل.</value>
+  </data>
 </root>

@@ -86,6 +86,7 @@ internal static class FleetMessages
         "A retired vehicle cannot receive new charging entries." => "Fleet.RetiredCharging",
         "Charging times must be valid past or present dates." => "Fleet.ChargingTimesInvalid",
         "Charging currency must match the workspace currency." => "Fleet.ChargingCurrencyMismatch",
+        "Recorded charging currencies do not match the workspace currency." => "Fleet.ChargingLedgerCurrencyMismatch",
         "Enter the total charging cost, including zero for free charging." => "Fleet.ChargingCostRequired",
         "Liquid-fuel entries do not apply to electric vehicles." => "Fleet.ElectricFuelInvalid",
         "Fuel date must be a valid past or present date." => "Fleet.FuelDateInvalid",

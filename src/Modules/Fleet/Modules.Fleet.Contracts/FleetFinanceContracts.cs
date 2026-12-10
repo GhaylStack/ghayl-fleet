@@ -24,8 +24,16 @@ public sealed record FleetCostQuery(DateOnly? From = null, DateOnly? To = null, 
 public sealed record FleetExpenseCategoryCostDto(string Category, decimal Amount);
 public sealed record FleetVehicleTotalCostDto(Guid VehicleId, string Code, string Registration, Guid? UnitId,
     int CompletedTrips, decimal DistanceKm, decimal FuelCost, decimal MaintenanceCost,
-    decimal AdditionalExpenseCost, decimal TotalCost, decimal? CostPerKm);
+    decimal AdditionalExpenseCost, decimal TotalCost, decimal? CostPerKm)
+{
+    public decimal ChargingCost { get; init; }
+    public decimal ChargingEnergyKwh { get; init; }
+}
 public sealed record FleetCostSummaryDto(DateOnly From, DateOnly To, string Currency, int CompletedTrips,
     decimal DistanceKm, decimal FuelCost, decimal MaintenanceCost, decimal AdditionalExpenseCost,
     decimal TotalCost, decimal? CostPerKm, IReadOnlyList<FleetExpenseCategoryCostDto> Categories,
-    IReadOnlyList<FleetVehicleTotalCostDto> Vehicles);
+    IReadOnlyList<FleetVehicleTotalCostDto> Vehicles)
+{
+    public decimal ChargingCost { get; init; }
+    public decimal ChargingEnergyKwh { get; init; }
+}

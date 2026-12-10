@@ -257,6 +257,17 @@ public sealed partial class FleetService
         var ids = vehicles.Select(x => x.Id);
         var fuel = await db.FuelEntries.Where(x => ids.Contains(x.VehicleId) && x.FilledOnUtc >= startUtc && x.FilledOnUtc < endUtc)
             .GroupBy(x => x.VehicleId).Select(x => new { VehicleId = x.Key, Cost = x.Sum(y => y.TotalCost) }).ToDictionaryAsync(x => x.VehicleId, x => x.Cost, ct).ConfigureAwait(false);
+        // A session belongs to the workspace date on which charging ended.
+        // Count only current records. The correction history is evidence, not another cost.
+        var charging = await ChargingRowsAsync(FleetPermissions.View, ct).ConfigureAwait(false);
+        var chargingTotals = await charging.Where(x => ids.Contains(x.VehicleId) &&
+                x.EndedOnUtc >= startUtc && x.EndedOnUtc < endUtc)
+            .GroupBy(x => new { x.VehicleId, x.Currency })
+            .Select(x => new { x.Key.VehicleId, x.Key.Currency, Cost = x.Sum(y => y.TotalCost), Energy = x.Sum(y => y.EnergyKwh) })
+            .ToListAsync(ct).ConfigureAwait(false);
+        if (chargingTotals.Any(x => x.Currency != settings.Currency))
+            throw FleetRules.Conflict("Recorded charging currencies do not match the workspace currency.");
+        var chargingByVehicle = chargingTotals.ToDictionary(x => x.VehicleId);
         // ActualCost is the completed work order's final recorded total. Parts
         // issues are inventory movements, not a second maintenance expense.
         var maintenance = await db.WorkOrders.Where(x => ids.Contains(x.VehicleId) && x.Status == "completed" && x.CompletedOnUtc >= startUtc && x.CompletedOnUtc < endUtc)
@@ -278,16 +289,26 @@ public sealed partial class FleetService
         var rows = vehicleRows.Select(x =>
         {
             decimal fuelCost = fuel.GetValueOrDefault(x.Id), maintenanceCost = maintenance.GetValueOrDefault(x.Id), extra = additional.GetValueOrDefault(x.Id);
-            decimal total = fuelCost + maintenanceCost + extra, distance = trips.GetValueOrDefault(x.Id)?.Distance ?? 0;
+            var vehicleCharging = chargingByVehicle.GetValueOrDefault(x.Id);
+            decimal chargingCost = vehicleCharging?.Cost ?? 0;
+            decimal total = fuelCost + maintenanceCost + extra + chargingCost, distance = trips.GetValueOrDefault(x.Id)?.Distance ?? 0;
             return new FleetVehicleTotalCostDto(x.Id, x.Code, x.Registration, x.UnitId, trips.GetValueOrDefault(x.Id)?.Count ?? 0,
-                distance, fuelCost, maintenanceCost, extra, total, CostPerKm(total, distance));
+                distance, fuelCost, maintenanceCost, extra, total, CostPerKm(total, distance))
+            {
+                ChargingCost = chargingCost,
+                ChargingEnergyKwh = vehicleCharging?.Energy ?? 0
+            };
         }).ToArray();
         decimal totalCost = rows.Sum(x => x.TotalCost), distanceKm = rows.Sum(x => x.DistanceKm);
         var categories = ExpenseCategories.Select(category => new FleetExpenseCategoryCostDto(category,
             expenses.Where(x => x.Category == category).Sum(x => x.Cost))).ToArray();
         return new(from, to, settings.Currency, rows.Sum(x => x.CompletedTrips), distanceKm, rows.Sum(x => x.FuelCost),
             rows.Sum(x => x.MaintenanceCost), rows.Sum(x => x.AdditionalExpenseCost), totalCost,
-            CostPerKm(totalCost, distanceKm), categories, rows);
+            CostPerKm(totalCost, distanceKm), categories, rows)
+        {
+            ChargingCost = rows.Sum(x => x.ChargingCost),
+            ChargingEnergyKwh = rows.Sum(x => x.ChargingEnergyKwh)
+        };
     }
 
     private static decimal? CostPerKm(decimal total, decimal distance) =>
