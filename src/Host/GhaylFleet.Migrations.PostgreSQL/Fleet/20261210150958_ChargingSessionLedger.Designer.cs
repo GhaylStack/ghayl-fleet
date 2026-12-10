@@ -13,7 +13,7 @@ namespace GhaylFleet.Migrations.PostgreSQL.Fleet;
 
 [DbContext(typeof(FleetDbContext))]
 [Migration("20261210150958_ChargingSessionLedger")]
-partial class _20261210150958_ChargingSessionLedger
+partial class ChargingSessionLedger
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)

@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace GhaylFleet.Migrations.PostgreSQL.Fleet;
 
 /// <inheritdoc />
-public partial class _20261210150958_ChargingSessionLedger : Migration
+public partial class ChargingSessionLedger : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
