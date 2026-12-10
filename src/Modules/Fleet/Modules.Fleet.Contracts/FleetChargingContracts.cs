@@ -33,7 +33,7 @@ public sealed class ChargingTimeConverter : JsonConverter<DateTimeOffset>
         if (reader.TokenType != JsonTokenType.String || !reader.TryGetDateTimeOffset(out var value))
             throw new JsonException();
         string text = reader.GetString()!;
-        if (!text.EndsWith('Z') && !(text.Length >= 6 && text[^6] is '+' or '-' && text[^3] == ':'))
+        if (text[^1] != 'Z' && !(text.Length >= 6 && text[^6] is '+' or '-' && text[^3] == ':'))
             throw new JsonException();
         return value;
     }

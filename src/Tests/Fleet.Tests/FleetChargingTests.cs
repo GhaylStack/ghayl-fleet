@@ -42,7 +42,7 @@ public sealed class FleetChargingContractTests
             .SequenceEqual(new[] { "TenantId", "EventId", "EventRevision" })).ShouldBeTrue();
         foreach (var entity in new[] { current, history })
         {
-            entity.GetForeignKeys().Single().Properties.First().Name.ShouldBe("TenantId");
+            entity.GetForeignKeys().Single().Properties[0].Name.ShouldBe("TenantId");
             entity.FindProperty("EnergyKwh").ShouldNotBeNull().GetScale().ShouldBe(3);
             entity.FindProperty("TotalCost").ShouldNotBeNull().GetScale().ShouldBe(3);
             entity.FindProperty("Litres").ShouldBeNull();
