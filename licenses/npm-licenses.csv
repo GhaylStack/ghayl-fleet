@@ -767,7 +767,7 @@ mobile,@expo/env,2.6.0,MIT,node_modules/@expo/env,0,0
 mobile,@expo/fingerprint,0.22.0,MIT,node_modules/@expo/fingerprint,0,0
 mobile,balanced-match,4.0.4,MIT,node_modules/@expo/fingerprint/node_modules/balanced-match,0,0
 mobile,brace-expansion,5.1.2,MIT,node_modules/@expo/fingerprint/node_modules/brace-expansion,0,0
-mobile,minimatch,10.2.6,BlueOak-1.0.0,node_modules/@expo/fingerprint/node_modules/minimatch,0,0
+mobile,minimatch,11.0.12,BlueOak-1.0.0,node_modules/@expo/fingerprint/node_modules/minimatch,0,0
 mobile,@expo/image-utils,0.12.7,MIT,node_modules/@expo/image-utils,0,0
 mobile,@expo/inline-modules,0.2.11,MIT,node_modules/@expo/inline-modules,0,0
 mobile,@expo/json-file,11.2.1,MIT,node_modules/@expo/json-file,0,0
@@ -800,7 +800,7 @@ mobile,@humanfs/node,0.16.8,Apache-2.0,node_modules/@humanfs/node,0,1
 mobile,@humanfs/types,0.15.0,Apache-2.0,node_modules/@humanfs/types,0,1
 mobile,@humanwhocodes/module-importer,1.0.1,Apache-2.0,node_modules/@humanwhocodes/module-importer,0,1
 mobile,@humanwhocodes/retry,0.4.3,Apache-2.0,node_modules/@humanwhocodes/retry,0,1
-mobile,@isaacs/nonrecursive-glob-match,1.1.0,BlueOak-1.0.0,node_modules/@isaacs/nonrecursive-glob-match,0,1
+mobile,@isaacs/nonrecursive-glob-match,1.1.0,BlueOak-1.0.0,node_modules/@isaacs/nonrecursive-glob-match,0,0
 mobile,@isaacs/ttlcache,1.4.1,ISC,node_modules/@isaacs/ttlcache,0,0
 mobile,@jest/schemas,29.6.3,MIT,node_modules/@jest/schemas,0,0
 mobile,@jest/types,29.6.3,MIT,node_modules/@jest/types,0,0
