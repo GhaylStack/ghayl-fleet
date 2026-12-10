@@ -7,7 +7,8 @@ from pathlib import Path
 import re
 import subprocess
 from urllib.parse import urljoin, urlsplit
-from zipfile import ZipFile
+from tempfile import TemporaryDirectory
+from zipfile import is_zipfile
 
 from stage import AUXILIARY, PAGES, ROOT, Page, validated_assets
 
@@ -56,14 +57,50 @@ def git(*args):
     return subprocess.check_output(["git", "-C", str(ROOT), *args], text=True).strip()
 
 
-def validate(meta, archive):
-    exact(meta, "approved base site_sha source_sha version download sha256 notes captures")
+def git_archive_digest(revision):
+    # Run at the repository root so the reference includes the whole tree.
+    with TemporaryDirectory() as tmp:
+        path = Path(tmp) / "reference.zip"
+        subprocess.run(["git", "-C", str(ROOT.parent), "archive", "--format=zip",
+                        "-o", str(path), revision], check=True)
+        return digest(path)
+
+
+def validate_links(meta, folder):
+    notes = meta["notes"]
+    if notes is not None:
+        exact(notes, "approved ar en")
+        require(notes["approved"] is True, "Release notes require independent approval")
+        for lang in ("ar", "en"):
+            url = https(notes[lang])
+            require(re.fullmatch(r"/[A-Za-z0-9_+/-]+(?:\.html?)?", urlsplit(url).path),
+                    "Use a reviewed HTML page for release notes")
+    item = meta["installer"]
+    if item is None:
+        return
+    exact(item, "approved source_sha url sha256")
+    require(item["approved"] is True and item["source_sha"] == meta["source_sha"] and notes is not None,
+            "Installer requires approval, matching source and reviewed installation notes")
+    name = urlsplit(https(item["url"])).path.split("/")[-1]
+    signatures = {".exe": b"MZ", ".msi": bytes.fromhex("d0cf11e0a1b11ae1"),
+                  ".deb": b"!<arch>\n", ".rpm": bytes.fromhex("edabeedb"), ".pkg": b"xar!"}
+    suffix = Path(name).suffix.lower()
+    require(suffix in signatures and re.fullmatch(r"[A-Za-z0-9_+-]+(?:\.[A-Za-z0-9_+-]+)+", name),
+            "Only reviewed binary installer formats are supported")
+    path = (folder / "installer" / name).resolve(strict=True)
+    require(path.is_relative_to(folder) and path.is_file() and not is_zipfile(path),
+            "Installer must be a separate local binary")
+    with path.open("rb") as stream:
+        require(stream.read(8).startswith(signatures[suffix]), "Unexpected installer format")
+    require(item["sha256"] != meta["private_archive_sha256"] and digest(path) == item["sha256"],
+            "Installer requires its own verified digest")
+
+
+def validate(meta, archive, folder):
+    exact(meta, "approved base site_sha source_sha version installer private_archive_sha256 notes captures")
     require(meta["approved"] is True, "Destination, release and content approval required")
     https(meta["base"], base=True)
-    https(meta["download"])
-    exact(meta["notes"], "ar en")
-    for url in meta["notes"].values():
-        https(url)
+    validate_links(meta, folder)
     require(re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?", meta["version"]), "Invalid version")
     for key in ("site_sha", "source_sha"):
         require(re.fullmatch("[a-f0-9]{40}", meta[key]), "Full Git revision required")
@@ -72,10 +109,8 @@ def validate(meta, archive):
             "Use the exact clean reviewed site revision")
     require(git("rev-parse", "--verify", meta["source_sha"] + "^{commit}") == meta["source_sha"],
             "Unknown source commit")
-    require(digest(archive) == meta["sha256"], "Source archive SHA-256 mismatch")
-    with ZipFile(archive) as z:
-        require(z.comment == meta["source_sha"].encode() and z.testzip() is None,
-                "Expected an intact git archive of the reviewed source")
+    require(digest(archive) == meta["private_archive_sha256"] == git_archive_digest(meta["source_sha"]),
+            "Private QA archive must match a fresh git archive byte for byte")
     require(isinstance(meta["captures"], list), "Use an explicit capture list, empty when none are approved")
 
 
@@ -131,12 +166,38 @@ def media(meta, folder, data):
 
 
 def release(meta, lang):
-    download, notes, source = (("تنزيل أرشيف المصدر", "ملاحظات الإصدار", "مراجعة المصدر")
-                                if lang == "ar" else ("Download source ZIP", "Release notes", "Source revision"))
-    return (f'<p><a href="{meta["download"]}">{download}</a> · '
-            f'<a href="{meta["notes"][lang]}">{notes}</a></p>'
-            f'<p style="overflow-wrap:anywhere">{source} <bdi dir="ltr">{meta["source_sha"]}</bdi><br>'
-            f'SHA-256 <bdi dir="ltr">{meta["sha256"]}</bdi></p>')
+    ar = lang == "ar"
+    parts = []
+    if meta["notes"]:
+        title = "ملاحظات الإصدار" if ar else "Release notes"
+        parts.append(f'<p><a href="{meta["notes"][lang]}">{title}</a></p>')
+    item = meta["installer"]
+    if item:
+        title = "تنزيل برنامج التثبيت" if ar else "Download installer"
+        parts.append(f'<p><a href="{item["url"]}">{title}</a></p>'
+                     f'<p style="overflow-wrap:anywhere">SHA-256 <bdi dir="ltr">{item["sha256"]}</bdi></p>')
+    else:
+        parts.append("<p>لا يتوفر تنزيل عام لبرنامج التثبيت هنا.</p>" if ar else
+                     "<p>No public installer is available here.</p>")
+    return "".join(parts)
+
+
+def public_intro(text, lang):
+    # Private source setup instructions do not apply to binary installations.
+    if lang == "ar":
+        title, start = "دليل غيل للأسطول", "التشغيل الأول"
+        body = ("راجع <a href=\"#release\">الإصدار</a> لمعرفة الخيارات المتاحة. عند توفر برنامج تثبيت، "
+                "اتبع تعليمات الإصدار وتحقق من بصمة الملف قبل تشغيله. إذا كانت مساحة العمل جاهزة، "
+                "اطلب من المسؤول عنوان الدخول ومعرّف المساحة وحسابك.")
+    else:
+        title, start = "Ghayl Fleet guide", "First run"
+        body = ('Check the <a href="#release">release section</a> for availability. When an installer is '
+                'offered, follow the release notes and verify the file digest before running it. For an existing '
+                'workspace, ask your administrator for the sign-in address, workspace identifier and account.')
+    begin = text.index('<div class="docs-intro">')
+    end = text.index('<section class="doc-section" id="configuration">', begin)
+    return (text[:begin] + f'<div class="docs-intro"><h1>{title}</h1></div>'
+            f'<section class="doc-section" id="quickstart"><h2>{start}</h2><p>{body}</p></section>' + text[end:])
 
 
 def render(meta, folder):
@@ -156,6 +217,7 @@ def render(meta, folder):
             label = ("Release " if lang == "en" else "الإصدار ") + '<bdi dir="ltr">' + meta["version"] + "</bdi>"
             text = replace_block(text, "build-label", label)
             if name.startswith("docs"):
+                text = public_intro(text, lang)
                 text = replace_block(text, "release-assets", "<p>" + label + "</p>" + release(meta, lang) + captures[lang])
             for target in PAGES:
                 relative = f'href="{target}" hreflang='
@@ -169,7 +231,11 @@ def render(meta, folder):
         require("127.0.0.1" not in text and "<!--release-assets-->" not in text, "Private preview residue")
         data[name] = text.encode()
         pages[name] = Page(text, private=name == "404.html")
-    external = {meta["download"], *meta["notes"].values()}
+    external = {meta["notes"][lang] for lang in ("ar", "en")} if meta["notes"] else set()
+    if meta["installer"]:
+        external.add(meta["installer"]["url"])
+    require(all(meta["private_archive_sha256"].encode() not in payload for payload in data.values()),
+            "Private archive digest must stay outside public files")
     for name, page in pages.items():
         for link in page.links:
             if link in external:
@@ -185,7 +251,7 @@ def render(meta, folder):
 def build(manifest, archive, destination):
     manifest = manifest.resolve(strict=True)
     meta = json.loads(manifest.read_text(encoding="utf-8-sig"), object_pairs_hook=unique)
-    validate(meta, archive)
+    validate(meta, archive, manifest.parent)
     data = render(meta, manifest.parent)
     require(not destination.resolve().is_relative_to(ROOT.parent), "Stage outside the checkout")
     destination.mkdir(parents=True, exist_ok=False)
@@ -195,7 +261,7 @@ def build(manifest, archive, destination):
         path.write_bytes(content)
     hashes = "".join(f"{sha256(value).hexdigest()}  {name}\n" for name, value in sorted(data.items()))
     (destination / "SHA256.txt").write_bytes(hashes.encode())
-    receipt = {key: meta[key] for key in ("site_sha", "source_sha", "version", "base", "sha256")}
+    receipt = {key: meta[key] for key in ("site_sha", "source_sha", "version", "base", "private_archive_sha256")}
     receipt.update(manifest_sha256=digest(manifest), files=len(data), captures=len(meta["captures"]), deployed=False)
     (destination / "receipt.json").write_text(json.dumps(receipt, indent=2), encoding="utf-8")
     print("Local output only. Verify approved links, content, rights and hosting before publication.")

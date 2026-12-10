@@ -25,14 +25,17 @@ class BuildTests(unittest.TestCase):
             z.comment = b"a" * 40
         self.meta = dict(approved=True, base="https://example.org/nested/fleet/",
                          site_sha="b" * 40, source_sha="a" * 40, version="0.0.0-test",
-                         download="https://example.org/files/source.zip", sha256=public.digest(self.zip),
-                         notes={"ar": "https://example.org/ar", "en": "https://example.org/en"}, captures=[])
+                         installer=None, private_archive_sha256=public.digest(self.zip),
+                         notes=None, captures=[])
+
+        self.reference = self.meta["private_archive_sha256"]
 
     def build(self):
         manifest = self.root / "metadata.json"
         manifest.write_text(json.dumps(self.meta))
         with patch.object(public, "git", side_effect=["b" * 40, "", self.meta["source_sha"]]):
-            public.build(manifest, self.zip, self.out)
+            with patch.object(public, "git_archive_digest", return_value=self.reference):
+                public.build(manifest, self.zip, self.out)
 
     def test_preview_bytes_are_identical_and_private(self):
         a, b = self.root / "a.zip", self.root / "b.zip"
@@ -63,8 +66,10 @@ class BuildTests(unittest.TestCase):
             self.assertIn(self.meta["base"] + name, text)
             self.assertIn(self.meta["version"], text)
             if name.startswith("docs"):
-                self.assertIn(self.meta["sha256"], text)
-                self.assertIn(self.meta["download"], text)
+                self.assertNotIn(self.reference, text)
+                self.assertNotIn("ZIP", text)
+                self.assertNotIn("تنزيل أرشيف المصدر", text)
+                self.assertNotIn("Download installer", text)
                 self.assertNotIn("<video", text)
 
     def test_unapproved_or_mismatched_metadata_fails_before_output(self):
@@ -76,12 +81,57 @@ class BuildTests(unittest.TestCase):
                            ("download", "https://github.com/GhaylStack/ghayl-fleet/archive/main.zip"),
                            ("download", "https://example.org/archive?secret=test"),
                            ("notes", {"en": "https://example.org/en"}),
-                           ("source_sha", "d" * 40), ("sha256", "f" * 64),
+                           ("private_archive_sha256", "f" * 64),
                            ("site_sha", "e" * 40), ("captures", [{}])):
             self.meta = {**original, key: value}
             with self.subTest(key=key), self.assertRaises(ValueError):
                 self.build()
             self.assertFalse(self.out.exists())
+
+    def test_same_commit_comment_does_not_authorize_changed_bytes(self):
+        with ZipFile(self.zip, "a") as z:
+            z.writestr("extra", b"unreviewed")
+        self.meta["private_archive_sha256"] = public.digest(self.zip)
+        with self.assertRaisesRegex(ValueError, "byte for byte"):
+            self.build()
+        self.assertFalse(self.out.exists())
+
+    def test_only_distinct_reviewed_installer_can_be_linked(self):
+        notes = dict(approved=True, ar="https://example.org/ar", en="https://example.org/en.html")
+        self.meta["notes"] = notes
+        folder = self.root / "installer"
+        folder.mkdir()
+        binary = folder / "setup.exe"
+        binary.write_bytes(self.zip.read_bytes())
+        item = dict(approved=True, source_sha=self.meta["source_sha"],
+                    url="https://example.org/setup.exe", sha256=self.reference)
+        self.meta["installer"] = item
+        with self.assertRaises(ValueError):
+            self.build()
+        binary.write_bytes(b"MZstructural fixture only")
+        with self.assertRaises(ValueError):
+            self.build()
+        item["sha256"] = public.digest(binary)
+        for obj, key, value in ((notes, "approved", False), (notes, "ar", "https://example.org/source.zip"),
+                                (item, "approved", False), (item, "source_sha", "c" * 40),
+                                (item, "url", "https://example.org/source.zip"),
+                                (item, "url", "https://github.com/GhaylStack/ghayl-fleet/setup.exe"),
+                                (self.meta, "notes", None)):
+            previous, obj[key] = obj[key], value
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                self.build()
+            obj[key] = previous
+        self.build()
+        root = self.out / "public"
+        for path in root.rglob("*"):
+            if path.is_file():
+                self.assertNotIn(path.suffix, (".zip", ".exe"))
+                self.assertNotIn(self.reference.encode(), path.read_bytes())
+        for name in ("docs.html", "docs.en.html"):
+            text = (root / name).read_text(encoding="utf8")
+            self.assertIn(item["url"], text)
+            self.assertIn(item["sha256"], text)
+            self.assertNotIn("ZIP", text)
 
     def test_explicit_reviewed_media_only(self):
         folder = self.root / "media/1"

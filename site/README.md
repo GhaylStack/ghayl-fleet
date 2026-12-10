@@ -52,21 +52,25 @@ This command makes no network requests and deploys nothing. Keep the review mani
   "site_sha": "",
   "source_sha": "",
   "version": "",
-  "download": "",
-  "sha256": "",
-  "notes": {"ar": "", "en": ""},
+  "private_archive_sha256": "",
+  "installer": null,
+  "notes": null,
   "captures": []
 }
 ```
 
-Supply the exact HTTPS site root including its project path and trailing slash. Supply public HTTPS links to the separately hosted source ZIP and both release notes. Check anonymous access, redirects and the downloaded bytes. Keep private repository links, temporary credentials and tracking parameters out of the manifest. Use the reviewed three-part version, full clean site commit, full tested product commit and lowercase SHA-256 of the reviewed Git ZIP archive. Both commits must exist locally. The builder checks the digest, ZIP integrity and commit comment. These checks cannot establish authorship, owner approval or the contents of remote links.
+Supply the exact HTTPS site root including its project path and trailing slash. Use the reviewed three-part version, full clean site commit, full tested product commit and lowercase SHA-256 of the **private QA archive**. Both commits must exist locally. The builder regenerates the full archive from the repository root using `git archive --format=zip` and requires an exact byte digest match. Use the same Git version, environment and archive settings as the reviewed build. Investigate any mismatch. The archive, its digest, the manifest and the receipt stay private. Never publish or link the Git archive.
+
+Leave notes and installer null unless separately approved. For notes supply an object with `approved` set to true and `ar` and `en` HTTPS links to reviewed HTML release and installation instructions. Check all links, redirects and anonymous access independently. Keep private repository links, temporary credentials and tracking parameters out of the manifest.
+
+An optional installer requires those notes and a separate object with `approved` set to true, matching `source_sha`, public HTTPS `url` and independent `sha256`. Place the exact reviewed distributable beside the manifest under `installer/` with the URL filename. Supported binary formats are EXE, MSI, DEB, RPM and PKG. Archives are excluded. The site links the installer and displays its own checksum. It never copies the binary. Verify ownership, signing, contents, platform compatibility, release provenance and the actual hosted bytes before approval. Local format and digest checks cannot establish those facts or verify a remote destination.
 
 Keep captures empty until individually cleared. For each recording, add one object with `approved` set to true, matching `source_sha`, localized `title` fields `ar` and `en`, and a `hashes` object mapping each required filename to its lowercase SHA-256. Place those exact files beside the manifest under `media/1/`, then `media/2/` and so on. Each set requires `clip.mp4`, `poster.webp`, `ar.vtt`, `en.vtt`, `ar.txt` and `en.txt`. Inspect the actual frames, audio, metadata, text, captions, timing, accessibility and rights. Remove private information. Confirm every workflow against the named release and preserve review evidence outside the site.
 
 Only after the destination, artifacts and content are approved, set the top-level approval to true. From the source root with a fresh output path run
 
 ```sh
-python -B site/build_public.py ../review.json ../release.zip ../local-review
+python -B site/build_public.py ../review.json ../private-qa.zip ../local-review
 ```
 
 Inspect the generated file hashes and private receipt. Only `public/` contains candidate hosting files. An interrupted build must be discarded and repeated into a fresh directory. Verify both language journeys, downloads, captions, canonical URLs, sitemap, error status and subpath recovery. For a project path, coordinate robots policy at the origin root. Record the reviewed site journey separately. Hosting, DNS, final release approval and publication remain independent steps.
