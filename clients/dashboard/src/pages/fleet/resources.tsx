@@ -276,22 +276,24 @@ function ResourceContent({
           />
         </div>
         {spec.statuses && (
-          <select
-            aria-label={t("common.status")}
-            className="fleet-input sm:w-48"
-            value={status}
-            onChange={(event) => {
-              setStatus(event.target.value);
-              setPage(1);
-            }}
-          >
-            <option value="">{t("common.all")}</option>
-            {spec.statuses.map((value) => (
-              <option key={value} value={value}>
-                {t(fleetKey(`value.${value}`))}
-              </option>
-            ))}
-          </select>
+          <div className="min-w-0 sm:w-48 sm:shrink-0">
+            <select
+              aria-label={t("common.status")}
+              className="fleet-input"
+              value={status}
+              onChange={(event) => {
+                setStatus(event.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="">{t("common.all")}</option>
+              {spec.statuses.map((value) => (
+                <option key={value} value={value}>
+                  {t(fleetKey(`value.${value}`))}
+                </option>
+              ))}
+            </select>
+          </div>
         )}
         <Button
           variant="outline"
