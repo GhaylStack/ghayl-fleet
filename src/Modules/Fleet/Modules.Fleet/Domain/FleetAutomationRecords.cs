@@ -31,3 +31,14 @@ public sealed class FleetMaintenanceOccurrence : FleetRecord
     public decimal? CompletedOdometerKm { get; internal set; }
     public decimal? CompletedEngineHours { get; internal set; }
 }
+
+public sealed class FleetMaintenanceRuleTemplateDecision : FleetRecord
+{
+    public Guid RuleId { get; init; }
+    public Guid TemplateVersionId { get; init; }
+    public int RuleRevision { get; init; }
+    public int AfterOccurrenceSequence { get; init; }
+    public string Action { get; init; } = string.Empty;
+
+    internal bool IsFollowing => Action is "followed" or "advanced";
+}

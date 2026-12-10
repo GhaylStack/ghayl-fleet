@@ -49,9 +49,7 @@ public sealed partial class FleetService
         return writer.WriteAsync(async () =>
         {
             var vehicle = await VehicleAsync(request.VehicleId, FleetPermissions.Maintain, ct).ConfigureAwait(false);
-            if (vehicle.TechnicalStatus == "retired")
-                throw new CustomException("A retired vehicle cannot receive a new maintenance rule.", (IEnumerable<string>?)null, HttpStatusCode.Conflict)
-                    .Localized<FleetResources>("Fleet.AutomationRetiredVehicle");
+            RequireMaintenanceVehicleActive(vehicle);
             var today = FleetAutomationEngine.LocalDate(Now, (await SettingsAsync(ct).ConfigureAwait(false)).TimeZone);
             var rule = writer.New(new FleetMaintenanceRule { VehicleId = vehicle.Id, UnitId = vehicle.UnitId });
             ApplyMaintenanceRule(rule, request, vehicle, today);
@@ -72,7 +70,16 @@ public sealed partial class FleetService
             if (rule.VehicleId != request.VehicleId)
                 throw new CustomException("Create a new maintenance rule to use another vehicle.", (IEnumerable<string>?)null, HttpStatusCode.Conflict)
                     .Localized<FleetResources>("Fleet.AutomationVehicleLocked");
-            var vehicle = await VehicleAsync(rule.VehicleId, FleetPermissions.Maintain, ct).ConfigureAwait(false);
+            var templateDecision = await LatestRuleTemplateDecisionAsync(rule.Id, ct).ConfigureAwait(false);
+            var vehicle = templateDecision is null
+                ? await VehicleAsync(rule.VehicleId, FleetPermissions.Maintain, ct).ConfigureAwait(false)
+                : (await OwnedTemplateRuleAsync(rule.Id, FleetPermissions.Maintain, ct).ConfigureAwait(false)).Vehicle;
+            if (templateDecision is not null && ChangesMaintenanceDefinition(rule, request))
+            {
+                if (templateDecision.IsFollowing)
+                    throw FleetRules.Conflict("Advance or detach the followed service template to change the rule definition.");
+                await RequireInactiveMaintenanceCycleAsync(rule, ct).ConfigureAwait(false);
+            }
             var today = FleetAutomationEngine.LocalDate(Now, (await SettingsAsync(ct).ConfigureAwait(false)).TimeZone);
             ApplyMaintenanceRule(rule, request, vehicle, today);
             writer.Changed(rule);
@@ -123,6 +130,21 @@ public sealed partial class FleetService
     private async Task<FleetMaintenanceRule> MaintenanceRuleAsync(Guid id, string permission, CancellationToken ct) =>
         await (await access.VehicleRecordsAsync(db.MaintenanceRules, permission, ct).ConfigureAwait(false))
             .SingleOrDefaultAsync(x => x.Id == id, ct).ConfigureAwait(false) ?? throw FleetRules.Missing();
+
+    private static void RequireMaintenanceVehicleActive(FleetVehicle vehicle)
+    {
+        if (vehicle.TechnicalStatus == "retired")
+            throw new CustomException("A retired vehicle cannot receive a new maintenance rule.", (IEnumerable<string>?)null, HttpStatusCode.Conflict)
+                .Localized<FleetResources>("Fleet.AutomationRetiredVehicle");
+    }
+
+    private static bool ChangesMaintenanceDefinition(FleetMaintenanceRule rule, SaveFleetMaintenanceRuleRequest request) =>
+        rule.Name != request.Name.Trim() ||
+        !string.Equals(rule.Priority, request.Priority.Trim(), StringComparison.OrdinalIgnoreCase) ||
+        rule.BlocksOperation != request.BlocksOperation ||
+        rule.IntervalDays != request.IntervalDays ||
+        rule.IntervalKm != request.IntervalKm ||
+        rule.IntervalEngineHours != request.IntervalEngineHours;
 
     private static void ValidateMaintenanceRule(SaveFleetMaintenanceRuleRequest request)
     {
