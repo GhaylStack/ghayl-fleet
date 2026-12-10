@@ -18,7 +18,7 @@ Search matches all entered words within a guide section, including Arabic text w
 
 ## Source and release controls
 
-The draft describes private source `049d47e728868cbe17629f6458815d8bf8e96eba`. Recheck each topic against the accepted revision before changing its status.
+The operator draft follows the private R3 integration checkpoint `2ebfb15cc91307639064b9499d0ddef722d5cc79`. Recheck its workflows and release links against the accepted revision before publication.
 
 | Topic | Source in the private checkout |
 | --- | --- |
