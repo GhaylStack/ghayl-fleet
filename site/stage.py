@@ -9,7 +9,8 @@ from urllib.parse import urljoin, urlsplit
 ROOT = Path(__file__).resolve().parent
 BASE = "/ghayl-fleet-site/"
 PAGES = ["index.html", "index.en.html", "docs.html", "docs.en.html"]
-FILES = PAGES + ["404.html", "robots.txt", "styles.css", "app.js",
+AUXILIARY = ["404.html", "notices.html"]
+FILES = PAGES + AUXILIARY + ["assets/MIT.txt", "robots.txt", "styles.css", "app.js",
                  "assets/favicon.svg", "assets/ghayl-mark.svg", "assets/fonts/OFL.txt"]
 FILES += [f"assets/fonts/tajawal-{lang}-{weight}.woff2"
           for lang in ("arabic", "latin") for weight in (400, 500, 700)]
@@ -42,7 +43,7 @@ def stage(parent, port):
     origin = f"http://127.0.0.1:{port}"
     base = origin + BASE
     data = {name: (ROOT / name).read_bytes() for name in FILES}
-    pages = {name: Page(data[name].decode()) for name in PAGES + ["404.html"]}
+    pages = {name: Page(data[name].decode()) for name in PAGES + AUXILIARY}
     for name, page in pages.items():
         if name in PAGES:
             if page.locales != {"ar", "en"} or page.ids != pages[name.replace(".en.", ".")].ids:
@@ -61,8 +62,10 @@ def stage(parent, port):
     urls = "".join(f"<url><loc>{base}{name}</loc></url>" for name in PAGES)
     data["sitemap.xml"] = ('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
                            + urls + "</urlset>").encode()
-    for name in ("LICENSE", "NOTICE", "THIRD-PARTY-NOTICES.md"):
-        data[name] = (ROOT.parent / name).read_bytes()
+    for bundled, original in (("assets/MIT.txt", "LICENSE"),
+                              ("assets/fonts/OFL.txt", "licenses/Tajawal-OFL.txt")):
+        if (ROOT / bundled).read_text(encoding="utf-8") != (ROOT.parent / original).read_text(encoding="utf-8"):
+            raise ValueError("Review changed license text " + original)
     destination = parent / BASE.strip("/")
     destination.mkdir(parents=True, exist_ok=False)
     for name, content in sorted(data.items()):

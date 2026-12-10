@@ -32,3 +32,5 @@ The draft describes private source `049d47e728868cbe17629f6458815d8bf8e96eba`. R
 Keep the stage private. Robots directives do not restrict access. No production domain, package, release, screenshot or recording is approved here. Bind the final site revision to the tested source, reviewed synthetic-tenant captures, release notes, archive and verified checksum. Record the staged site separately after review. Obtain independent privacy, license, content and owner review before any public export. Rebuild metadata, project prefix, error links and indexing for the approved destination, verify HTTP status handling there and check all downloads. Never deploy this preview tree directly.
 
 Local Tajawal files come from the dashboard and retain their SIL Open Font License. The mark and favicon use existing Ghayl branding.
+
+The bilingual `notices.html` describes only the static distribution. The stage checks its links and compares the bundled MIT and Tajawal license texts with the source originals, allowing platform line endings. Review the notices whenever the asset inventory changes. The full application keeps its separate source notices.
