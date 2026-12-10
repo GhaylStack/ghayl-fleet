@@ -24,6 +24,33 @@ public sealed class FleetAccess(FleetDbContext db, ICurrentUser caller, IUserPer
             throw new ForbiddenException();
     }
 
+    internal async Task<FleetVehicle> CurrentInspectionOwnerAsync(Guid vehicleId, CancellationToken ct)
+    {
+        _ = Tenant;
+        var active = await permissions.GetActivePermissionsAsync(Actor.ToString(), ct).ConfigureAwait(false);
+        if (!active.Contains(FleetPermissions.Maintain, StringComparer.Ordinal))
+            throw new ForbiddenException();
+
+        // A reused context may still track the owner and revision seen when issuing a grant.
+        // Never discard pending local edits or authorize against that earlier snapshot.
+        var tracked = db.Vehicles.Local.FirstOrDefault(x => x.Id == vehicleId);
+        if (tracked is not null)
+        {
+            var entry = db.Entry(tracked);
+            if (entry.State != EntityState.Unchanged) throw FleetRules.Missing();
+            await entry.ReloadAsync(ct).ConfigureAwait(false);
+        }
+
+        var vehicle = await db.Vehicles.SingleOrDefaultAsync(x => x.Id == vehicleId, ct).ConfigureAwait(false)
+            ?? throw FleetRules.Missing();
+        if (vehicle.UnitId is not { } owner) return vehicle;
+
+        bool allowed = active.Contains(OrganizationsPermissions.AccessAll, StringComparer.Ordinal)
+            ? await organizations.IsActiveUnitAsync(owner, ct).ConfigureAwait(false)
+            : await organizations.HasActiveUnitGrantAsync(owner, FleetPermissions.Maintain, ct).ConfigureAwait(false);
+        return allowed ? vehicle : throw FleetRules.Missing();
+    }
+
     internal async Task UnitAsync(Guid? unit, string permission, CancellationToken ct)
     {
         await RequireAsync(permission, ct).ConfigureAwait(false);

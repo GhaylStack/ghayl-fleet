@@ -16,6 +16,12 @@ public interface IUserPermissionService
     Task<bool> HasPermissionAsync(string userId, string permission, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Reads effective permissions from the resolved tenant without the permission cache.
+    /// Missing, inactive and locked accounts have no permissions.
+    /// </summary>
+    Task<IReadOnlyCollection<string>> GetActivePermissionsAsync(string userId, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Invalidates the permission cache for a user.
     /// </summary>
     Task InvalidatePermissionCacheAsync(string userId, CancellationToken cancellationToken);

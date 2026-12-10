@@ -6,6 +6,11 @@ public interface IOrganizationParticipants
 {
     Task<IReadOnlyList<ScopedOrganizationUnit>> ListActiveUnitsAsync(string permission, CancellationToken cancellationToken = default);
     Task<bool> HasScopeAsync(Guid subject, Guid unitId, string permission, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Checks only the caller's live organization grant, including descendants, for an active unit.
+    /// The caller must separately check the underlying permission and any unrestricted access.
+    /// </summary>
+    Task<bool> HasActiveUnitGrantAsync(Guid unitId, string permission, CancellationToken cancellationToken = default);
     Task<bool> IsActiveMemberAsync(Guid subject, Guid unitId, CancellationToken cancellationToken = default);
     Task<bool> IsActiveUnitAsync(Guid unitId, CancellationToken cancellationToken = default);
 }

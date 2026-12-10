@@ -60,6 +60,19 @@ public sealed class OrganizationAccess(
         if (await permissions.HasPermissionAsync(subject.ToString(), OrganizationsPermissions.AccessAll, ct).ConfigureAwait(false))
             return db.Units;
 
+        return GrantedUnits(tenant, subject, permission);
+    }
+
+    public Task<bool> HasActiveUnitGrantAsync(Guid unitId, string permission, CancellationToken cancellationToken = default)
+    {
+        string tenant = RequireTenant();
+        if (!CanScope(permission)) return Task.FromResult(false);
+        return GrantedUnits(tenant, Actor, permission)
+            .AnyAsync(u => u.Id == unitId && u.IsActive, cancellationToken);
+    }
+
+    private IQueryable<OrganizationUnit> GrantedUnits(string tenant, Guid subject, string permission)
+    {
         // Keep the live grant, descendant walk and consuming list/detail filter in one SQL statement.
         var now = clock.GetUtcNow();
         var ids = db.Database.SqlQuery<Guid>($"""

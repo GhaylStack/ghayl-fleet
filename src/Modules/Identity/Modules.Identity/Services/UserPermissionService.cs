@@ -54,6 +54,22 @@ internal sealed class UserPermissionService(
         return set.Contains(permission);
     }
 
+    public async Task<IReadOnlyCollection<string>> GetActivePermissionsAsync(string userId, CancellationToken cancellationToken)
+    {
+        // A previous authorization check can leave a tracked account and a warm permission cache.
+        // Read the resolved tenant directly and never apply the root home-tenant fallback here.
+        if (string.IsNullOrEmpty(tenantAccessor.MultiTenantContext.TenantInfo?.Id))
+            return Array.Empty<string>();
+
+        var user = await db.Users.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.Id == userId && x.IsActive, cancellationToken).ConfigureAwait(false);
+        if (user is null || (userManager.SupportsUserLockout && await userManager.IsLockedOutAsync(user).ConfigureAwait(false)))
+            return Array.Empty<string>();
+
+        var set = await ResolvePermissionsAsync(userManager, roleManager, db, user, cancellationToken).ConfigureAwait(false);
+        return set.Values;
+    }
+
     public Task InvalidatePermissionCacheAsync(string userId, CancellationToken cancellationToken)
         => cache.RemoveAsync(CacheKeys.UserPermissions(userId), cancellationToken).AsTask();
 
@@ -124,6 +140,14 @@ internal sealed class UserPermissionService(
         var user = await userManager.FindByIdAsync(userId).ConfigureAwait(false);
         _ = user ?? throw new UnauthorizedException();
 
+        return await ResolvePermissionsAsync(userManager, roleManager, db, user, ct).ConfigureAwait(false);
+    }
+
+    private static async Task<PermissionSet> ResolvePermissionsAsync(
+        UserManager<FshUser> userManager, RoleManager<FshRole> roleManager, IdentityDbContext db,
+        FshUser user, CancellationToken ct)
+    {
+        string userId = user.Id;
         var userRoles = await userManager.GetRolesAsync(user).ConfigureAwait(false);
 
         var directRoleIds = await roleManager.Roles

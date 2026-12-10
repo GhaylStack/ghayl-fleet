@@ -16,7 +16,7 @@ public sealed partial class FleetService
         IDataProtectionProvider protection, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(protection);
-        var vehicle = await OwnedInspectionVehicleAsync(vehicleId, ct).ConfigureAwait(false);
+        var vehicle = await access.CurrentInspectionOwnerAsync(vehicleId, ct).ConfigureAwait(false);
         if (vehicle.TechnicalStatus == "retired") throw FleetRules.Conflict("A retired vehicle cannot be inspected for active operation.");
         var grant = new InspectionCaptureGrant(access.Tenant, access.Actor, vehicle.Id, vehicle.Revision);
         var token = protection.CreateProtector(OfflineInspectionGrantPurpose).Protect(JsonSerializer.Serialize(grant));
@@ -34,7 +34,7 @@ public sealed partial class FleetService
 
         return writer.WriteAsync(async () =>
         {
-            var vehicle = await OwnedInspectionVehicleAsync(request.Inspection.VehicleId, ct).ConfigureAwait(false);
+            var vehicle = await access.CurrentInspectionOwnerAsync(request.Inspection.VehicleId, ct).ConfigureAwait(false);
             var requiredGrant = new InspectionCaptureGrant(access.Tenant, access.Actor, vehicle.Id, request.ExpectedVehicleRevision);
             if (ReadInspectionGrant(protection, request.CaptureGrant) != requiredGrant)
                 throw FleetRules.Conflict("Offline inspection capture authorization is no longer valid.");
@@ -67,15 +67,6 @@ public sealed partial class FleetService
             }));
             return FleetProjection.Inspection(inspection);
         }, ct);
-    }
-
-    private async Task<FleetVehicle> OwnedInspectionVehicleAsync(Guid vehicleId, CancellationToken ct)
-    {
-        var owned = await access.ScopeAsync(db.Vehicles, FleetPermissions.Maintain, ct).ConfigureAwait(false);
-        var vehicle = await owned.SingleOrDefaultAsync(x => x.Id == vehicleId, ct).ConfigureAwait(false)
-            ?? throw FleetRules.Missing();
-        await access.UnitAsync(vehicle.UnitId, FleetPermissions.Maintain, ct).ConfigureAwait(false);
-        return vehicle;
     }
 
     private static InspectionCaptureGrant? ReadInspectionGrant(IDataProtectionProvider protection, string token)

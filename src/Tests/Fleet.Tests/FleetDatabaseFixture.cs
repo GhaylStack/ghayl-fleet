@@ -4,6 +4,7 @@ using Finbuckle.MultiTenant.Abstractions;
 using GhaylFleet.Framework.Core.Context;
 using GhaylFleet.Framework.Shared.Multitenancy;
 using GhaylFleet.Framework.Shared.Persistence;
+using GhaylFleet.Modules.Fleet.Contracts;
 using GhaylFleet.Modules.Fleet.Data;
 using GhaylFleet.Modules.Fleet.Services;
 using GhaylFleet.Modules.Identity.Contracts.Services;
@@ -38,7 +39,7 @@ public sealed class FleetDatabaseFixture : IAsyncLifetime
 
     [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The returned FleetTestSession owns the context and disposes it asynchronously; every caller awaits disposal.")]
     internal FleetTestSession Open(string tenant, Guid[]? units = null, string[]? permissions = null, string? callerTenant = null,
-        IInterceptor? interceptor = null, bool enableSensitiveDiagnostics = false, Guid? actor = null)
+        IInterceptor? interceptor = null, bool enableSensitiveDiagnostics = false, Guid? actor = null, string[]? freshPermissions = null)
     {
         string connection = Environment.GetEnvironmentVariable("FLEET_TEST_CONNECTION") ?? "Host=127.0.0.1;Database=fleet_model;Username=fleet";
         var accessor = new FleetTenantAccessor(tenant);
@@ -61,7 +62,15 @@ public sealed class FleetDatabaseFixture : IAsyncLifetime
         permissionService.HasPermissionAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(call => call.ArgAt<string>(1) == OrganizationsPermissions.AccessAll
                 ? units is null : permissions is null || permissions.Contains(call.ArgAt<string>(1), StringComparer.Ordinal));
+        var activePermissions = new List<string>(permissions ?? [FleetPermissions.Maintain]);
+        activePermissions.RemoveAll(x => x == OrganizationsPermissions.AccessAll);
+        if (units is null) activePermissions.Add(OrganizationsPermissions.AccessAll);
+        IReadOnlyCollection<string> current = freshPermissions is null ? activePermissions : freshPermissions;
+        permissionService.GetActivePermissionsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(current);
         var organizations = Substitute.For<IOrganizationParticipants>();
+        organizations.HasActiveUnitGrantAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(call => units is not null && units.Contains(call.ArgAt<Guid>(0)));
         organizations.ListActiveUnitsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns((IReadOnlyList<ScopedOrganizationUnit>)(units ?? []).Select(x => new ScopedOrganizationUnit(x, "Unit", "وحدة")).ToArray());
         organizations.IsActiveUnitAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
