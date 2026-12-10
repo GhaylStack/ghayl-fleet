@@ -16,11 +16,16 @@ public sealed partial class FleetService
         var rows = permission == FleetPermissions.Manage
             ? await access.ScopeAsync(db.Vehicles, permission, ct).ConfigureAwait(false)
             : await access.VehiclesAsync(permission, ct).ConfigureAwait(false);
+        return await PageAsync(FilterVehicleRows(rows, query), query, FleetProjection.Vehicle, ct).ConfigureAwait(false);
+    }
+
+    private static IQueryable<FleetVehicle> FilterVehicleRows(IQueryable<FleetVehicle> rows, FleetListQuery query)
+    {
         string search = Search(query);
         if (search.Length > 0) rows = rows.Where(x => EF.Functions.ILike(x.Code, search, "\\") || EF.Functions.ILike(x.Registration, search, "\\") ||
             EF.Functions.ILike(x.Make, search, "\\") || EF.Functions.ILike(x.Model, search, "\\"));
         if (!string.IsNullOrWhiteSpace(query.TechnicalStatus)) rows = rows.Where(x => x.TechnicalStatus == query.TechnicalStatus);
-        return await PageAsync(rows, query, FleetProjection.Vehicle, ct).ConfigureAwait(false);
+        return rows;
     }
 
     public async Task<FleetVehicleDto> GetVehicleAsync(Guid id, CancellationToken ct) =>

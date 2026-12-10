@@ -127,10 +127,13 @@ public sealed partial class FleetService
             costs.Sum(x => x.FuelCost), costs.Sum(x => x.MaintenanceCost), costs);
     }
 
-    public async Task<byte[]> ExportVehiclesAsync(CancellationToken ct)
+    public Task<byte[]> ExportVehiclesAsync(CancellationToken ct) => ExportVehiclesAsync(null, null, ct);
+
+    public async Task<byte[]> ExportVehiclesAsync(string? search, string? technicalStatus, CancellationToken ct)
     {
         var scoped = await access.VehiclesAsync(FleetPermissions.View, ct).ConfigureAwait(false);
-        var vehicles = await scoped.AsNoTracking().OrderBy(x => x.Code).Take(50001).ToListAsync(ct).ConfigureAwait(false);
+        var filtered = FilterVehicleRows(scoped, new(Search: search, TechnicalStatus: technicalStatus));
+        var vehicles = await filtered.AsNoTracking().OrderBy(x => x.Code).Take(50001).ToListAsync(ct).ConfigureAwait(false);
         if (vehicles.Count > 50000) throw FleetRules.Invalid("Narrow the organizational scope before exporting more than 50,000 vehicles.");
         var csv = new StringBuilder("code,registration,make,model,year,kind,fuelType,odometerKm,engineHours,technicalStatus,ownership,registrationExpiry,insuranceExpiry,seats\r\n");
         foreach (var vehicle in vehicles)

@@ -69,6 +69,13 @@ export function ResourcePage({
   const [status, setStatus] = useState(params.get("status") ?? "");
   const [page, setPage] = useState(1);
   const deferred = useDeferredValue(search);
+  const vehicleFilters = { search: deferred, technicalStatus: status };
+  const listParams = {
+    page,
+    pageSize: 20,
+    vehicleId,
+    ...(resource === "vehicles" ? vehicleFilters : { search: deferred, status }),
+  };
   const [editor, setEditor] = useState<FleetRecord | "new" | null>(null);
   const [detail, setDetail] = useState<FleetRecord | null>(null);
   const [command, setCommand] = useState<{
@@ -83,20 +90,8 @@ export function ResourcePage({
     onSuccess: async () => { await client.invalidateQueries({ queryKey: ["fleet", tenant] }); },
   });
   const query = useQuery({
-    queryKey: [
-      "fleet",
-      tenant,
-      resource,
-      { page, search: deferred, status, vehicleId },
-    ],
-    queryFn: () =>
-      fleetList(resource, {
-        page,
-        pageSize: 20,
-        search: deferred,
-        vehicleId,
-        ...(resource === "vehicles" ? { technicalStatus: status } : { status }),
-      }),
+    queryKey: ["fleet", tenant, resource, listParams],
+    queryFn: () => fleetList(resource, listParams),
   });
   const rows = (query.data?.items ?? []) as unknown as FleetRecord[];
   const canCreate = spec.fields.length > 0 && can(spec.permission);
@@ -113,7 +108,7 @@ export function ResourcePage({
   const exportVehicles = async () => {
     setExporting(true);
     try {
-      downloadFile(await fleetExport(), "fleet-vehicles.csv");
+      downloadFile(await fleetExport(vehicleFilters), "fleet-vehicles.csv");
     } catch (error) {
       toast.error(describe(error));
     } finally {
@@ -197,7 +192,8 @@ export function ResourcePage({
             <Button
               variant="outline"
               size="sm"
-              disabled={exporting}
+              disabled={exporting || search !== deferred || !query.isSuccess}
+              aria-label={t("export.vehicles")}
               onClick={() => void exportVehicles()}
             >
               <Download className="size-4" />

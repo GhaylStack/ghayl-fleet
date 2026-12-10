@@ -289,15 +289,21 @@ export type FleetListParams = {
   activeWorkOrderId?: string;
 };
 const base = "/api/v1/fleet";
-export function fleetList<K extends Resource>(
-  resource: K,
-  params: FleetListParams = {},
-) {
+type FleetVehicleExportFilters = Pick<FleetListParams, "search" | "technicalStatus">;
+
+function fleetSearchParams(params: FleetListParams) {
   const query = new URLSearchParams();
   Object.entries(params).forEach(([key, value]) => {
     if (value !== undefined && value !== "") query.set(key, String(value));
   });
-  return apiFetch<FleetPage<FleetResources[K]>>(`${base}/${resource}?${query}`);
+  return query.toString();
+}
+
+export function fleetList<K extends Resource>(
+  resource: K,
+  params: FleetListParams = {},
+) {
+  return apiFetch<FleetPage<FleetResources[K]>>(`${base}/${resource}?${fleetSearchParams(params)}`);
 }
 export const fleetVehicle = (id: string) =>
   apiFetch<Vehicle>(`${base}/vehicles/${encodeURIComponent(id)}`);
@@ -319,8 +325,10 @@ export const fleetWrite = <T = FleetRecord>(
   body: object,
   method: "POST" | "PUT" = "POST",
 ) => apiFetch<T>(`${base}/${path}`, { method, body: JSON.stringify(body) });
-export const fleetExport = () =>
-  apiFetch<Blob>(`${base}/exports/vehicles.csv`, { responseType: "blob" });
+export const fleetExport = (filters: FleetVehicleExportFilters = {}) => {
+  const query = fleetSearchParams(filters);
+  return apiFetch<Blob>(`${base}/exports/vehicles.csv${query ? `?${query}` : ""}`, { responseType: "blob" });
+};
 export const fleetImport = (vehicles: object[], validateOnly: boolean) =>
   fleetWrite<FleetImportResult>("vehicles/import", { vehicles, validateOnly });
 export const fleetRunMaintenance = (vehicleId?: string) =>

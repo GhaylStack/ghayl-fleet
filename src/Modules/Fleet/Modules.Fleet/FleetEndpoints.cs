@@ -23,8 +23,8 @@ internal static partial class FleetEndpoints
             .WithName("FleetActivity").RequirePermission(FleetPermissions.View);
         group.MapGet("/reports", (DateOnly? from, DateOnly? to, FleetService service, CancellationToken ct) => service.GetReportAsync(from, to, ct))
             .WithName("FleetReport").RequirePermission(FleetPermissions.View);
-        group.MapGet("/exports/vehicles.csv", async (FleetService service, CancellationToken ct) =>
-            Results.File(await service.ExportVehiclesAsync(ct).ConfigureAwait(false), "text/csv; charset=utf-8", "fleet-vehicles.csv"))
+        group.MapGet("/exports/vehicles.csv", async (string? search, string? technicalStatus, FleetService service, CancellationToken ct) =>
+            Results.File(await service.ExportVehiclesAsync(search, technicalStatus, ct).ConfigureAwait(false), "text/csv; charset=utf-8", "fleet-vehicles.csv"))
             .WithName("ExportFleetVehicles").RequirePermission(FleetPermissions.View);
         MapVehicles(group);
         MapTrips(group);
