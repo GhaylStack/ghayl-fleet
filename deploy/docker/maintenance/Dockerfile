@@ -10,9 +10,11 @@ FROM axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f6060590
 RUN apk upgrade --no-cache busybox busybox-binsh libcrypto3 libssl3 ssl_client
 
 FROM amazon/aws-cli:2.43.2@sha256:a78e90514d530c381797ce712a684c3213a0ef12b984837891041aa35766fd49 AS aws-cli
-# AL2023 images are locked to the snapshot used to build the parent.
-# Resolve the named security fixes within the same AL2023 release family.
-RUN yum -y --releasever=latest update glibc glibc-common glibc-minimal-langpack python3-rpm rpm rpm-build-libs rpm-libs rpm-sign-libs sqlite-libs && yum clean all
+# Update the existing runtime packages and apply security advisories from one AL2023 snapshot.
+RUN set -eu; release=2023.12.20261210; \
+    yum -y --releasever="$release" update glibc glibc-common glibc-minimal-langpack python3-rpm rpm rpm-build-libs rpm-libs rpm-sign-libs sqlite-libs; \
+    yum -y --releasever="$release" update --security; \
+    yum clean all
 
 FROM dpage/pgadmin4:9.19.0@sha256:3591b3d02910dcd817dec6fcaa681c278ba6966945283dd0ea0042731c330c83 AS pgadmin
 USER root
