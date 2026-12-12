@@ -10,7 +10,7 @@ public static class FleetPermissions
     public const string Maintain = "Permissions.Fleet.Maintain";
     public const string Approve = "Permissions.Fleet.Approve";
     public const string Settings = "Permissions.Fleet.Settings";
-    public static IReadOnlyList<FshPermission> All { get; } =
+    public static IReadOnlyList<GhaylPermission> All { get; } =
     [
         new("View fleet operations", "View", "Fleet"),
         new("Manage vehicles, drivers and assignments", "Manage", "Fleet"),

@@ -1,5 +1,5 @@
 namespace GhaylFleet.Framework.Core;
 
-public interface IFshCore
+public interface IGhaylCore
 {
 }

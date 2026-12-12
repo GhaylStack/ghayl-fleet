@@ -7,7 +7,7 @@ The browser observed 185 API responses. The only non-success response was the in
 ## Exact first-workspace sequence verified
 
 1. Apply the real database migrations and seed the root administrator with a generated password supplied through process environment variables.
-2. Authenticate the root administrator against the platform administrative API with `tenant: root` and `X-FSH-App: admin`.
+2. Authenticate the root administrator against the platform administrative API with `tenant: root` and `X-Ghayl-App: admin`.
 3. Create a tenant through `POST /api/v1/tenants`. This acceptance used the synthetic identifier `real-ui-acceptance` and an explicit tenant administrator email/password. The API returned 201.
 4. Poll `GET /api/v1/tenants/real-ui-acceptance/provisioning` until the real migration/seed worker reports `completed`.
 5. Verify that entering root SuperAdmin credentials into the Dashboard is rejected with 403 and the visible instruction to use the Admin application.

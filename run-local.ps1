@@ -57,10 +57,21 @@ try {
             $fleetSettings[$Matches[1]] = $Matches[2]
         }
     }
-    if ($fleetSettings['FSH_BIND_HOST'] -cne '127.0.0.1') {
-        throw 'run-local requires FSH_BIND_HOST=127.0.0.1; use the operator deployment guide for other hosts.'
+    # Resolve older settings without rewriting a user's local environment file.
+    foreach ($key in @($fleetSettings.Keys)) {
+        if ($key.StartsWith('FSH_', [StringComparison]::Ordinal)) {
+            $current = 'GHAYL_' + $key.Substring(4)
+            if (-not $fleetSettings.ContainsKey($current)) {
+                $fleetSettings[$current] = $fleetSettings[$key]
+            } elseif ($fleetSettings[$current] -cne $fleetSettings[$key]) {
+                throw "Conflicting local settings for $current."
+            }
+        }
     }
-    foreach ($fleetKey in @('FSH_API_URL', 'FSH_ADMIN_URL', 'FSH_DASHBOARD_URL', 'FSH_S3_PUBLIC_URL')) {
+    if ($fleetSettings['GHAYL_BIND_HOST'] -cne '127.0.0.1') {
+        throw 'run-local requires GHAYL_BIND_HOST=127.0.0.1; use the operator deployment guide for other hosts.'
+    }
+    foreach ($fleetKey in @('GHAYL_API_URL', 'GHAYL_ADMIN_URL', 'GHAYL_DASHBOARD_URL', 'GHAYL_S3_PUBLIC_URL')) {
         $fleetOrigin = $null
         # Only a bare browser origin on the address actually published by the
         # launcher is supported. Uri.IsLoopback alone accepts userinfo, paths,
@@ -106,28 +117,28 @@ try {
         }
     }
     $fleetEffectiveOrigins = @{
-        FSH_API_URL = $fleetResolved.services.admin.environment.FSH_API_URL
-        FSH_ADMIN_URL = $fleetResolved.services.api.environment.CorsOptions__AllowedOrigins__0
-        FSH_DASHBOARD_URL = $fleetResolved.services.api.environment.CorsOptions__AllowedOrigins__1
-        FSH_S3_PUBLIC_URL = $fleetResolved.services.api.environment.Storage__S3__PresignServiceUrl
+        GHAYL_API_URL = $fleetResolved.services.admin.environment.GHAYL_API_URL
+        GHAYL_ADMIN_URL = $fleetResolved.services.api.environment.CorsOptions__AllowedOrigins__0
+        GHAYL_DASHBOARD_URL = $fleetResolved.services.api.environment.CorsOptions__AllowedOrigins__1
+        GHAYL_S3_PUBLIC_URL = $fleetResolved.services.api.environment.Storage__S3__PresignServiceUrl
     }
     foreach ($fleetKey in $fleetEffectiveOrigins.Keys) {
         if ($fleetEffectiveOrigins[$fleetKey] -cne $fleetSettings[$fleetKey]) {
             throw ('Effective Compose origin differs from .env for ' + $fleetKey + '; no containers were started.')
         }
     }
-    if ($fleetResolved.services.dashboard.environment.FSH_API_URL -cne $fleetSettings['FSH_API_URL'] -or
-        $fleetResolved.services.admin.environment.FSH_DASHBOARD_URL -cne $fleetSettings['FSH_DASHBOARD_URL']) {
+    if ($fleetResolved.services.dashboard.environment.GHAYL_API_URL -cne $fleetSettings['GHAYL_API_URL'] -or
+        $fleetResolved.services.admin.environment.GHAYL_DASHBOARD_URL -cne $fleetSettings['GHAYL_DASHBOARD_URL']) {
         throw 'Effective client origins differ from .env; no containers were started.'
     }
     # A loopback bind can still be wrong if the shell overrides a published
     # port while the saved browser URL remains unchanged. Check each advertised
     # HTTP endpoint against the resolved TCP mapping before starting anything.
     $fleetEndpointMappings = @(
-        @{ Service = 'api'; Target = 8080; Origin = 'FSH_API_URL' }
-        @{ Service = 'admin'; Target = 80; Origin = 'FSH_ADMIN_URL' }
-        @{ Service = 'dashboard'; Target = 80; Origin = 'FSH_DASHBOARD_URL' }
-        @{ Service = 'rustfs'; Target = 9000; Origin = 'FSH_S3_PUBLIC_URL' }
+        @{ Service = 'api'; Target = 8080; Origin = 'GHAYL_API_URL' }
+        @{ Service = 'admin'; Target = 80; Origin = 'GHAYL_ADMIN_URL' }
+        @{ Service = 'dashboard'; Target = 80; Origin = 'GHAYL_DASHBOARD_URL' }
+        @{ Service = 'rustfs'; Target = 9000; Origin = 'GHAYL_S3_PUBLIC_URL' }
     )
     foreach ($fleetMapping in $fleetEndpointMappings) {
         $fleetEndpointService = $fleetResolved.services.PSObject.Properties[$fleetMapping.Service]
@@ -158,8 +169,8 @@ try {
 
     Write-Output ''
     Write-Output '[Fleet] Docker startup command completed. Verify the service health before using the application.'
-    Write-Output ('Admin:     ' + $fleetSettings['FSH_ADMIN_URL'])
-    Write-Output ('Dashboard: ' + $fleetSettings['FSH_DASHBOARD_URL'])
+    Write-Output ('Admin:     ' + $fleetSettings['GHAYL_ADMIN_URL'])
+    Write-Output ('Dashboard: ' + $fleetSettings['GHAYL_DASHBOARD_URL'])
     Write-Output 'Admin sign-in: root / admin@root.com; see SEED_ADMIN_PASSWORD in private deploy/docker/.env.'
     Write-Output 'For the actual first-run sequence, open docs/FIRST-RUN.md.'
 }

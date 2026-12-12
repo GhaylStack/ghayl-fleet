@@ -1,4 +1,4 @@
-bucket       = "fsh-state-bucket"
+bucket       = "ghaylfleet-state-bucket"
 key          = "staging/us-east-1/terraform.tfstate"
 region       = "us-east-1"
 encrypt      = true

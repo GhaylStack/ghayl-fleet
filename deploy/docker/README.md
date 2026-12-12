@@ -56,18 +56,18 @@ Open Admin with tenant **`root`**, email **`admin@root.com`**, and the generated
 
 ## Local ports and origins
 
-Setup uses HTTP `localhost` URLs. Published API, web and S3 ports bind to `FSH_BIND_HOST=127.0.0.1` by default; Mailpit also binds to loopback. PostgreSQL and Redis are not published to the host. Open the UI on the Docker host.
+Setup uses HTTP `localhost` URLs. Published API, web and S3 ports bind to `GHAYL_BIND_HOST=127.0.0.1` by default; Mailpit also binds to loopback. PostgreSQL and Redis are not published to the host. Open the UI on the Docker host.
 
 If a port is occupied, edit the matching pair in `.env`, rerun setup to validate, then start Compose:
 
 | Port setting | Matching browser URL |
 | --- | --- |
-| `FSH_API_PORT` | `FSH_API_URL` |
-| `FSH_ADMIN_PORT` | `FSH_ADMIN_URL` |
-| `FSH_DASHBOARD_PORT` | `FSH_DASHBOARD_URL` |
-| `FSH_S3_PORT` | `FSH_S3_PUBLIC_URL` |
+| `GHAYL_API_PORT` | `GHAYL_API_URL` |
+| `GHAYL_ADMIN_PORT` | `GHAYL_ADMIN_URL` |
+| `GHAYL_DASHBOARD_PORT` | `GHAYL_DASHBOARD_URL` |
+| `GHAYL_S3_PORT` | `GHAYL_S3_PUBLIC_URL` |
 
-`FSH_MAILPIT_PORT` changes the local inbox port. Keep browser origins consistent: `localhost` and `127.0.0.1` are different origins. Runtime web configuration is available at `/config.json`; API and storage CORS use the configured frontend origins.
+`GHAYL_MAILPIT_PORT` changes the local inbox port. Keep browser origins consistent: `localhost` and `127.0.0.1` are different origins. Runtime web configuration is available at `/config.json`; API and storage CORS use the configured frontend origins.
 
 For an independent second installation, export a different `COMPOSE_PROJECT_NAME` before running setup and Compose, use a separate source directory/configuration, and choose unused host ports. A new project creates separate data volumes; it does not migrate an existing installation.
 
@@ -75,17 +75,17 @@ For an independent second installation, export a different `COMPOSE_PROJECT_NAME
 
 The generated local configuration enables `COMPOSE_PROFILES=mail-catcher` and sends mail to Mailpit on the Compose network. Read confirmation, welcome and password-reset messages at the local inbox. They are not delivered to external recipients. Keep this inbox on loopback because it contains account-recovery links.
 
-For real delivery, configure `FSH_SMTP_HOST`, `FSH_SMTP_PORT`, `FSH_SMTP_USERNAME`, `FSH_SMTP_PASSWORD`, `FSH_SMTP_SECURITY` and an allowed `FSH_MAIL_FROM`. Typical provider modes are `StartTls` on port 587 or `SslOnConnect` on port 465; use your provider's instructions. Remove the `mail-catcher` profile and stop the old catcher when moving to a real provider. Test delivery before onboarding users.
+For real delivery, configure `GHAYL_SMTP_HOST`, `GHAYL_SMTP_PORT`, `GHAYL_SMTP_USERNAME`, `GHAYL_SMTP_PASSWORD`, `GHAYL_SMTP_SECURITY` and an allowed `GHAYL_MAIL_FROM`. Typical provider modes are `StartTls` on port 587 or `SslOnConnect` on port 465; use your provider's instructions. Remove the `mail-catcher` profile and stop the old catcher when moving to a real provider. Test delivery before onboarding users.
 
-Users can switch between Arabic and English in the interface. To choose the initial language, add the documented optional `FSH_DEFAULT_LANGUAGE=ar-OM` or `FSH_DEFAULT_LANGUAGE=en-US` setting from `.env.example`.
+Users can switch between Arabic and English in the interface. To choose the initial language, add the documented optional `GHAYL_DEFAULT_LANGUAGE=ar-OM` or `GHAYL_DEFAULT_LANGUAGE=en-US` setting from `.env.example`.
 
 ## Production targets
 
 Use the [operations guide](../../docs/OPERATIONS.md) for installation acceptance, secret management, backups, upgrades and rollback. Local HTTP settings are for evaluation. Production requires operator-owned TLS, exact public origins, working SMTP, monitoring and tested recovery.
 
-If the proxy runs on this host, retain loopback bindings and route your HTTPS origins to the corresponding ports. Only change `FSH_BIND_HOST` when the target network design requires it; restrict access appropriately. Configure all four public URLs in `.env` to match what browsers actually use.
+If the proxy runs on this host, retain loopback bindings and route your HTTPS origins to the corresponding ports. Only change `GHAYL_BIND_HOST` when the target network design requires it; restrict access appropriately. Configure all four public URLs in `.env` to match what browsers actually use.
 
-Presigned uploads/downloads go directly from the browser to the S3 endpoint. The proxy must preserve the original `Host` header because it is included in the signature. `FSH_S3_PUBLIC_URL` must match that endpoint, and storage CORS must allow the two web origins.
+Presigned uploads/downloads go directly from the browser to the S3 endpoint. The proxy must preserve the original `Host` header because it is included in the signature. `GHAYL_S3_PUBLIC_URL` must match that endpoint, and storage CORS must allow the two web origins.
 
 The bucket is **`ghaylfleet-uploads`**. `rustfs-init` grants anonymous reads only under `public/*`, used for public assets such as avatars. Private operational files belong under `private/` and use authorized, expiring presigned URLs. An accessible S3 port does not make private keys public.
 
@@ -101,7 +101,7 @@ Compose scopes `pg18_alpine_data`, `redis_data` and `rustfs_data` to the project
 
 For managed services, update the service connections and dependency configuration deliberately; the bundled `.env` targets Compose's own PostgreSQL, Redis and S3 services. Use the same Redis configuration on API and migrator.
 
-If Redis is shared with another application/environment, configure a unique `FSH_REDIS_KEY_PREFIX` on API and migrator. A separate Redis database index does not separate pub/sub channels. The prefix also changes the Data Protection key-ring location from `DataProtection-Keys` to `<prefix>:DataProtection-Keys`.
+If Redis is shared with another application/environment, configure a unique `GHAYL_REDIS_KEY_PREFIX` on API and migrator. A separate Redis database index does not separate pub/sub channels. The prefix also changes the Data Protection key-ring location from `DataProtection-Keys` to `<prefix>:DataProtection-Keys`.
 
 For an existing installation, copy and verify the current key ring at the new namespace **before** restarting with the new prefix. Losing that ring can invalidate protected account links/cookies and stored webhook signing secrets. Expect a cold cache; old and new replicas use different realtime channels during a rolling change. Plan and verify this as a migration, not a routine credential reset.
 
@@ -116,9 +116,17 @@ For an existing installation, copy and verify the current key ring at the new na
 | Root is rejected by Dashboard | Use Admin to create a workspace, then sign into Dashboard with that workspace administrator and tenant identifier. |
 | Migrator fails or API is not ready | Inspect `docker compose ps -a` and logs for `migrator`, `postgres`, `redis`, `rustfs-init` and `api`. Keep the source volumes intact. |
 | PostgreSQL rejects a password after editing `.env` | Existing database credentials do not change with an environment edit. Restore the matching configuration or perform an explicit credential rotation; retain the database. |
-| Web login reports CORS errors | Match the browser origins to `FSH_ADMIN_URL` and `FSH_DASHBOARD_URL`; check `FSH_API_URL` in `/config.json`. |
+| Web login reports CORS errors | Match the browser origins to `GHAYL_ADMIN_URL` and `GHAYL_DASHBOARD_URL`; check `GHAYL_API_URL` in `/config.json`. |
 | Upload fails with CORS or `SignatureDoesNotMatch` | Check the S3 public URL, allowed frontend origins and proxy `Host` forwarding. |
 | A public image returns `AccessDenied` | Confirm its key is under `public/` and `rustfs-init` completed successfully for `ghaylfleet-uploads`. |
 | Email is absent from a real mailbox | Local mode uses Mailpit. For an external provider, verify SMTP security mode, credentials, sender and actual delivery. |
 
 Configuration inspection and service logs can contain operational details; share only the relevant redacted error when requesting support. See [platform support](../../KNOWN-LIMITATIONS.md) for the tested host configuration.
+
+## Updating an existing installation
+
+Use the GHAYL_ names in the new example. Compose accepts earlier environment names as fallbacks. Keep a single definition for each value. Preserve the existing project name, database, storage bucket, key ring, queue names and tenant settings. Update all API instances before deploying the new web clients. Sign in again after the upgrade. The portal uses product-specific browser keys and does not copy credentials from other applications. Keep existing Terraform backend and resource names when upgrading infrastructure. Inspect the plan before applying changes.
+
+## تحديث تثبيت قائم
+
+استخدم أسماء GHAYL_ الموجودة في ملف المثال، واحتفظ بتعريف واحد فقط لكل قيمة. يقبل Compose الأسماء السابقة عند غياب الأسماء الجديدة. حافظ على اسم المشروع وقاعدة البيانات ومخزن الملفات ومفاتيح الحماية وأسماء الطوابير وإعدادات المؤسسات. حدّث جميع الخوادم قبل الواجهات، ثم سجّل الدخول مجددًا. لا تنقل الواجهة بيانات دخول محفوظة باسم تطبيق آخر. حافظ على أسماء موارد Terraform ومخزن الحالة وراجع الخطة قبل التطبيق.

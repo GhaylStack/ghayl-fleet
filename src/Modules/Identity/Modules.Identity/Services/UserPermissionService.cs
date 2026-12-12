@@ -18,8 +18,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace GhaylFleet.Modules.Identity.Services;
 
 internal sealed class UserPermissionService(
-    UserManager<FshUser> userManager,
-    RoleManager<FshRole> roleManager,
+    UserManager<GhaylUser> userManager,
+    RoleManager<GhaylRole> roleManager,
     IdentityDbContext db,
     HybridCache cache,
     IMultiTenantContextAccessor<AppTenantInfo> tenantAccessor,
@@ -123,16 +123,16 @@ internal sealed class UserPermissionService(
             .MultiTenantContext = new MultiTenantContext<AppTenantInfo>(homeTenant);
 
         return await LoadInCurrentTenantAsync(
-            services.GetRequiredService<UserManager<FshUser>>(),
-            services.GetRequiredService<RoleManager<FshRole>>(),
+            services.GetRequiredService<UserManager<GhaylUser>>(),
+            services.GetRequiredService<RoleManager<GhaylRole>>(),
             services.GetRequiredService<IdentityDbContext>(),
             s.UserId,
             ct).ConfigureAwait(false);
     }
 
     private static async Task<PermissionSet> LoadInCurrentTenantAsync(
-        UserManager<FshUser> userManager,
-        RoleManager<FshRole> roleManager,
+        UserManager<GhaylUser> userManager,
+        RoleManager<GhaylRole> roleManager,
         IdentityDbContext db,
         string userId,
         CancellationToken ct)
@@ -144,8 +144,8 @@ internal sealed class UserPermissionService(
     }
 
     private static async Task<PermissionSet> ResolvePermissionsAsync(
-        UserManager<FshUser> userManager, RoleManager<FshRole> roleManager, IdentityDbContext db,
-        FshUser user, CancellationToken ct)
+        UserManager<GhaylUser> userManager, RoleManager<GhaylRole> roleManager, IdentityDbContext db,
+        GhaylUser user, CancellationToken ct)
     {
         string userId = user.Id;
         var userRoles = await userManager.GetRolesAsync(user).ConfigureAwait(false);
@@ -188,8 +188,8 @@ internal sealed class UserPermissionService(
 
     // Struct state flows through HybridCache's TState parameter — avoids closure allocation.
     private readonly record struct FactoryState(
-        UserManager<FshUser> UserManager,
-        RoleManager<FshRole> RoleManager,
+        UserManager<GhaylUser> UserManager,
+        RoleManager<GhaylRole> RoleManager,
         IdentityDbContext Db,
         string? HomeTenantId,
         IServiceScopeFactory ScopeFactory,

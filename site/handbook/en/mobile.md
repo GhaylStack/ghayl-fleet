@@ -16,4 +16,6 @@ The Expo client source supports trip search by title, reference or place. Times 
 
 ## Offline scope
 
+In the updated web Dashboard, Dispatch users can [save an odometer draft in the current tab](trips.md) and confirm it online. This feature is separate from the Expo inspection queue.
+
 Maintain users can queue inspection drafts. Recheck access and revisions at synchronization. Android emulator checks used synthetic records. Physical Android and iOS devices, native iOS execution and end-to-end offline synchronization still need validation. The source ZIP contains no signed store installers.

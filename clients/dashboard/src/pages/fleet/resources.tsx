@@ -428,6 +428,7 @@ function ResourceContent({
       )}
       {command && (
         <ActionDialog
+          key={JSON.stringify([tenant, user?.id, impersonation?.actorUserId, settings.distanceUnit])}
           resource={resource}
           record={command.record}
           action={command.action}

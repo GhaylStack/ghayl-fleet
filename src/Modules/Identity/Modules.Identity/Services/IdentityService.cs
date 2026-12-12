@@ -18,7 +18,7 @@ namespace GhaylFleet.Modules.Identity.Services;
 
 public sealed class IdentityService : IIdentityService
 {
-    private readonly UserManager<FshUser> _userManager;
+    private readonly UserManager<GhaylUser> _userManager;
     private readonly ILogger<IdentityService> _logger;
     private readonly IMultiTenantContextAccessor<AppTenantInfo>? _multiTenantContextAccessor;
     private readonly IGroupRoleService _groupRoleService;
@@ -27,7 +27,7 @@ public sealed class IdentityService : IIdentityService
     private readonly int _gracePeriodDays;
 
     public IdentityService(
-        UserManager<FshUser> userManager,
+        UserManager<GhaylUser> userManager,
         IMultiTenantContextAccessor<AppTenantInfo>? multiTenantContextAccessor,
         ILogger<IdentityService> logger,
         IGroupRoleService groupRoleService,
@@ -66,7 +66,7 @@ public sealed class IdentityService : IIdentityService
         return (user.Id, claims);
     }
 
-    private async Task VerifyTwoFactorOrThrowAsync(FshUser user, string? twoFactorCode)
+    private async Task VerifyTwoFactorOrThrowAsync(GhaylUser user, string? twoFactorCode)
     {
         if (string.IsNullOrWhiteSpace(twoFactorCode))
         {
@@ -185,7 +185,7 @@ public sealed class IdentityService : IIdentityService
         return tenant;
     }
 
-    private async Task<FshUser> FindAndValidateUserByCredentialsAsync(string email, string password)
+    private async Task<GhaylUser> FindAndValidateUserByCredentialsAsync(string email, string password)
     {
         var user = await _userManager.FindByEmailAsync(email.Trim().Normalize());
         if (user is null)
@@ -230,7 +230,7 @@ public sealed class IdentityService : IIdentityService
         return user;
     }
 
-    private async Task<FshUser> FindUserByRefreshTokenAsync(string refreshToken, string tenantId, CancellationToken ct)
+    private async Task<GhaylUser> FindUserByRefreshTokenAsync(string refreshToken, string tenantId, CancellationToken ct)
     {
         var hashedToken = HashToken(refreshToken);
 
@@ -254,7 +254,7 @@ public sealed class IdentityService : IIdentityService
         return user;
     }
 
-    private void ValidateRefreshTokenExpiry(FshUser user)
+    private void ValidateRefreshTokenExpiry(GhaylUser user)
     {
         var now = _timeProvider.GetUtcNow().UtcDateTime;
         if (user.RefreshTokenExpiryTime <= now)
@@ -267,7 +267,7 @@ public sealed class IdentityService : IIdentityService
         }
     }
 
-    private static void ValidateUserStatus(FshUser user)
+    private static void ValidateUserStatus(GhaylUser user)
     {
         if (!user.IsActive)
         {
@@ -304,14 +304,14 @@ public sealed class IdentityService : IIdentityService
         }
     }
 
-    private async Task<List<Claim>> BuildUserClaimsAsync(FshUser user, string tenantId, CancellationToken ct)
+    private async Task<List<Claim>> BuildUserClaimsAsync(GhaylUser user, string tenantId, CancellationToken ct)
     {
         var claims = CreateBasicClaims(user, tenantId);
         await AddRoleClaimsAsync(claims, user, ct);
         return claims;
     }
 
-    internal static List<Claim> CreateBasicClaims(FshUser user, string tenantId)
+    internal static List<Claim> CreateBasicClaims(GhaylUser user, string tenantId)
     {
         var fullName = $"{user.FirstName} {user.LastName}".Trim();
         var claims = new List<Claim>
@@ -343,7 +343,7 @@ public sealed class IdentityService : IIdentityService
         return claims;
     }
 
-    private async Task AddRoleClaimsAsync(List<Claim> claims, FshUser user, CancellationToken ct)
+    private async Task AddRoleClaimsAsync(List<Claim> claims, GhaylUser user, CancellationToken ct)
     {
         var directRoles = await _userManager.GetRolesAsync(user);
         var groupRoles = await _groupRoleService.GetUserGroupRolesAsync(user.Id, ct);

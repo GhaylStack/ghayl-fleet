@@ -58,7 +58,7 @@ if ((Get-FileHash -LiteralPath deploy/docker/.env -Algorithm SHA256).Hash -ne $b
 'Configuration unchanged; verify persisted records and readiness'
 ```
 
-For W10, use only an isolated disposable host, disconnected from untrusted networks. Stop its services first with docker compose stop in deploy/docker. Temporarily set process-scoped FSH_BIND_HOST to 0.0.0.0, invoke run-local.cmd -NoBuild, require a nonzero exit and no running services, then restore the original environment in a finally block. If services unexpectedly start, immediately restore the environment and stop them, recording FAIL. Check configuration equality again. Do not delete volumes.
+For W10, use only an isolated disposable host, disconnected from untrusted networks. Stop its services first with docker compose stop in deploy/docker. Temporarily set process-scoped GHAYL_BIND_HOST to 0.0.0.0, invoke run-local.cmd -NoBuild, require a nonzero exit and no running services, then restore the original environment in a finally block. If services unexpectedly start, immediately restore the environment and stop them, recording FAIL. Check configuration equality again. Do not delete volumes.
 
 For W11, use the [operations guide](OPERATIONS.md) and an isolated recovery environment with synthetic data and a second physical PostgreSQL database. The Linux CI script is not validated on Windows; never point it at an existing installation. If recovery cannot be exercised on a compatible isolated target, mark NOT RUN.
 

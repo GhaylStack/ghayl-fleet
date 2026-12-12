@@ -8,7 +8,7 @@ for (const configuration of [
   test(`Fleet lookup preserves keyboard focus and fits ${configuration.locale} at ${configuration.width}px`, async ({ page }) => {
     const longVehicle = { ...VEHICLE, registration: "SYNTHETIC-" + "A".repeat(80) };
     await setupFleet(page, { locale: configuration.locale, collections: { vehicles: [longVehicle] } });
-    await page.addInitScript(theme => localStorage.setItem("fsh.theme", theme), configuration.theme);
+    await page.addInitScript(theme => localStorage.setItem("GhaylFleet.theme", theme), configuration.theme);
     await page.setViewportSize({ width: configuration.width, height: 800 });
     await page.goto(`/fleet/warranties?culture=${configuration.locale}&add=1`);
     const dialog = page.getByRole("dialog");

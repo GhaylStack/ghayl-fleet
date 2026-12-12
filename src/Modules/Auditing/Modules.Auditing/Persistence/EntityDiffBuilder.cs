@@ -59,7 +59,7 @@ internal static class EntityDiffBuilder
             DbContext: entry.Context.GetType().Name,
             Schema: schema,
             Table: table,
-            EntityName: entityType.ClrType.Name,
+            EntityName: GhaylFleet.Framework.Core.StoredNameAttribute.For(entityType.ClrType),
             Key: key,
             Operation: operation,
             Changes: changes);

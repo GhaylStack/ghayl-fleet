@@ -19,8 +19,8 @@ $fleetPassed = $false
 $fleetFailure = $null
 $fleetTemporary = $null
 $tracked = @('PATH', 'COMPOSE_PROJECT_NAME', 'FLEET_START_TRACE', 'FLEET_START_MODE',
-    'FSH_BIND_HOST', 'FSH_API_URL', 'FSH_ADMIN_URL', 'FSH_DASHBOARD_URL', 'FSH_S3_PUBLIC_URL',
-    'FSH_API_PORT', 'FSH_ADMIN_PORT', 'FSH_DASHBOARD_PORT', 'FSH_S3_PORT', 'DOCKER_HOST', 'DOCKER_CONTEXT')
+    'GHAYL_BIND_HOST', 'GHAYL_API_URL', 'GHAYL_ADMIN_URL', 'GHAYL_DASHBOARD_URL', 'GHAYL_S3_PUBLIC_URL',
+    'GHAYL_API_PORT', 'GHAYL_ADMIN_PORT', 'GHAYL_DASHBOARD_PORT', 'GHAYL_S3_PORT', 'DOCKER_HOST', 'DOCKER_CONTEXT')
 $original = @{}
 foreach ($name in $tracked) { $original[$name] = [Environment]::GetEnvironmentVariable($name, 'Process') }
 
@@ -117,26 +117,26 @@ if ($args[0] -eq 'compose' -and $args -contains 'config' -and $args -contains 'j
         if ($line -match '^([A-Za-z_][A-Za-z_0-9]*)=(.*)$') { $settings[$Matches[1]] = $Matches[2] }
     }
     # Model Compose interpolation precedence: process values win over .env.
-    foreach ($key in @('FSH_BIND_HOST','FSH_API_URL','FSH_ADMIN_URL','FSH_DASHBOARD_URL','FSH_S3_PUBLIC_URL','FSH_API_PORT','FSH_ADMIN_PORT','FSH_DASHBOARD_PORT','FSH_S3_PORT')) {
+    foreach ($key in @('GHAYL_BIND_HOST','GHAYL_API_URL','GHAYL_ADMIN_URL','GHAYL_DASHBOARD_URL','GHAYL_S3_PUBLIC_URL','GHAYL_API_PORT','GHAYL_ADMIN_PORT','GHAYL_DASHBOARD_PORT','GHAYL_S3_PORT')) {
         $override = [Environment]::GetEnvironmentVariable($key, 'Process')
         if ($null -ne $override) { $settings[$key] = $override }
     }
-    $apiPorts = @(@{ host_ip = $settings.FSH_BIND_HOST; published = $settings.FSH_API_PORT; target = 8080; protocol = 'tcp' })
-    $adminPorts = @(@{ host_ip = $settings.FSH_BIND_HOST; published = $settings.FSH_ADMIN_PORT; target = 80; protocol = 'tcp' })
-    $dashboardPorts = @(@{ host_ip = $settings.FSH_BIND_HOST; published = $settings.FSH_DASHBOARD_PORT; target = 80; protocol = 'tcp' })
-    $s3Ports = @(@{ host_ip = $settings.FSH_BIND_HOST; published = $settings.FSH_S3_PORT; target = 9000; protocol = 'tcp' })
+    $apiPorts = @(@{ host_ip = $settings.GHAYL_BIND_HOST; published = $settings.GHAYL_API_PORT; target = 8080; protocol = 'tcp' })
+    $adminPorts = @(@{ host_ip = $settings.GHAYL_BIND_HOST; published = $settings.GHAYL_ADMIN_PORT; target = 80; protocol = 'tcp' })
+    $dashboardPorts = @(@{ host_ip = $settings.GHAYL_BIND_HOST; published = $settings.GHAYL_DASHBOARD_PORT; target = 80; protocol = 'tcp' })
+    $s3Ports = @(@{ host_ip = $settings.GHAYL_BIND_HOST; published = $settings.GHAYL_S3_PORT; target = 9000; protocol = 'tcp' })
     @{
         services = @{
             api = @{ ports = $apiPorts; environment = @{
-                CorsOptions__AllowedOrigins__0 = $settings.FSH_ADMIN_URL
-                CorsOptions__AllowedOrigins__1 = $settings.FSH_DASHBOARD_URL
-                Storage__S3__PresignServiceUrl = $settings.FSH_S3_PUBLIC_URL
+                CorsOptions__AllowedOrigins__0 = $settings.GHAYL_ADMIN_URL
+                CorsOptions__AllowedOrigins__1 = $settings.GHAYL_DASHBOARD_URL
+                Storage__S3__PresignServiceUrl = $settings.GHAYL_S3_PUBLIC_URL
             } }
             admin = @{ ports = $adminPorts; environment = @{
-                FSH_API_URL = $settings.FSH_API_URL
-                FSH_DASHBOARD_URL = $settings.FSH_DASHBOARD_URL
+                GHAYL_API_URL = $settings.GHAYL_API_URL
+                GHAYL_DASHBOARD_URL = $settings.GHAYL_DASHBOARD_URL
             } }
-            dashboard = @{ ports = $dashboardPorts; environment = @{ FSH_API_URL = $settings.FSH_API_URL } }
+            dashboard = @{ ports = $dashboardPorts; environment = @{ GHAYL_API_URL = $settings.GHAYL_API_URL } }
             rustfs = @{ ports = $s3Ports }
         }
     } | ConvertTo-Json -Depth 8 -Compress
@@ -154,7 +154,7 @@ exit 99
 '@, $encoding)
 
     # Keep fake-CLI cases independent of the host environment.
-    foreach ($key in @('FSH_BIND_HOST','FSH_API_URL','FSH_ADMIN_URL','FSH_DASHBOARD_URL','FSH_S3_PUBLIC_URL','FSH_API_PORT','FSH_ADMIN_PORT','FSH_DASHBOARD_PORT','FSH_S3_PORT')) {
+    foreach ($key in @('GHAYL_BIND_HOST','GHAYL_API_URL','GHAYL_ADMIN_URL','GHAYL_DASHBOARD_URL','GHAYL_S3_PUBLIC_URL','GHAYL_API_PORT','GHAYL_ADMIN_PORT','GHAYL_DASHBOARD_PORT','GHAYL_S3_PORT')) {
         [Environment]::SetEnvironmentVariable($key, $null, 'Process')
     }
     Remove-Item Env:DOCKER_HOST -ErrorAction SilentlyContinue
@@ -175,7 +175,7 @@ exit 99
     foreach ($line in [IO.File]::ReadAllLines($privateEnv)) {
         if ($line -match '^([A-Za-z_][A-Za-z0-9_]*)=(.*)$') { $settings[$Matches[1]] = $Matches[2] }
     }
-    Confirm-FleetStart ($settings['FSH_BIND_HOST'] -eq '127.0.0.1' -and $settings['FSH_API_URL'] -eq 'http://localhost:8080') 'Launcher only exposes generated loopback endpoints'
+    Confirm-FleetStart ($settings['GHAYL_BIND_HOST'] -eq '127.0.0.1' -and $settings['GHAYL_API_URL'] -eq 'http://localhost:8080') 'Launcher only exposes generated loopback endpoints'
     foreach ($key in @('JWT_SIGNING_KEY','SEED_ADMIN_PASSWORD','POSTGRES_PASSWORD','REDIS_PASSWORD','RUSTFS_SECRET_KEY')) {
         if ($first.Output.Contains($settings[$key])) { throw 'Generated credential appeared in startup output' }
     }
@@ -200,21 +200,21 @@ exit 99
         [Convert]::ToBase64String([IO.File]::ReadAllBytes($privateEnv)) -ceq [Convert]::ToBase64String($bytesBefore)) 'Remote context cannot start Compose or change saved configuration'
     # The saved configuration remains safe. Inherited overrides must not
     # bypass the launcher's loopback and browser-origin guard.
-    $env:FSH_BIND_HOST = '0.0.0.0'
+    $env:GHAYL_BIND_HOST = '0.0.0.0'
     $overriddenBind = Invoke-FleetStart $project '-NoBuild'
-    Remove-Item Env:FSH_BIND_HOST
+    Remove-Item Env:GHAYL_BIND_HOST
     $afterOverride = @(([IO.File]::ReadAllText($trace)) -split '\r?\n' | Where-Object { $_ -match 'up -d' }).Count
     Confirm-FleetStart ($overriddenBind.ExitCode -ne 0 -and $afterOverride -eq $beforeUnsafe) 'Effective public bind from process environment blocks startup despite a safe .env'
 
-    $env:FSH_API_URL = 'https://example.invalid'
+    $env:GHAYL_API_URL = 'https://example.invalid'
     $overriddenOrigin = Invoke-FleetStart $project '-NoBuild'
-    Remove-Item Env:FSH_API_URL
+    Remove-Item Env:GHAYL_API_URL
     $afterOrigin = @(([IO.File]::ReadAllText($trace)) -split '\r?\n' | Where-Object { $_ -match 'up -d' }).Count
     Confirm-FleetStart ($overriddenOrigin.ExitCode -ne 0 -and $afterOrigin -eq $beforeUnsafe) 'Effective external API origin from process environment blocks startup'
 
     # A port override can leave every published address on loopback but break
     # the configured browser URL. Exercise all four advertised HTTP services.
-    foreach ($portKey in @('FSH_API_PORT','FSH_ADMIN_PORT','FSH_DASHBOARD_PORT','FSH_S3_PORT')) {
+    foreach ($portKey in @('GHAYL_API_PORT','GHAYL_ADMIN_PORT','GHAYL_DASHBOARD_PORT','GHAYL_S3_PORT')) {
         [Environment]::SetEnvironmentVariable($portKey, '18089', 'Process')
         $overriddenPort = Invoke-FleetStart $project '-NoBuild'
         [Environment]::SetEnvironmentVariable($portKey, $null, 'Process')
@@ -226,10 +226,10 @@ exit 99
     # A correctly paired custom URL and port in the saved configuration must
     # remain supported; restore the fixture's exact bytes after the check.
     $customContents = [IO.File]::ReadAllText($privateEnv)
-    $customContents = $customContents -replace '(?m)^FSH_API_PORT=8080(?=\r?$)', 'FSH_API_PORT=18080'
-    $customContents = $customContents -replace '(?m)^FSH_API_URL=http://localhost:8080(?=\r?$)', 'FSH_API_URL=http://localhost:18080'
-    if ($customContents -notmatch '(?m)^FSH_API_PORT=18080(?=\r?$)' -or
-        $customContents -notmatch '(?m)^FSH_API_URL=http://localhost:18080(?=\r?$)') {
+    $customContents = $customContents -replace '(?m)^GHAYL_API_PORT=8080(?=\r?$)', 'GHAYL_API_PORT=18080'
+    $customContents = $customContents -replace '(?m)^GHAYL_API_URL=http://localhost:8080(?=\r?$)', 'GHAYL_API_URL=http://localhost:18080'
+    if ($customContents -notmatch '(?m)^GHAYL_API_PORT=18080(?=\r?$)' -or
+        $customContents -notmatch '(?m)^GHAYL_API_URL=http://localhost:18080(?=\r?$)') {
         throw 'Custom port fixture was not established'
     }
     try {
@@ -255,8 +255,8 @@ exit 99
         @{ Value = 'http://[::1]:8081'; Label = 'IPv6 loopback' }
     )
     foreach ($case in $badOrigins) {
-        $modified = [IO.File]::ReadAllText($privateEnv) -replace '(?m)^FSH_ADMIN_URL=http://localhost:8081(?=\r?$)', ('FSH_ADMIN_URL=' + $case.Value)
-        if (-not $modified.Contains('FSH_ADMIN_URL=' + $case.Value)) { throw 'Invalid origin fixture was not established' }
+        $modified = [IO.File]::ReadAllText($privateEnv) -replace '(?m)^GHAYL_ADMIN_URL=http://localhost:8081(?=\r?$)', ('GHAYL_ADMIN_URL=' + $case.Value)
+        if (-not $modified.Contains('GHAYL_ADMIN_URL=' + $case.Value)) { throw 'Invalid origin fixture was not established' }
         try {
             [IO.File]::WriteAllText($privateEnv, $modified, $encoding)
             $rejected = Invoke-FleetStart $project '-NoBuild'
@@ -269,7 +269,7 @@ exit 99
         finally { [IO.File]::WriteAllBytes($privateEnv, $bytesBefore) }
     }
     # Explicit IPv4 is supported when it agrees with the published address.
-    $ipv4Contents = [IO.File]::ReadAllText($privateEnv) -replace '(?m)^FSH_ADMIN_URL=http://localhost:8081(?=\r?$)', 'FSH_ADMIN_URL=http://127.0.0.1:8081'
+    $ipv4Contents = [IO.File]::ReadAllText($privateEnv) -replace '(?m)^GHAYL_ADMIN_URL=http://localhost:8081(?=\r?$)', 'GHAYL_ADMIN_URL=http://127.0.0.1:8081'
     try {
         [IO.File]::WriteAllText($privateEnv, $ipv4Contents, $encoding)
         $ipv4 = Invoke-FleetStart $project '-NoBuild'
@@ -290,8 +290,8 @@ exit 99
 
     # PowerShell's WriteAllLines produces CRLF on Windows; a bare "$" would
     # match before LF but *after* CR, silently leaving the original binding.
-    $unsafeContents = [IO.File]::ReadAllText($privateEnv) -replace '(?m)^FSH_BIND_HOST=127\.0\.0\.1(?=\r?$)', 'FSH_BIND_HOST=0.0.0.0'
-    if ($unsafeContents -notmatch '(?m)^FSH_BIND_HOST=0\.0\.0\.0(?=\r?$)') {
+    $unsafeContents = [IO.File]::ReadAllText($privateEnv) -replace '(?m)^GHAYL_BIND_HOST=127\.0\.0\.1(?=\r?$)', 'GHAYL_BIND_HOST=0.0.0.0'
+    if ($unsafeContents -notmatch '(?m)^GHAYL_BIND_HOST=0\.0\.0\.0(?=\r?$)') {
         throw 'Test fixture did not establish a non-loopback bind host'
     }
     [IO.File]::WriteAllText($privateEnv, $unsafeContents, $encoding)

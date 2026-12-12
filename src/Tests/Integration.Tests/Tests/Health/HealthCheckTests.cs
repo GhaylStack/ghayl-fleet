@@ -3,12 +3,12 @@ using System.Text.Json;
 
 namespace Integration.Tests.Tests.Health;
 
-[Collection(FshCollectionDefinition.Name)]
+[Collection(GhaylCollectionDefinition.Name)]
 public sealed class HealthCheckTests
 {
-    private readonly FshWebApplicationFactory _factory;
+    private readonly GhaylWebApplicationFactory _factory;
 
-    public HealthCheckTests(FshWebApplicationFactory factory)
+    public HealthCheckTests(GhaylWebApplicationFactory factory)
     {
         _factory = factory;
     }
