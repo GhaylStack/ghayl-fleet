@@ -6,7 +6,8 @@ for (const locale of ["en-US", "ar-OM"] as const) {
   test(`separate depreciation assumptions in ${locale}`, async ({ page }, info) => {
     const ar = locale === "ar-OM";
     await page.setViewportSize({ width: ar ? 390 : 1200, height: 880 });
-    await setupFleet(page, { locale, settings: { currency: "USD" } });
+    await setupFleet(page, { locale, settings: { currency: "USD" },
+      additionalPermissions: ["Permissions.Reporting.View", "Permissions.Reporting.Export"] });
     await page.route("**/api/v1/fleet/reports?*", route => route.fulfill({ json: EMPTY_COST_SUMMARY }));
     await page.route("**/api/v1/fleet/cost-summary?*", route => route.fulfill({ json: {
       ...EMPTY_COST_SUMMARY, currency: "OMR", from: "2024-02-29", to: "2024-02-29",
@@ -37,8 +38,22 @@ for (const locale of ["en-US", "ar-OM"] as const) {
     await expect(panel.locator("article").last()).toContainText("OMR 3.375");
     expect(await panel.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
     if (!ar) {
+      // The server renders the CSV. Local estimates must not change the ledger or export parameters.
+      const costs = page.getByRole("table", { name: "Costs by vehicle" });
+      await expect(costs).toContainText("OMR 120");
+      await expect(costs).not.toContainText("3.375");
+      const endpoint = "**/api/v1/reports/fleet-costs/export/csv";
+      await page.route(endpoint, route => route.fulfill({
+        contentType: "text/csv; charset=utf-8",
+        body: "\uFEFFVehicle code,Workspace currency,Total cost\r\nDemo,OMR,120\r\n",
+      }));
+      const request = page.waitForRequest(endpoint);
       const pending = page.waitForEvent("download");
-      await page.getByRole("button", { name: "Export cost breakdown" }).click();
+      await page.getByRole("group", { name: "Export cost breakdown" })
+        .getByRole("button", { name: "Export report as CSV" }).click();
+      const sent = await request;
+      expect(sent.method()).toBe("POST");
+      expect(sent.postDataJSON()).toEqual({ from: "2024-02-29", to: "2024-02-29" });
       const path = info.outputPath("costs.csv");
       await (await pending).saveAs(path);
       const csv = await readFile(path, "utf8");
