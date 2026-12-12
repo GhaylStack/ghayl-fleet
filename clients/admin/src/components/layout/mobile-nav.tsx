@@ -1,3 +1,4 @@
+import { version as appVersion } from "../../../package.json";
 ﻿import { BRAND_WORDMARK } from "@/lib/brand-wordmark";
 import {
   createContext,
@@ -127,7 +128,7 @@ export function MobileNavRoot() {
 
         <div className="border-t border-[var(--color-border)] px-5 py-3">
           <p className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-[var(--color-muted-foreground)]">
-            v0.1 · admin
+            {t("appVersionLabel", { version: appVersion })}
           </p>
         </div>
       </SheetContent>

@@ -1,4 +1,5 @@
 {
+  "appVersionLabel": "v{{version}} · الإدارة",
   "language": "اللغة",
   "language.enUS": "English (US)",
   "language.ptBR": "Português (BR)",

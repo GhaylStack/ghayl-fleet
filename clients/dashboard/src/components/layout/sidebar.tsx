@@ -1,3 +1,4 @@
+import { version as appVersion } from "../../../package.json";
 ﻿import { BRAND_WORDMARK } from "@/lib/brand-wordmark";
 import { useCallback, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
@@ -159,7 +160,7 @@ export function Sidebar({ tenantLogo }: { tenantLogo?: string }) {
           </button>
         ) : (
           <p className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-[var(--color-muted-foreground)]">
-            v0.1 · dashboard
+            {t("appVersionLabel", { version: appVersion })}
           </p>
         )}
       </div>

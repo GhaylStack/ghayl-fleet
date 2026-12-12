@@ -1,4 +1,5 @@
 {
+  "appVersionLabel": "v{{version}} · لوحة التحكم",
   "nav.workflows": "الموافقات",
   "nav.workflowDefinitions": "مسارات الموافقة",
   "nav.workflowRequests": "طلباتي",
