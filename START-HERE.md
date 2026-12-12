@@ -40,6 +40,10 @@ cd ghayl-fleet-v1.0.0
 
 ### Windows PowerShell
 
+Use a short, writable directory such as `$HOME\Fleet` for both downloads and extraction. Deeply nested paths can exceed the Windows path limit and leave files missing.
+
+استخدم مجلدًا قصير المسار تملك صلاحية الكتابة فيه مثل `$HOME\Fleet` للتنزيل وفك الضغط. قد تتجاوز المسارات المتداخلة حد طول المسار في Windows، فيُفك الأرشيف بصورة ناقصة.
+
 ```powershell
 Get-FileHash .\ghayl-fleet-v1.0.0.zip -Algorithm SHA256
 ```
