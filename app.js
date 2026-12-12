@@ -113,6 +113,26 @@
       !navigation.contains(event.target) && !menuButton?.contains(event.target)) setMenu(false);
   });
 
+  const motion = document.querySelector("[data-motion]");
+  if (motion) {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let paused = false;
+    function updateMotion() {
+      motion.hidden = reduced.matches;
+      const stopped = paused || reduced.matches;
+      document.body.classList.toggle("still", stopped);
+      motion.textContent = language === "ar"
+        ? (stopped ? "تشغيل الحركات" : "إيقاف الحركات")
+        : (stopped ? "Resume motion" : "Pause motion");
+    }
+    motion.addEventListener("click", () => {
+      paused = !paused;
+      updateMotion();
+    });
+    reduced.addEventListener("change", updateMotion);
+    updateMotion();
+  }
+
   const tabs = Array.from(document.querySelectorAll("[data-preview-tab]"));
   function selectTab(selectedTab, focus = false) {
     tabs.forEach((tab) => {

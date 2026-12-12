@@ -11,9 +11,9 @@
 <title>Ghayl Fleet · Self-hosted fleet and maintenance management</title>
 <link href="assets/favicon.svg" rel="icon" type="image/svg+xml"/>
 <link as="font" crossorigin="" href="assets/fonts/tajawal-arabic-700.woff2" rel="preload" type="font/woff2"/>
-<link href="styles.css" rel="stylesheet"/>
-<script defer="" src="app.js"></script>
-<link href="https://ghaylstack.github.io/ghayl-fleet/index.html" hreflang="ar" rel="alternate"/><link href="https://ghaylstack.github.io/ghayl-fleet/index.en.html" hreflang="en" rel="alternate"/><noscript><style>[data-theme-toggle],[data-menu-toggle],[data-copy],.preview-tabs,.audience-switch{display:none!important}.preview-panel[hidden]{display:block!important;margin-top:2rem}@media(max-width:600px){
+<link href="styles.css?v=wadi1" rel="stylesheet"/>
+<script defer="" src="app.js?v=wadi1"></script>
+<link href="https://ghaylstack.github.io/ghayl-fleet/index.html" hreflang="ar" rel="alternate"/><link href="https://ghaylstack.github.io/ghayl-fleet/index.en.html" hreflang="en" rel="alternate"/><noscript><style>[data-theme-toggle],[data-menu-toggle],[data-copy],.preview-tabs,.audience-switch{display:none!important}.preview-panel[hidden]{display:block!important;margin-top:2rem}@media(max-width:760px){
   .site-header{position:static;height:auto}
   .header-inner{flex-wrap:wrap;padding-block:.75rem}
   .main-nav{display:flex;position:static;order:3;width:100%;padding:0;box-shadow:none;border:0}
@@ -24,7 +24,7 @@
 <div class="container header-inner">
 <a aria-label="Ghayl Fleet" class="brand" href="index.en.html">
 <img alt="" height="40" src="assets/ghayl-mark.svg" width="36"/>
-<span class="brand-wordmark" dir="ltr">GHAYL <strong>FLEET</strong></span>
+<span class="brand-wordmark" dir="ltr">Ghayl <strong>Fleet</strong></span>
 </a>
 <nav aria-label="Main navigation" class="main-nav" id="main-nav">
 <a href="#product">Product</a>
@@ -43,57 +43,36 @@
 <section class="hero container">
 <div class="hero-copy">
 <div class="eyebrow"><span aria-hidden="true" class="status-dot"></span><span>Release <bdi dir="ltr">v1.1.0</bdi></span></div>
-<h1><span>Every vehicle.</span><br/><span>Every task.</span><br/><span class="gradient-text">One clear view.</span></h1>
-<p class="hero-description">See which vehicles are ready, assign a driver, and review costs for each vehicle. Reconcile fuel cards and manage charging and maintenance in your own workspace.</p>
+<h1><bdi dir="ltr">Ghayl Fleet</bdi><br/><span class="gradient-text">From trip to service</span></h1>
+<p class="hero-description">Check availability, assign a driver and record the return mileage. Track fuel, charging and service costs for each vehicle on your own server.</p>
 <div class="button-row">
-<a class="button button-primary" href="https://github.com/GhaylStack/ghayl-fleet/releases/download/v1.1.0/ghayl-fleet-v1.1.0.zip"><span>Download ZIP</span><svg aria-hidden="true" class="directional-arrow" viewbox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"></path></svg></a>
-<a class="button button-quiet" href="docs.en.html#quickstart"><span>Read the setup guide</span></a>
+<a class="button button-primary" href="docs.en.html#quickstart">Run locally →</a>
+<a class="button button-quiet" href="https://github.com/GhaylStack/ghayl-fleet/releases/download/v1.1.0/ghayl-fleet-v1.1.0.zip">Download ZIP ↓</a>
 </div>
-<div class="source-links"><a href="https://github.com/GhaylStack/ghayl-fleet">View on GitHub</a> · <a href="https://github.com/GhaylStack/ghayl-fleet/releases/tag/v1.1.0">v1.1.0</a></div>
-<ul aria-label="Product principles" class="hero-points">
-<li><span aria-hidden="true">✓</span><span>Arabic &amp; English</span></li>
-<li><span aria-hidden="true">✓</span><span>Run in your environment</span></li>
-<li><span aria-hidden="true">✓</span><span>Your working rules</span></li>
-</ul>
-</div>
-<div class="hero-product" id="workspace">
-<div class="preview-caption"><span class="preview-label">Interactive tour</span><span>Interface illustration · Sample data</span></div>
-<div class="product-window">
-<div class="window-toolbar"><span class="mini-brand" dir="ltr">G <span>FLEET</span></span><span class="workspace-name">Horizon team</span><span aria-hidden="true" class="avatar">A</span></div>
-<div class="workspace-content">
-<div class="workspace-heading"><div><span class="small-label">Your working day at a glance</span><h2>Everything in place.</h2></div><span class="sample-tag">Example</span></div>
-<div aria-label="Workspace tour" class="preview-tabs" role="tablist">
-<button aria-controls="panel-dispatch" aria-selected="true" data-preview-tab="dispatch" id="tab-dispatch" role="tab" type="button">Tasks</button>
-<button aria-controls="panel-care" aria-selected="false" data-preview-tab="care" id="tab-care" role="tab" tabindex="-1" type="button">Maintenance</button>
-<button aria-controls="panel-costs" aria-selected="false" data-preview-tab="costs" id="tab-costs" role="tab" tabindex="-1" type="button">Follow-up</button>
-</div>
-<div aria-labelledby="tab-dispatch" class="preview-panel" id="panel-dispatch" role="tabpanel" tabindex="0">
-<div class="mini-summary"><span>The right task. An available vehicle.</span><span class="pill pill-cyan">Planned</span></div>
-<div class="trip-row"><div aria-hidden="true" class="vehicle-icon"><svg viewbox="0 0 36 24"><path d="M4 17V9h17l6 6h5v5H4zM21 9v7h10"></path><circle cx="10" cy="20" r="3"></circle><circle cx="26" cy="20" r="3"></circle></svg></div><div><strong>Service vehicle 08</strong><span>Site visit · Service team</span></div><span class="time" dir="ltr">09:00</span></div>
-<div aria-hidden="true" class="route-line"><i></i><span></span><i></i></div>
-<div class="route-stops"><span>Office</span><span>Work site</span></div>
-<div class="assignment-row"><span aria-hidden="true" class="person-icon">S</span><span>Salem · Available driver</span><span aria-hidden="true" class="verified-icon">✓</span></div>
-<div class="inline-note"><span aria-hidden="true" class="note-icon"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"></path></svg></span><span>Technical readiness and availability belong together when assigning a vehicle.</span></div>
-</div>
-<div aria-labelledby="tab-care" class="preview-panel" hidden="" id="panel-care" role="tabpanel" tabindex="0">
-<div class="mini-summary"><span>Regular care. A clear record.</span><span class="pill pill-amber">Due soon</span></div>
-<div class="care-item"><span aria-hidden="true" class="care-symbol"><svg viewbox="0 0 24 24"><path d="M19 8a8 8 0 1 0 1 7M19 3v6h-6"></path></svg></span><div><strong>Scheduled maintenance</strong><span>Date, distance, or engine hours</span></div></div>
-<div class="step-list"><div><span aria-hidden="true">✓</span><span>Record the issue</span></div><div><span aria-hidden="true">✓</span><span>Open a work order</span></div><div class="current-step"><span aria-hidden="true">3</span><span>Review work and parts</span></div></div>
-<div class="inline-note"><span aria-hidden="true" class="note-icon"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"></path></svg></span><span>Each action belongs to its vehicle and the related work order.</span></div>
-</div>
-<div aria-labelledby="tab-costs" class="preview-panel" hidden="" id="panel-costs" role="tabpanel" tabindex="0">
-<div class="mini-summary"><span>Know what needs attention.</span><span class="pill pill-cyan">Ready for follow-up</span></div>
-<div class="attention-row"><span aria-hidden="true" class="attention-dot amber"></span><div><strong>Maintenance is approaching</strong><span>Service vehicle 08</span></div><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"></path></svg></div>
-<div class="attention-row"><span aria-hidden="true" class="attention-dot cyan"></span><div><strong>A task needs an assignment</strong><span>Site visit</span></div><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"></path></svg></div>
-<div class="attention-row"><span aria-hidden="true" class="attention-dot blue"></span><div><strong>Stock movement recorded</strong><span>Linked to a work order</span></div><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"></path></svg></div>
-<div class="inline-note"><span aria-hidden="true" class="note-icon"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"></path></svg></span><span>Operational records inform the overview. This tour uses illustrative data.</span></div>
+<div class="fleet-links">
+<a href="#workspace">Sample tour</a>
+<a href="#product">Features</a>
+<a href="docs.en.html">Operator guide</a>
+<a href="https://github.com/GhaylStack/ghayl-fleet">View on GitHub</a><a dir="ltr" href="https://github.com/GhaylStack/ghayl-fleet/releases/tag/v1.1.0">v1.1.0</a>
+<button type="button" data-motion hidden></button>
 </div>
 </div>
-<div class="window-footer"><span aria-hidden="true" class="status-dot"></span><span>From planning to follow-up</span><span aria-hidden="true" class="footer-key">G</span></div>
-</div>
-<div aria-hidden="true" class="product-glow"></div>
-</div>
+<img class="wadi" width="800" height="800" fetchpriority="high" src="assets/identity/wadi-800.webp"
+ srcset="assets/identity/wadi-480.webp 480w, assets/identity/wadi-800.webp 800w, assets/identity/wadi-1200.webp 1200w"
+ sizes="(max-width: 510px) 91vw, (max-width: 850px) 460px, (max-width: 1275px) 43vw, 545px"
+ alt="Turquoise and silver Ghayl Fleet mark above a rocky wadi and glowing water"/>
 </section>
+<div class="tech-strip container" dir="ltr">
+<span><img src="assets/identity/net.svg" width="32" height="32" alt=""/>.NET</span>
+<span><img src="assets/identity/aspire.svg" width="32" height="32" alt=""/>Aspire</span>
+<span><img src="assets/identity/pg-small.png" width="32" height="32" alt=""/>PostgreSQL</span>
+<span><img src="assets/identity/docker.png" width="32" height="32" alt=""/>Docker</span>
+<span><img src="assets/identity/react.svg" width="32" height="32" alt=""/>React</span>
+<span><img src="assets/identity/typescript.svg" width="32" height="32" alt=""/>TypeScript</span>
+<span><img src="assets/identity/vitejs.svg" width="32" height="32" alt=""/>Vite</span>
+<span><img src="assets/identity/tailwindcss.svg" width="32" height="32" alt=""/>Tailwind CSS</span>
+</div>
+
 
 <section id="tour" class="section container tour" aria-labelledby="tour-title">
 <div class="section-heading"><div><span class="eyebrow">Ghayl Fleet</span><h2 id="tour-title">Inside the web app</h2></div><p>Actual screens from a test workspace with synthetic records. Open any image to enlarge it.</p></div>
@@ -133,12 +112,54 @@ Clearer decisions.</h2></div><p>These modules organize daily work around each ve
 to a complete record.</h2><p>The task, vehicle, driver, and changes stay connected. Each step has a clear status, and each team works within its access scope.</p><a class="text-link" href="docs.en.html#workflows"><span>Read the workflow guide</span><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"></path></svg></a></div><ol class="workflow-steps"><li><span aria-hidden="true" class="step-index">01</span><div><h3>Plan</h3><p>Record the task, timing, and practical requirements.</p></div></li><li><span aria-hidden="true" class="step-index">02</span><div><h3>Assign</h3><p>Review availability, eligibility, and the approval policy.</p></div></li><li><span aria-hidden="true" class="step-index">03</span><div><h3>Run</h3><p>Record departure, return, and the required readings.</p></div></li><li><span aria-hidden="true" class="step-index">04</span><div><h3>Review</h3><p>Complete the task and follow its history and notes.</p></div></li></ol></div>
 </section>
 
+<section class="sample container">
+<div><span class="eyebrow">Ghayl Fleet</span><h2>A dispatcher’s day</h2>
+<p>Explore a sample assignment, a maintenance reminder and the follow-up list. These examples use fictional records.</p>
+<a class="text-link" href="docs.en.html#workflows">Open the workflow guide</a></div>
+<div class="hero-product" id="workspace">
+<div class="preview-caption"><span class="preview-label">Interactive tour</span><span>Interface illustration · Sample data</span></div>
+<div class="product-window">
+<div class="window-toolbar"><span class="mini-brand" dir="ltr">G <span>FLEET</span></span><span class="workspace-name">Horizon team</span><span aria-hidden="true" class="avatar">A</span></div>
+<div class="workspace-content">
+<div class="workspace-heading"><div><span class="small-label">Your working day at a glance</span><h2>Everything in place.</h2></div><span class="sample-tag">Example</span></div>
+<div aria-label="Workspace tour" class="preview-tabs" role="tablist">
+<button aria-controls="panel-dispatch" aria-selected="true" data-preview-tab="dispatch" id="tab-dispatch" role="tab" type="button">Tasks</button>
+<button aria-controls="panel-care" aria-selected="false" data-preview-tab="care" id="tab-care" role="tab" tabindex="-1" type="button">Maintenance</button>
+<button aria-controls="panel-costs" aria-selected="false" data-preview-tab="costs" id="tab-costs" role="tab" tabindex="-1" type="button">Follow-up</button>
+</div>
+<div aria-labelledby="tab-dispatch" class="preview-panel" id="panel-dispatch" role="tabpanel" tabindex="0">
+<div class="mini-summary"><span>The right task. An available vehicle.</span><span class="pill pill-cyan">Planned</span></div>
+<div class="trip-row"><div aria-hidden="true" class="vehicle-icon"><svg viewbox="0 0 36 24"><path d="M4 17V9h17l6 6h5v5H4zM21 9v7h10"></path><circle cx="10" cy="20" r="3"></circle><circle cx="26" cy="20" r="3"></circle></svg></div><div><strong>Service vehicle 08</strong><span>Site visit · Service team</span></div><span class="time" dir="ltr">09:00</span></div>
+<div aria-hidden="true" class="route-line"><i></i><span></span><i></i></div>
+<div class="route-stops"><span>Office</span><span>Work site</span></div>
+<div class="assignment-row"><span aria-hidden="true" class="person-icon">S</span><span>Salem · Available driver</span><span aria-hidden="true" class="verified-icon">✓</span></div>
+<div class="inline-note"><span aria-hidden="true" class="note-icon"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"></path></svg></span><span>Technical readiness and availability belong together when assigning a vehicle.</span></div>
+</div>
+<div aria-labelledby="tab-care" class="preview-panel" hidden="" id="panel-care" role="tabpanel" tabindex="0">
+<div class="mini-summary"><span>Regular care. A clear record.</span><span class="pill pill-amber">Due soon</span></div>
+<div class="care-item"><span aria-hidden="true" class="care-symbol"><svg viewbox="0 0 24 24"><path d="M19 8a8 8 0 1 0 1 7M19 3v6h-6"></path></svg></span><div><strong>Scheduled maintenance</strong><span>Date, distance, or engine hours</span></div></div>
+<div class="step-list"><div><span aria-hidden="true">✓</span><span>Record the issue</span></div><div><span aria-hidden="true">✓</span><span>Open a work order</span></div><div class="current-step"><span aria-hidden="true">3</span><span>Review work and parts</span></div></div>
+<div class="inline-note"><span aria-hidden="true" class="note-icon"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"></path></svg></span><span>Each action belongs to its vehicle and the related work order.</span></div>
+</div>
+<div aria-labelledby="tab-costs" class="preview-panel" hidden="" id="panel-costs" role="tabpanel" tabindex="0">
+<div class="mini-summary"><span>Know what needs attention.</span><span class="pill pill-cyan">Ready for follow-up</span></div>
+<div class="attention-row"><span aria-hidden="true" class="attention-dot amber"></span><div><strong>Maintenance is approaching</strong><span>Service vehicle 08</span></div><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"></path></svg></div>
+<div class="attention-row"><span aria-hidden="true" class="attention-dot cyan"></span><div><strong>A task needs an assignment</strong><span>Site visit</span></div><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"></path></svg></div>
+<div class="attention-row"><span aria-hidden="true" class="attention-dot blue"></span><div><strong>Stock movement recorded</strong><span>Linked to a work order</span></div><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"></path></svg></div>
+<div class="inline-note"><span aria-hidden="true" class="note-icon"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"></path></svg></span><span>Operational records inform the overview. This tour uses illustrative data.</span></div>
+</div>
+</div>
+<div class="window-footer"><span aria-hidden="true" class="status-dot"></span><span>From planning to follow-up</span><span aria-hidden="true" class="footer-key">G</span></div>
+</div>
+<div aria-hidden="true" class="product-glow"></div>
+</div>
+</section>
 <section aria-labelledby="foundation-title" class="section container"><div class="foundation-grid"><article class="foundation-card"><span class="eyebrow">Your deployment</span><h2 id="foundation-title">Keep control of your data.</h2><p>Run Fleet with Docker. Assign roles within each workspace and decide who can view or change records.</p></article><article class="ai-card"><div class="ai-card-top"><span class="pill">Reports</span></div><h3>From records to reports.</h3><p>Filter a report by date and review the totals before downloading a spreadsheet or sharing a PDF.</p><a class="text-link" href="docs.en.html#status"><span>See feature availability</span><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"></path></svg></a></article></div></section>
 
 <section aria-labelledby="launch-title" class="container launch-section"><div><span class="eyebrow">Start with clarity</span><h2 id="launch-title">Your first step,
 documented.</h2><p>Requirements, setup instructions, and release boundaries in one guide. Compare the ZIP with its published SHA-256 before extracting it.</p></div><a class="button button-primary" href="docs.en.html"><span>Open the setup guide</span><svg aria-hidden="true" class="directional-arrow" viewbox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"></path></svg></a></section>
 </main>
-<footer class="site-footer container"><a class="brand" href="index.en.html"><img alt="" height="30" src="assets/ghayl-mark.svg" width="28"/><span class="brand-wordmark" dir="ltr">GHAYL <strong>FLEET</strong></span></a><p>Clarity for every journey. Care for every vehicle.</p><div><a href="docs.en.html#release">Release and downloads</a><a href="docs.en.html#status">Release status</a><a href="docs.en.html#privacy">Privacy</a><a href="notices.html#en">Site licenses</a></div></footer>
+<footer class="site-footer container"><a class="brand" href="index.en.html"><img alt="" height="30" src="assets/ghayl-mark.svg" width="28"/><span class="brand-wordmark" dir="ltr">Ghayl <strong>Fleet</strong></span></a><p>Clarity for every journey. Care for every vehicle.</p><div><a href="docs.en.html#release">Release and downloads</a><a href="docs.en.html#status">Release status</a><a href="docs.en.html#privacy">Privacy</a><a href="notices.html#en">Site licenses</a></div></footer>
 <div aria-live="polite" class="toast" data-toast="" hidden="" role="status"></div>
 </body>
 </html>
