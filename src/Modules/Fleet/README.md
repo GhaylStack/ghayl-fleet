@@ -18,11 +18,11 @@ Recurring maintenance is a separate rules resource. A rule can repeat by days, r
 
 Inventory changes use immutable stock movements. Receipts, issues, returns and signed adjustments run inside the same tenant transaction used for their balance check. Negative stock is rejected. A return against a work order cannot exceed what was issued to that order. Receipts update the weighted average unit cost. A completed work order's actual cost is an explicitly supplied total, including parts; reports do not add inventory movement costs again.
 
-Fuel entries represent liquid fuel in litres. Electric vehicles can use vehicle, trip and maintenance functions, but charging energy, live telemetry, GPS tracking, route optimization and predictive AI are not implemented. The API rejects attempts to record litres against an electric vehicle. Backdated fuel entries must preserve the order of recorded odometer readings and never lower the vehicle's current reading.
+Fuel entries represent liquid fuel in litres. For electric and hybrid vehicles, use charging sessions to record kWh and actual cost. The Dashboard accepts individual sessions and validated CSV batches. Fuel-card reconciliation links evidence to a fuel entry without creating a charge. See the [integration guide](../../../docs/integrations/README.md) for optional ordered route estimates, approved device readings and the maintenance outlook. The API rejects attempts to record litres against an electric vehicle. Backdated fuel entries must preserve the order of recorded odometer readings and never lower the vehicle's current reading.
 
 The additional expense ledger records insurance, registration, tolls, parking, lease, acquisition and other actual vehicle costs. It retains the date, workspace currency, final amount and vendor/reference/notes, with revision-checked corrections and activity records. Fuel and maintenance remain in their own records. Expense dates cannot be later than the workspace-local day, amounts are positive with three decimal places, and financial records lock currency changes. Temporary vehicle access permits the existing scoped reads but does not authorize owner-level financial corrections.
 
-`/cost-summary` combines recorded fuel, completed work-order actual totals and additional expenses for accessible vehicles and an inclusive date interval. Inventory movements and estimates are excluded from the sum. It reports the seven additional categories, per-vehicle components and cost per recorded kilometre; the ratio is null without recorded completed-trip distance. Ownership/organizational filters follow the vehicle's current owning unit. Acquisition and lease entries retain the entered amounts: there is no depreciation model, exchange-rate conversion, tax calculation or claim of complete TCO.
+`/cost-summary` combines recorded fuel, charging sessions, completed work-order actual totals and additional expenses for accessible vehicles and an inclusive date interval. Inventory movements and estimates are excluded from the sum. It reports the seven additional categories, per-vehicle components and cost per recorded kilometre; the ratio is null without recorded completed-trip distance. Ownership/organizational filters follow the vehicle's current owning unit. Acquisition and lease entries retain the entered amounts. The Dashboard can compare actuals against a session-only straight-line depreciation estimate for one vehicle. Exchange-rate conversion and tax calculation remain outside the report.
 
 Vehicle and part warranties retain the provider, policy reference, dates, optional odometer limit and user-entered coverage notes. A part warranty can reference an accessible vehicle for mileage comparison; both resources must share organizational scope. Status is computed as scheduled, active, expiring or expired using workspace-local dates and recorded odometer values, with explicit date/km warning codes. The response includes readable part identity. These bounds inform operators; they do not establish that a provider will cover a repair.
 
@@ -30,8 +30,8 @@ Vehicle and part warranties retain the provider, policy reference, dates, option
 
 | Permission | Operations |
 | --- | --- |
-| `Permissions.Fleet.View` | Scoped lists, dashboards, reports and exports |
-| `Permissions.Fleet.Manage` | Vehicles, drivers, temporary assignments, imports and owner-scope expenses |
+| `Permissions.Fleet.View` | Scoped lists, dashboards and reports. Report exports also require Reporting View and Export |
+| `Permissions.Fleet.Manage` | Vehicles, drivers, temporary assignments, imports, charging, fuel-card reconciliation and owner-scope expenses |
 | `Permissions.Fleet.Dispatch` | Trip lifecycle and fuel entries |
 | `Permissions.Fleet.Maintain` | Inspections, work orders, service reminders, recurring rules, warranties and inventory |
 | `Permissions.Fleet.Approve` | Approval of requests awaiting approval |

@@ -1,0 +1,74 @@
+<section class="container" id="technology" aria-labelledby="technology-title">
+  <div class="section-heading">
+    <div><span class="eyebrow">Technology</span><h2 id="technology-title">The tools behind Fleet</h2></div>
+    <a class="text-link" href="docs/en/architecture/">Read the architecture guide</a>
+  </div>
+  <p class="tech-hint" hidden>Select a logo to see how Fleet uses each tool and open its official documentation.</p>
+  <div class="tech-cards">
+    <article class="tech-group" aria-labelledby="tech-services">
+      <div class="tech-heading"><h3 id="tech-services">Server and storage</h3><span dir="ltr" aria-hidden="true">01</span></div>
+      <div class="tech-list">
+        <div class="tech-item">
+          <span class="tech-name"><img loading="lazy" decoding="async" src="assets/identity/net.svg" width="51" height="51" alt=""><bdi dir="ltr">.NET 11</bdi></span>
+          <p>The Fleet API checks availability and permissions before saving a booking.</p>
+          <a href="https://learn.microsoft.com/dotnet/"><bdi dir="ltr">.NET 11</bdi> documentation</a>
+        </div>
+        <div class="tech-item">
+          <span class="tech-name"><img loading="lazy" decoding="async" src="assets/identity/pg-small.png" width="51" height="51" alt=""><bdi dir="ltr">PostgreSQL</bdi></span>
+          <p>Stores vehicle records, odometer readings, trips and work orders.</p>
+          <a href="https://www.postgresql.org/docs/"><bdi dir="ltr">PostgreSQL</bdi> documentation</a>
+        </div>
+        <div class="tech-item">
+          <span class="tech-name"><img loading="lazy" decoding="async" src="assets/identity/docker.png" width="51" height="51" alt=""><bdi dir="ltr">Docker Compose</bdi></span>
+          <p>Starts the web apps, API and storage services together on your server.</p>
+          <a href="https://docs.docker.com/compose/"><bdi dir="ltr">Docker Compose</bdi> documentation</a>
+        </div>
+        <div class="tech-item">
+          <span class="tech-name"><img loading="lazy" decoding="async" src="assets/identity/aspire.svg" width="51" height="51" alt=""><bdi dir="ltr">Aspire</bdi></span>
+          <p>Coordinates services during development so you can run and inspect them together.</p>
+          <a href="https://aspire.dev/get-started/first-app/"><bdi dir="ltr">Aspire</bdi> documentation</a>
+        </div>
+      </div>
+    </article>
+    <article class="tech-group" aria-labelledby="tech-web">
+      <div class="tech-heading"><h3 id="tech-web">Web applications</h3><span dir="ltr" aria-hidden="true">02</span></div>
+      <div class="tech-list">
+        <div class="tech-item">
+          <span class="tech-name"><img loading="lazy" decoding="async" src="assets/identity/react.svg" width="51" height="51" alt=""><bdi dir="ltr">React</bdi></span>
+          <p>Builds the interactive booking calendar, vehicle records and reports.</p>
+          <a href="https://react.dev/learn"><bdi dir="ltr">React</bdi> documentation</a>
+        </div>
+        <div class="tech-item">
+          <span class="tech-name"><img loading="lazy" decoding="async" src="assets/identity/typescript.svg" width="51" height="51" alt=""><bdi dir="ltr">TypeScript</bdi></span>
+          <p>Defines the data types used by the web apps for trips, vehicles and imports.</p>
+          <a href="https://www.typescriptlang.org/docs/"><bdi dir="ltr">TypeScript</bdi> documentation</a>
+        </div>
+        <div class="tech-item">
+          <span class="tech-name"><img loading="lazy" decoding="async" src="assets/identity/vitejs.svg" width="51" height="51" alt=""><bdi dir="ltr">Vite</bdi></span>
+          <p>Runs the development servers and builds the Admin and Dashboard web apps.</p>
+          <a href="https://vite.dev/guide/"><bdi dir="ltr">Vite</bdi> documentation</a>
+        </div>
+        <div class="tech-item">
+          <span class="tech-name"><img loading="lazy" decoding="async" src="assets/identity/tailwindcss.svg" width="51" height="51" alt=""><bdi dir="ltr">Tailwind CSS</bdi></span>
+          <p>Adapts layouts and controls to phone and desktop screens.</p>
+          <a href="https://tailwindcss.com/docs"><bdi dir="ltr">Tailwind CSS</bdi> documentation</a>
+        </div>
+      </div>
+    </article>
+  </div>
+</section>
+<section class="section container" id="docs">
+<div class="section-heading"><div><span class="eyebrow">Documentation</span><h2>Find a Fleet guide</h2></div>
+<form class="guide-search" action="docs/en/" role="search"><input name="q" type="search" aria-label="Search Fleet guides" placeholder="Try fuel cards or work orders"><button class="button button-primary" type="submit">Search</button></form></div>
+<div class="topic-grid"><a href="docs/en/quickstart/">Start locally <span aria-hidden="true">↗</span></a>
+<a href="docs/en/workspace/">First workspace <span aria-hidden="true">↗</span></a>
+<a href="docs/en/permissions/">Roles and access <span aria-hidden="true">↗</span></a>
+<a href="docs/en/devices/">Device integrations <span aria-hidden="true">↗</span></a>
+<a href="docs/en/development/">Developer setup <span aria-hidden="true">↗</span></a>
+<a href="docs/en/backup/">Backup and recovery <span aria-hidden="true">↗</span></a></div>
+</section>
+<!--topic-0--><div class="feature-links"><a href="docs/en/vehicles/">Vehicles and drivers</a><a href="docs/en/import/">Import a CSV</a></div>
+<!--topic-1--><div class="feature-links"><a href="docs/en/trips/">Booking calendar</a><a href="docs/en/routing/">Route estimates</a></div>
+<!--topic-2--><div class="feature-links"><a href="docs/en/maintenance/">Recurring service</a><a href="docs/en/parts/">Stock and purchasing</a></div>
+<!--topic-3--><div class="feature-links"><a href="docs/en/fuel-cards/">Fuel cards</a><a href="docs/en/charging/">EV charging</a></div>
+<!--topic-4--><div class="feature-links"><a href="docs/en/reports/">Cost per kilometre</a><a href="docs/en/expenses/">Other expenses</a></div>

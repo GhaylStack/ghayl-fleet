@@ -3,14 +3,12 @@
 </p>
 
 <p align="center"><strong>Follow each vehicle from booking to service.</strong><br>
-Manage vehicles, driver schedules and operating costs on your own server. Work in English or Arabic without a required paid subscription.</p>
+Ghayl Fleet is an open-source .NET 11 application for managing vehicles, driver schedules and operating costs on your own server. Work in English or Arabic, with support for right-to-left layouts.</p>
 
 <p align="center">
-  <a href="START-HERE.md#source-zip"><strong>Verify and start</strong></a> ·
+  <a href="https://ghaylstack.github.io/ghayl-fleet/docs/en/quickstart/"><strong>Run locally</strong></a> ·
   <a href="https://github.com/GhaylStack/ghayl-fleet/releases/download/v1.1.0/ghayl-fleet-v1.1.0.zip"><strong>Download ZIP</strong></a> ·
-  <a href="https://ghaylstack.github.io/ghayl-fleet/docs.en.html"><strong>Guide</strong></a> ·
-  <a href="https://ghaylstack.github.io/ghayl-fleet/index.en.html">Website</a> ·
-  <a href="https://github.com/GhaylStack/ghayl-fleet/releases/tag/v1.1.0">v1.1.0</a>
+  <a href="https://ghaylstack.github.io/ghayl-fleet/docs/en/"><strong>Fleet handbook</strong></a>
 </p>
 
 <p align="center">
@@ -18,64 +16,52 @@ Manage vehicles, driver schedules and operating costs on your own server. Work i
   <a href="https://github.com/GhaylStack/ghayl-fleet/actions/workflows/install-acceptance.yml"><img alt="Installation and recovery" src="https://github.com/GhaylStack/ghayl-fleet/actions/workflows/install-acceptance.yml/badge.svg?branch=main"></a>
 </p>
 
-<p align="center"><strong>English</strong> · <a href="README.ar.md">العربية</a></p>
-
-# Ghayl Fleet
-
-Start with one vehicle or organize multiple units. Choose a personal, team or organization profile, then set the workspace currency, time zone and approval policy.
+<p align="center"><strong>English</strong> · <a href="README.ar.md">العربية</a> · <a href="https://github.com/GhaylStack/ghayl-fleet/releases/tag/v1.1.0">Release v1.1.0</a> · <a href="https://ghaylstack.github.io/ghayl-fleet/index.en.html#tour">Tour the web app</a></p>
 
 ## Explore Ghayl Fleet
 
-Review an optional OSRM trip estimate in the English desktop interface using sample records.
+[![Travel time and distance for a sample trip in the English web app](site/assets/tour/route-en.png)](site/assets/tour/route-en.png)
 
-<p align="center">
-  <a href="site/assets/tour/route-en.png"><img src="site/assets/tour/route-en.png" width="100%" alt="Trip estimate in the English desktop interface"></a>
-</p>
+<p align="center"><a href="docs/marketing/previews/real-vehicle-ar-desktop.png">Vehicle record in Arabic</a> · <a href="docs/marketing/previews/real-overview-ar-mobile.png">Mobile web overview in Arabic</a> · <a href="site/assets/tour/route-ar.png">Route estimate in Arabic</a></p>
 
-### More screens · the Arabic workspace
-
-These screenshots demonstrate the Arabic interface in an earlier web build connected to PostgreSQL with synthetic records. The vehicle page shows the saved odometer after a 25 km trip. The phone image shows a mobile browser.
-
-<p align="center">
-  <a href="docs/marketing/previews/real-overview-ar-mobile.png"><img src="docs/marketing/previews/real-overview-ar-mobile.png" width="23%" alt="Mobile browser overview with synthetic data"></a>
-  <a href="docs/marketing/previews/real-vehicle-ar-desktop.png"><img src="docs/marketing/previews/real-vehicle-ar-desktop.png" width="73%" alt="Synthetic vehicle after reloading its record"></a>
-</p>
+Use [optional routing](https://ghaylstack.github.io/ghayl-fleet/docs/en/routing/) to estimate distance and driving time for stops in the order you enter them. This example uses local OSRM data for part of Mutrah, Oman. All screenshots use sample records. The vehicle record and mobile overview show an earlier web build.
 
 ## What you can manage
 
+Start with one vehicle or share a fleet across teams. Choose a personal, team or organization [workspace](https://ghaylstack.github.io/ghayl-fleet/docs/en/workspace/) and decide when a trip needs approval or a named driver.
+
 | Task | What you can do |
 | --- | --- |
-| Prepare vehicles | Map CSV columns, preview import errors, check documents and readiness, and open a vehicle record by QR after signing in. |
-| Dispatch | Check availability against the calendar, approve and schedule trips, resolve conflicts and record departure and return readings. |
-| Maintain vehicles | Turn inspection defects into work orders and track service intervals, stock, parts, warranties and tires. |
-| Track costs | Record fuel in litres and charging in kWh. Reconcile fuel-card CSV transactions against existing entries. |
-| Report | Select the date range and vehicle scope, then export CSV, XLSX or PDF with the appropriate permissions. |
+| [Vehicles](https://ghaylstack.github.io/ghayl-fleet/docs/en/vehicles/) | Preview a [CSV import](https://ghaylstack.github.io/ghayl-fleet/docs/en/import/), check documents and readiness, and open a vehicle record by QR after signing in. |
+| [Trips and bookings](https://ghaylstack.github.io/ghayl-fleet/docs/en/trips/) | Find an available vehicle and driver, resolve calendar conflicts and record [temporary assignments](https://ghaylstack.github.io/ghayl-fleet/docs/en/assignments/) without changing ownership. |
+| [Inspections](https://ghaylstack.github.io/ghayl-fleet/docs/en/inspections/) | Turn defects into work orders. Schedule [recurring service](https://ghaylstack.github.io/ghayl-fleet/docs/en/maintenance/) by date, distance or engine hours. |
+| [Parts and purchasing](https://ghaylstack.github.io/ghayl-fleet/docs/en/parts/) | Receive stock, issue parts to a repair and track individual [tires](https://ghaylstack.github.io/ghayl-fleet/docs/en/tires/) and [warranties](https://ghaylstack.github.io/ghayl-fleet/docs/en/warranties/). |
+| [Fuel and charging](https://ghaylstack.github.io/ghayl-fleet/docs/en/charging/) | Record litres and kWh separately. Match [fuel-card transactions](https://ghaylstack.github.io/ghayl-fleet/docs/en/fuel-cards/) to existing entries without counting costs twice. |
+| [Reports](https://ghaylstack.github.io/ghayl-fleet/docs/en/reports/) | Trace costs to repairs, fuel, charging and [other expenses](https://ghaylstack.github.io/ghayl-fleet/docs/en/expenses/). Export the selected period as CSV, XLSX or PDF with the required permissions. |
 
-The web app and server run independently. Distance and duration estimates require optional OSRM setup and regional road data. See [optional integrations](docs/integrations/README.md) and [support limits](KNOWN-LIMITATIONS.md) for tracking, diagnostics and native mobile clients.
+### From booking to cost per kilometre
+
+Schedule a trip and record **1,000 km** at departure and **1,025 km** on return. Completing the trip adds **25 km** to the report. Fleet divides recorded costs by the distance of completed trips in the selected period.
+
+![Trip request, approval when required, scheduling, actual readings and the resulting distance in the report](branding/showcase/request.svg)
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    admin["Admin"] --> api["Authenticated ASP.NET Core API"]
-    dashboard["Fleet Dashboard"] --> api
-    api --> fleet["Fleet module · scoped operations"]
-    fleet --> postgres["PostgreSQL · catalog and tenant data"]
-    api --> storage["RustFS · files"]
-    api --> valkey["Valkey · Data Protection"]
-```
+![Admin, Dashboard and the Expo development client use the Fleet API with PostgreSQL, Valkey and RustFS](branding/showcase/system.svg)
 
-## Start locally
+Admin manages workspaces and accounts. Dashboard handles daily operations. The [ASP.NET Core API](https://ghaylstack.github.io/ghayl-fleet/docs/en/architecture/) checks each request against workspace, role and organizational scope before saving a booking. PostgreSQL stores records, Valkey supports caching and key storage, and RustFS holds uploaded files.
 
-[Verify and extract the ZIP](START-HERE.md#source-zip) into a short path. Use Docker with Linux containers, Compose v2 and an internet connection for the first build. [First run](docs/FIRST-RUN.md) · [Upgrade an existing installation](docs/FIRST-RUN.md#upgrade)
+## Get started · v1.1.0
 
-**Windows with Docker Desktop** — from the extracted release folder
+[Verify the ZIP](START-HERE.md#source-zip) and extract it to a short, writable path. Use Docker with Linux containers, Compose v2 and an internet connection for the first build. If you already have data, follow the [upgrade guide](https://ghaylstack.github.io/ghayl-fleet/docs/en/upgrade/) before running setup.
+
+**Windows with Docker Desktop** · Run in the extracted release folder.
 
 ```powershell
 .\run-local.cmd
 ```
 
-**Linux / WSL2**
+**Linux or WSL2** · Start in the extracted release folder on the Linux filesystem.
 
 ```sh
 cd deploy/docker
@@ -88,13 +74,14 @@ Wait for `migrator` and `rustfs-init` to exit with code `0` and check [API readi
 
 1. Open [Admin](http://localhost:8081) and sign in to `root` as `admin@root.com`. Read `SEED_ADMIN_PASSWORD` locally in `deploy/docker/.env` and change the password after signing in.
 2. Create a workspace with its own administrator account and wait for provisioning to finish.
-3. Open [Dashboard](http://localhost:8082) and sign in with the workspace identifier and its administrator account. Set the time zone, currency and units before adding vehicles.
+3. Open [Dashboard](http://localhost:8082) with the workspace ID and its administrator account. Set the time zone, currency and units before adding vehicles.
 
-Keep `.env` private and the local endpoints on loopback. Read [operations and backups](docs/OPERATIONS.md) before exposing the system to a network.
+Keep `.env` private and the local endpoints on loopback. Review [deployment](https://ghaylstack.github.io/ghayl-fleet/docs/en/deployment/) and [backup and recovery](https://ghaylstack.github.io/ghayl-fleet/docs/en/backup/) before making Fleet available over a network.
 
-## Develop the application
+<details>
+<summary>Develop with Aspire and explore the source</summary>
 
-The solution requires the SDK selected by `global.json`, Node.js matching the client manifests, and PostgreSQL. The included Aspire environment orchestrates local services when Docker is available.
+Use the [SDK selected by the project](global.json), Node.js compatible with both web clients, npm and Docker. Run these commands from the source root.
 
 ```sh
 npm ci --prefix clients/admin
@@ -103,11 +90,7 @@ dotnet build src/GhaylFleet.slnx -c Release
 dotnet run --project src/Host/GhaylFleet.AppHost --launch-profile https
 ```
 
-Development demo accounts and credentials are only for isolated development. Configure production secrets and service origins through the deployment environment.
-
-The operations guide covers explicit migrations, deployment, backups, recovery and upgrades. The operator guide and API contract cover daily workflows and integrations. [Operations](docs/OPERATIONS.md) · [Operator guide](docs/OPERATOR-GUIDE.md) · [API contract](src/Modules/Fleet/API-CONTRACT.md) · [Development](DEVELOPMENT.md)
-
-## Project layout
+Open the endpoints shown in [Aspire](https://ghaylstack.github.io/ghayl-fleet/docs/en/development/). Keep development accounts in an isolated environment.
 
 | Path | Responsibility |
 | --- | --- |
@@ -118,6 +101,20 @@ The operations guide covers explicit migrations, deployment, backups, recovery a
 | `site` | Bilingual product site |
 | `docs` | Product, operations and acceptance documentation |
 
-## License and credits
+</details>
 
-Ghayl Fleet builds on GhaylStack. The source retains the original license and component notices. See the security guide for private reporting and the changelog for the release history. [License](LICENSE) · [Notice](NOTICE) · [Third-party notices](THIRD-PARTY-NOTICES.md) · [Upstream](UPSTREAM.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
+## Release quality
+
+The [v1.1.0 acceptance record](docs/acceptance/v1.1.0.md) covers the web app and server. [GitHub Actions](https://github.com/GhaylStack/ghayl-fleet/actions) shows current checks, including installation and recovery. The [Expo client](https://ghaylstack.github.io/ghayl-fleet/docs/en/mobile/) is available as development source. Physical phones, tracking equipment and diagnostic adapters still require [field validation](KNOWN-LIMITATIONS.md).
+
+## Documentation and community
+
+| I want to… | Go to |
+| --- | --- |
+| Set up or troubleshoot Fleet | [Download and verify](https://ghaylstack.github.io/ghayl-fleet/docs/en/releases/) · [First run](docs/FIRST-RUN.md) · [Startup checks](https://ghaylstack.github.io/ghayl-fleet/docs/en/troubleshooting/) |
+| Run daily operations | [Operator guide](docs/OPERATOR-GUIDE.md) · [Permissions](https://ghaylstack.github.io/ghayl-fleet/docs/en/permissions/) · [Maintenance outlook](https://ghaylstack.github.io/ghayl-fleet/docs/en/outlook/) |
+| Connect other services | [Optional integrations](docs/integrations/README.md) · [Devices](https://ghaylstack.github.io/ghayl-fleet/docs/en/devices/) · [API examples](https://ghaylstack.github.io/ghayl-fleet/docs/en/api/) · [API contract](src/Modules/Fleet/API-CONTRACT.md) |
+| Develop or deploy Fleet | [Developer guide](DEVELOPMENT.md) · [Tests](https://ghaylstack.github.io/ghayl-fleet/docs/en/testing/) · [Operations](docs/OPERATIONS.md) · [Changelog](CHANGELOG.md) |
+| Suggest a feature or report a problem | [Issues](https://github.com/GhaylStack/ghayl-fleet/issues) · [Accessibility](.github/ACCESSIBILITY.md) · [Contributing](CONTRIBUTING.md) · [Private security reports](SECURITY.md) |
+
+Ghayl Fleet builds on [GhaylStack](UPSTREAM.md) and uses the [MIT license](LICENSE). See [NOTICE](NOTICE) and [third-party notices](THIRD-PARTY-NOTICES.md) for credits.

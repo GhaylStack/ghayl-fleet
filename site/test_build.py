@@ -1,15 +1,19 @@
 """Offline structural tests. Fictional fixtures are never published or retained."""
 from contextlib import redirect_stdout
 from hashlib import sha256
+from html import escape
 from io import StringIO
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
+from urllib.parse import urlsplit
+from xml.etree import ElementTree
 from zipfile import ZipFile
 
 import build_public as public
+import handbook
 from package_preview import package
 
 
@@ -78,7 +82,7 @@ class BuildTests(unittest.TestCase):
             if name.startswith("index"):
                 self.assertIn('href="#tour"', text)
                 self.assertEqual(text.count('class="wadi"'), 1)
-                self.assertLess(text.index('#quickstart'), text.index(public.DOWNLOAD))
+                self.assertLess(text.index('/quickstart/'), text.index(public.DOWNLOAD))
                 for size in (480, 800, 1200):
                     asset = "assets/identity/wadi-%d.webp" % size
                     self.assertEqual((root / asset).read_bytes(), (public.ROOT / asset).read_bytes())
@@ -104,6 +108,76 @@ class BuildTests(unittest.TestCase):
                               "docker compose up -d --build", "run-local.cmd", "health/ready"):
                     self.assertIn(value, text)
 
+    def test_handbook_links_and_sitemap_follow_the_project_path(self):
+        for base in (public.PAGES_BASE, self.meta["base"]):
+            with self.subTest(base=base):
+                meta = dict(self.meta, version=public.VERSION, base=base)
+                data = public.render(meta, self.root, source_digest=self.reference)
+                expected = [base + name for name in public.PAGES]
+                for lang, suffix in (("ar", ""), ("en", ".en")):
+                    docs = f"docs/{lang}/"
+                    home = data[f"index{suffix}.html"].decode()
+                    links = public.Page(home, private=False).links
+                    for target in ("", "?search", "quickstart/", "trips/", "maintenance/", "charging/"):
+                        self.assertIn(docs + target, links)
+                    self.assertIn(f'action="{docs}"', home)
+                    self.assertIn(f'href="{docs}"', data[f"docs{suffix}.html"].decode())
+                    expected.append(base + docs)
+                    expected.extend(base + docs + path.stem + "/" for path in (handbook.ROOT / lang).glob("*.md"))
+                    release = data[docs + "releases/index.html"].decode()
+                    for value in (public.DOWNLOAD, public.CHECKSUMS, public.NOTES, self.reference):
+                        self.assertIn(value, release)
+                sitemap = ElementTree.fromstring(data["sitemap.xml"])
+                self.assertCountEqual([node.text for node in sitemap.findall(".//{*}loc")], expected)
+                self.assertIn(f'rel="canonical" href="{base}docs/ar/"', data["docs/index.html"].decode())
+                self.assertFalse(any(path.endswith((".md", ".py", ".zip", ".cjs")) for path in data))
+
+    def test_search_indexes_match_article_sources_and_translations(self):
+        data = public.render(dict(self.meta, version=public.VERSION), self.root, source_digest=self.reference)
+        prefix = urlsplit(self.meta["base"]).path
+        articles = handbook.load_articles({})
+        for lang, other in (("ar", "en"), ("en", "ar")):
+            rows = json.loads(data[f"docs/search-{lang}.json"])
+            paths = [f"docs/{lang}/{slug}/" for slug in articles[lang]]
+            self.assertEqual([row["url"] for row in rows], [prefix + path for path in paths])
+            for slug, path, row in zip(articles[lang], paths, rows):
+                with self.subTest(lang=lang, slug=slug):
+                    html = data[path + "index.html"].decode()
+                    page = public.Page(html, private=False)
+                    peer = f"docs/{other}/{slug}/"
+                    self.assertEqual(page.ids, public.Page(data[peer + "index.html"].decode(), private=False).ids)
+                    self.assertEqual(page.locales, {"ar", "en"})
+                    self.assertIn(prefix + peer, page.links)
+                    self.assertIn(f'rel="canonical" href="{self.meta["base"]}{path}"', html)
+                    self.assertIn(f'{public.PROJECT}/blob/main/site/handbook/{lang}/{slug}.md', page.links)
+                    source = handbook.SOURCES.get(slug, handbook.OPERATOR)
+                    self.assertIn(f"{public.PROJECT}/blob/{public.VERSION}/{source}", page.links)
+                    self.assertTrue((public.ROOT.parent / source).is_file())
+                    self.assertEqual(row["title"], articles[lang][slug]["title"])
+                    self.assertIn("<h1>" + escape(row["title"]) + "</h1>", html)
+                    self.assertIn(articles[other][slug]["title"], row["aliases"])
+                    self.assertTrue(row["text"].strip())
+                    self.assertNotIn("@digest", row["text"])
+
+    def test_handbook_rejects_unknown_topics_and_unapproved_destinations(self):
+        read = handbook.load_articles
+        for href in ("unknown.md", "https://example.com/other", "/outside/"):
+            def changed_articles(tokens):
+                articles = read(tokens)
+                articles["en"]["trips"]["body"] = f"## Review\n\n[Example]({href})"
+                return articles
+
+            with self.subTest(href=href), patch.object(handbook, "load_articles", changed_articles):
+                with self.assertRaisesRegex(ValueError, "Unknown Fleet topic|Invalid output link in docs/en/trips/"):
+                    public.render(self.meta, self.root, source_digest=self.reference)
+
+    def test_handbook_escapes_raw_markup_and_code_examples(self):
+        page = {"body": "## Review\n\n<script>x()</script>\n\n```html\n<img src=x>\n```"}
+        body, _, _ = handbook.render_article(page, "en", {}, "/docs/en/")
+        for literal in ("<script>x()</script>", "<img src=x>"):
+            self.assertNotIn(literal, body)
+            self.assertIn(escape(literal), body)
+
     def test_gallery_rejects_unreviewed_screenshots(self):
         replacement = self.root / "replacement.png"
         replacement.write_bytes(b"unreviewed")
@@ -116,6 +190,7 @@ class BuildTests(unittest.TestCase):
         root = self.out / "public"
         self.assertFalse((root / "fixture.zip").exists())
         self.assertFalse((root / "media").exists())
+        self.assertFalse((root / "docs").exists())
         self.assertIn('/nested/fleet/index.en.html', (root / "404.html").read_text(encoding="utf8"))
         self.assertIn('noindex', (root / "404.html").read_text(encoding="utf8"))
         for name in public.PAGES:

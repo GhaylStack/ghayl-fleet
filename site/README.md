@@ -1,22 +1,46 @@
 # Ghayl Fleet site
 
-The overview and operator guide have paired Arabic and English HTML files. Edit both versions together and keep section IDs aligned. Each language works without scripts. The language link preserves the current section with JavaScript enabled. Older links using `?lang=en` or `?lang=ar` redirect locally. Only theme preference uses browser storage.
+The release site combines a bilingual product tour, a searchable handbook and the original single-page guides. Arabic is the default. The articles and navigation work without JavaScript. Scripts add search, code copying, theme selection and language switching at the current section. Only the theme preference uses browser storage.
+
+## Edit the handbook
+
+Update both `handbook/ar/<slug>.md` and `handbook/en/<slug>.md` together. Begin each file with a single `#` title, a one-paragraph summary and a `##` section, separated by blank lines. Keep headings in the same order so the generated `#part-2` style links lead to the same section when switching languages. Link to another topic with a relative Markdown filename such as `[Trips](trips.md)`. Use fenced code blocks for commands. The renderer escapes raw HTML.
+
+Register new slugs in `SECTIONS` in `handbook.py`. Check the release reference in `SOURCES` against the tagged product or use the operator guide default. Article source links point to the documentation on `main`. The builder resolves the download, checksum, release notes and verified archive digest in each release article. It generates both directories, the per-language search catalogs, translation aliases and the sitemap. The layout adapts the [GhaylStack documentation](https://github.com/GhaylStack/GhaylStack.github.io/tree/400b04f0d03eeb48879b03a69cd844fc2a1d1772/docs) for the Fleet project path.
+
+Edit `index.html`, `index.en.html` and the paired `handbook/home-*.html` fragments for product links. Maintain matching section IDs in `docs.html` and `docs.en.html` to preserve existing bookmarks. Keep the legacy `?lang=en` and `?lang=ar` links working. Review any new external destination before allowing it in the builder.
 
 ## GitHub Pages · موقع الإصدار
 
-Build from the repository root at a clean site commit with the release tag fetched. Use an unused destination outside the checkout. The ZIP must match the Git archive of tag `v1.1.0` with the `ghayl-fleet-v1.1.0/` prefix. Publish only the contents of `public/`, including `.nojekyll`, under [the Fleet project path](https://ghaylstack.github.io/ghayl-fleet/). The build writes hashes and a receipt outside the site, embeds the ZIP digest in both guides, and copies no archives or recordings.
+Use Python 3.10 or later with an activated virtual environment. Install the pinned Markdown renderer for the public build and test suite. Run these commands from the repository root at a clean site commit with the release tag fetched. Use an unused destination outside the checkout. The ZIP must match the Git archive of tag `v1.1.0` with the `ghayl-fleet-v1.1.0/` prefix. Publish only the contents of `public/`, including `.nojekyll`, under [the Fleet project path](https://ghaylstack.github.io/ghayl-fleet/). The build writes hashes and a receipt outside the site, embeds the ZIP digest in the guides and copies no archives or recordings.
 
-ابنِ الموقع من جذر المستودع من نسخة نظيفة مع جلب وسم الإصدار، واختر مجلدًا جديدًا خارج المستودع. يتحقق البناء من تطابق الحزمة مع أرشيف وسم الإصدار في Git ويعرض بصمتها في الدليلين. انشر محتويات `public/` وحدها في مسار المشروع، بما فيها `.nojekyll`. يبقى سجل البناء خارج الموقع.
+استخدم Python 3.10 أو أحدث وثبّت متطلبات التوثيق في بيئة افتراضية. ابنِ الموقع من جذر المستودع من نسخة نظيفة مع جلب وسم الإصدار، واختر مجلدًا جديدًا خارج المستودع. يتحقق البناء من تطابق الحزمة مع أرشيف وسم الإصدار في Git ويعرض بصمتها في الدليلين. انشر محتويات `public/` وحدها في مسار المشروع، بما فيها `.nojekyll`. يبقى سجل البناء خارج الموقع.
 
 ```sh
+python -m pip install -r site/requirements-docs.txt
+(cd site && python -B -m unittest -v test_build)
+node --check site/app.js
+node --check site/handbook/docs.js
 python -B site/build_public.py --source-release ../ghayl-fleet-v1.1.0.zip ../fleet-pages
 ```
 
 Keep the site revision separate from the tagged source ZIP. Check both hashes in the receipt. Copy the approved identity files unchanged. Never run `render-abstract-strata.py` or `render-technology-labels.py` during build or deployment.
 
-## Review on loopback
+## Test the public build locally
 
-From the source root, use an empty destination outside the checkout. Python uses its standard library.
+The dashboard lockfile supplies Playwright. Install its dependencies and Chromium once, then run the site suite from the repository root in a POSIX shell. Point `FLEET_SITE_OUTPUT` at the generated `public/` directory containing `index.html`.
+
+```sh
+(cd clients/dashboard && npm ci && npx playwright install chromium)
+export FLEET_SITE_OUTPUT="$PWD/../fleet-pages/public"
+(cd site && node ../clients/dashboard/node_modules/playwright/cli.js test handbook.spec.cjs --browser chromium)
+```
+
+`handbook.spec.cjs` serves the generated files through intercepted requests under `/ghayl-fleet/` and blocks external requests. No running Fleet instance is required. It checks both languages at widths from 320 to 1440 pixels, search, keyboard navigation, section switching, themes and reading without JavaScript. Inspect screenshots under `site/test-results/`. These checks use simulated browser viewports. Test real devices and assistive technology separately.
+
+## Review the private preview on loopback
+
+The smaller private preview contains the original single-page guides. Use the public build above to review the generated handbook and release screenshots. From the source root, use an empty destination outside the checkout. This preview uses only the Python standard library.
 
 ```sh
 node --check site/app.js
@@ -51,7 +75,7 @@ The release builder includes only four reviewed screenshots with fixed hashes. T
 
 Use Python 3.9 or later. From the project root run `python -B site/package_preview.py ../preview.zip` with an unused filename. The archive contains the same loopback stage, fixed ZIP metadata and opening instructions. Only the allowlisted site assets enter the package. Source scripts, application archives and private recordings stay outside it. Compare the printed SHA-256 on repeat builds.
 
-Run offline checks from `site/` with `python -B -m unittest -v test_build`. Test media are disposable byte fixtures for structural checks. They provide no playback or product evidence.
+The offline unit tests above use disposable media fixtures for structural checks. They provide no playback or product evidence.
 
 ## Separate binary installer builds
 

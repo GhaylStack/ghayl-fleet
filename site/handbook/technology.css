@@ -1,0 +1,90 @@
+/* Technology groups follow the GhaylStack cards, with Fleet-specific roles. */
+#technology .section-heading {margin-bottom:16px}
+.tech-hint {color:var(--muted-strong);font-size:17px}
+.tech-cards {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:24px}
+.tech-group {
+  position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;
+  border:1px solid var(--line);border-radius:24px 7px;padding:25px;
+  background:radial-gradient(320px circle at 12% 30%,#12b8c424,transparent 80%),
+    linear-gradient(128deg,#146b9d24,transparent),var(--surface);
+  box-shadow:0 10px 30px #00112525;
+}
+.tech-group:before {
+  content:"";position:absolute;inset:0;z-index:-1;opacity:.42;pointer-events:none;
+  background:repeating-radial-gradient(ellipse at 108% -45%,transparent 0 18px,#45dde445 19px,transparent 20px);
+  mask-image:linear-gradient(218deg,black,transparent 41%);
+}
+.tech-group:nth-child(even):before {
+  background:linear-gradient(90deg,#45dde445 1px,transparent 1px),linear-gradient(#45dde445 1px,transparent 1px);
+  background-size:21px 21px;mask-image:radial-gradient(ellipse at 87% 0,black,transparent 58%);
+}
+.tech-group:after {
+  content:"";position:absolute;inset-inline-start:0;top:0;width:45%;height:2px;
+  background:linear-gradient(90deg,var(--accent-deep),transparent);
+}
+[dir=rtl] .tech-group:after {transform:scaleX(-1)}
+.tech-group:is(:hover,:focus-within) {border-color:var(--accent)}
+.tech-group:is(:hover,:focus-within):after {width:95%}
+[data-theme=light] .tech-group {
+  background:radial-gradient(360px circle at 95% 0,#45dde41f,transparent 85%),linear-gradient(145deg,#fff 26%,#edf6fb);
+  box-shadow:0 16px 32px -19px #0d3a6040;
+}
+.tech-heading {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tech-heading h3 {font-size:clamp(21px,2vw,27px)}
+.tech-heading span {
+  color:var(--accent);font:13px ui-monospace,monospace;letter-spacing:.12em;
+  padding:3px 9px;border-radius:20px;border:1px solid var(--line);background:var(--surface);
+}
+.tech-item,.tech-info {border-top:1px solid var(--line);padding-top:15px;margin-top:16px}
+.tech-item .tech-name {display:flex;align-items:center;gap:14px;margin-bottom:10px;font-weight:700}
+.tech-group p {font-size:16px;line-height:1.65;color:var(--muted-strong);margin-bottom:6px}
+.tech-group a {display:inline-block;font-size:15px;font-weight:700;color:var(--accent);padding:4px 0}
+.tech-group a:is(:hover,:focus-visible) {text-decoration:underline;text-underline-offset:4px}
+.tech-group a:after {
+  content:"";display:inline-block;width:.7em;height:.7em;margin-inline-start:.5em;
+  background:linear-gradient(currentColor,currentColor) top/100% 2px no-repeat,
+    linear-gradient(currentColor,currentColor) right/2px 100% no-repeat,
+    linear-gradient(135deg,transparent 43%,currentColor 44% 56%,transparent 57%);
+}
+[dir=rtl] .tech-group a:after {transform:scaleX(-1)}
+.tech-choices {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:24px 0 14px}
+.tech-mark {
+  padding:10px 2px;border:1px solid transparent;border-radius:15px 5px;
+  color:var(--text);font-size:14px;font-weight:700;line-height:1.35;background:transparent;
+}
+.tech-name img {object-fit:contain;filter:drop-shadow(0 4px 6px #0012241f);border-radius:9px}
+.tech-mark .tech-name {display:flex;flex-direction:column;align-items:center;gap:14px}
+.tech-mark[aria-pressed=true] {
+  border-color:var(--accent);color:var(--accent);
+  background:radial-gradient(ellipse at 50% 0,#45dde421,transparent 90%),#146b9d1a;
+}
+[data-theme=light] .tech-mark[aria-pressed=true] {color:#074b72;background:#e3f6fa}
+.tech-mark:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+.tech-mark:is(:hover,:focus-visible) img {filter:drop-shadow(0 3px 9px #12b8c450)}
+.tech-info {margin-top:auto}
+.tech-info p {min-height:3.3em}
+@media(max-width:950px){.tech-cards {grid-template-columns:minmax(0,1fr)}}
+@media(max-width:540px){
+  .tech-group {padding:18px}
+  .tech-choices {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tech-info p {min-height:4.95em}
+}
+@media(prefers-reduced-motion:no-preference){
+  .tech-group:after {transition:width .3s}
+  .tech-mark .tech-name {transition:transform .25s}
+  .tech-mark:is(:hover,:focus-visible) .tech-name {transform:translateY(-3px) scale(1.04)}
+  :is(.tech-strip,.tech-mark) img[src$="net.svg"] {animation:tech-runtime 4s ease-in-out infinite}
+  :is(.tech-strip,.tech-mark) img[src$="pg-small.png"] {animation:tech-elephant 5s ease-in-out infinite}
+  :is(.tech-strip,.tech-mark) img[src$="docker.png"] {animation:fleet-sail 4.8s ease-in-out infinite}
+  :is(.tech-strip,.tech-mark) img[src$="aspire.svg"] {animation:tech-ascend 4.2s ease-in-out infinite}
+  :is(.tech-strip,.tech-mark) img[src$="react.svg"] {animation:fleet-rotate 24s linear infinite}
+  :is(.tech-strip,.tech-mark) img[src$="typescript.svg"] {animation:tech-type 3.5s ease-in-out infinite}
+  :is(.tech-strip,.tech-mark) img[src$="vitejs.svg"] {animation:tech-spark 3s ease-in-out infinite}
+  :is(.tech-strip,.tech-mark) img[src$="tailwindcss.svg"] {animation:tech-breeze 4s ease-in-out infinite}
+}
+@keyframes tech-runtime {33%{transform:scale(1.055)}67%{transform:translateY(-2px)}}
+@keyframes tech-elephant {33%{transform:rotate(4deg) translateY(1px)}67%{transform:rotate(-3deg) translateY(-2px)}}
+@keyframes tech-ascend {33%{transform:translateY(-2px)}67%{transform:translateY(-5px) scale(1.04)}}
+@keyframes tech-type {33%{transform:translateY(1px) scale(.97)}67%{transform:translateY(-1px)}}
+@keyframes tech-spark {33%{transform:translate(-2px,3px) rotate(-3deg)}67%{transform:translate(2px,-4px) rotate(2deg)}}
+@keyframes tech-breeze {33%{transform:translate(-3px,1px) rotate(-2deg)}67%{transform:translate(3px,-2px) rotate(2deg)}}

@@ -11,8 +11,9 @@
 <title>Ghayl Fleet · Self-hosted fleet and maintenance management</title>
 <link href="assets/favicon.svg" rel="icon" type="image/svg+xml"/>
 <link as="font" crossorigin="" href="assets/fonts/tajawal-arabic-700.woff2" rel="preload" type="font/woff2"/>
-<link href="styles.css?v=wadi1" rel="stylesheet"/>
-<script defer="" src="app.js?v=wadi1"></script>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('ghayl-fleet-site-theme')||(matchMedia('(prefers-color-scheme:light)').matches?'light':'dark')}catch{}</script>
+<link href="styles.css?v=fleet110c" rel="stylesheet"/>
+<script defer="" src="app.js?v=fleet110c"></script>
 <link href="index.html" hreflang="ar" rel="alternate"/><link href="index.en.html" hreflang="en" rel="alternate"/><noscript><style>[data-theme-toggle],[data-menu-toggle],[data-copy],.preview-tabs,.audience-switch{display:none!important}.preview-panel[hidden]{display:block!important;margin-top:2rem}@media(max-width:760px){
   .site-header{position:static;height:auto}
   .header-inner{flex-wrap:wrap;padding-block:.75rem}
@@ -27,14 +28,18 @@
 <span class="brand-wordmark" dir="ltr">Ghayl <strong>Fleet</strong></span>
 </a>
 <nav aria-label="Main navigation" class="main-nav" id="main-nav">
-<a href="#product">Product</a>
-<!--tour-link--><a href="#workflow">How it works</a>
-<a href="docs.en.html">Getting started</a>
+<!--tour-link--><a href="#product">Features</a>
+<a href="#workflow">Workflow</a>
+<a href="#architecture">Architecture</a>
+<!--tech-link-->
+<a href="docs.en.html">Docs</a>
 </nav>
 <div class="header-actions">
-<a aria-label="التبديل إلى العربية" class="language-button" data-language-toggle="" href="index.html" lang="ar">عربي</a>
+<a aria-label="التبديل إلى العربية" class="language-button" data-language-toggle="" href="index.html" lang="ar">العربية</a>
+<!--search-link-->
 <button aria-label="Switch to light theme" class="icon-button" data-theme-toggle="" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"></path></svg></button>
 <button aria-controls="main-nav" aria-expanded="false" aria-label="Open navigation" class="icon-button menu-toggle" data-menu-toggle="" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button>
+<!--github-link-->
 </div>
 </div>
 </header>
@@ -50,17 +55,18 @@
 <a class="button button-quiet" href="docs.en.html#release">Download ZIP ↓</a>
 </div>
 <div class="fleet-links">
-<a href="#workspace">Sample tour</a>
+<a href="#workspace">Sample dispatch</a>
 <a href="#product">Features</a>
-<a href="docs.en.html">Operator guide</a>
+<a href="docs.en.html">Handbook</a>
 <!--source-actions-->
 <button type="button" data-motion hidden></button>
 </div>
 </div>
-<img class="wadi" width="800" height="800" fetchpriority="high" src="assets/identity/wadi-800.webp"
+<svg class="current" viewBox="0 0 1200 500" preserveAspectRatio="none" aria-hidden="true"><path class="ribbon" d="M-40 270 C250 480 370 70 615 205 S980 345 1240 90"/><path class="ribbon" d="M-40 275 C250 476 370 81 615 210 S980 334 1240 96"/><path class="ribbon" d="M-40 280 C250 472 370 92 615 215 S980 323 1240 102"/><path class="glint" style="animation-delay:-0.86s" d="M-40 280 C250 472 370 92 615 215 S980 323 1240 102"/><path class="ribbon" d="M-40 285 C250 468 370 103 615 220 S980 312 1240 108"/><path class="ribbon" d="M-40 290 C250 464 370 114 615 225 S980 301 1240 114"/><path class="ribbon" d="M-40 295 C250 460 370 125 615 230 S980 290 1240 120"/><path class="ribbon" d="M-40 300 C250 456 370 136 615 235 S980 279 1240 126"/><path class="ribbon" d="M-40 305 C250 452 370 147 615 240 S980 268 1240 132"/><path class="ribbon" d="M-40 310 C250 448 370 158 615 245 S980 257 1240 138"/><path class="ribbon" d="M-40 315 C250 444 370 169 615 250 S980 246 1240 144"/><path class="ribbon" d="M-40 320 C250 440 370 180 615 255 S980 235 1240 150"/><path class="glint" style="animation-delay:-4.3s" d="M-40 320 C250 440 370 180 615 255 S980 235 1240 150"/><path class="ribbon" d="M-40 325 C250 436 370 191 615 260 S980 224 1240 156"/><path class="ribbon" d="M-40 330 C250 432 370 202 615 265 S980 213 1240 162"/><path class="ribbon" d="M-40 335 C250 428 370 213 615 270 S980 202 1240 168"/><path class="ribbon" d="M-40 340 C250 424 370 224 615 275 S980 191 1240 174"/><path class="ribbon" d="M-40 345 C250 420 370 235 615 280 S980 180 1240 180"/><path class="ribbon" d="M-40 350 C250 416 370 246 615 285 S980 169 1240 186"/><path class="ribbon" d="M-40 355 C250 412 370 257 615 290 S980 158 1240 192"/><path class="ribbon" d="M-40 360 C250 408 370 268 615 295 S980 147 1240 198"/><path class="ribbon" d="M-40 365 C250 404 370 279 615 300 S980 136 1240 204"/><path class="glint" style="animation-delay:-8.17s" d="M-40 365 C250 404 370 279 615 300 S980 136 1240 204"/><path class="ribbon" d="M-40 370 C250 400 370 290 615 305 S980 125 1240 210"/><path class="ribbon" d="M-40 375 C250 396 370 301 615 310 S980 114 1240 216"/><path class="ribbon" d="M-40 380 C250 392 370 312 615 315 S980 103 1240 222"/></svg>
+<div class="landscape"><img class="wadi" width="800" height="800" fetchpriority="high" src="assets/identity/wadi-800.webp"
  srcset="assets/identity/wadi-480.webp 480w, assets/identity/wadi-800.webp 800w, assets/identity/wadi-1200.webp 1200w"
  sizes="(max-width: 510px) 91vw, (max-width: 850px) 460px, (max-width: 1275px) 43vw, 545px"
- alt="Turquoise and silver Ghayl Fleet mark above a rocky wadi and glowing water"/>
+ alt="Turquoise and silver Ghayl Fleet mark above a rocky wadi and glowing water"/><svg class="water" viewBox="0 0 420 420" aria-hidden="true"><path pathLength="100" d="M207 313 C194 316 184 319 201 321 S244 324 235 329 S161 340 178 345 S275 351 245 361 S145 375 183 384 S259 397 198 418"/><path pathLength="100" d="M210 314 C190 318 196 320 216 322 S254 327 230 332 S166 340 188 346 S273 350 252 361 S155 377 194 385 S269 399 221 420"/></svg></div>
 </section>
 <div class="tech-strip container" dir="ltr">
 <span><img src="assets/identity/net.svg" width="32" height="32" alt=""/>.NET</span>
@@ -76,7 +82,7 @@
 
 <!--product-tour-->
 <section aria-labelledby="audience-title" class="audiences container">
-<div class="section-heading compact"><span class="eyebrow">Built around the way you work</span><h2 id="audience-title">Start at your scale. Work your way.</h2></div>
+<div class="section-heading compact"><span class="eyebrow">Built around the way you work</span><h2 id="audience-title">Choose your operating profile</h2></div>
 <div aria-label="Choose a working style" class="audience-switch" role="group">
 <button aria-pressed="true" data-audience="owner" type="button">Individuals &amp; small teams</button>
 <button aria-pressed="false" data-audience="team" type="button">Businesses &amp; operations</button>
@@ -86,21 +92,19 @@
 </section>
 
 <section aria-labelledby="product-title" class="section container" id="product">
-<div class="section-heading"><div><span class="eyebrow">One operational workspace</span><h2 id="product-title">Connected details.
-Clearer decisions.</h2></div><p>These modules organize daily work around each vehicle, with configurable permissions and working rules.</p></div>
+<div class="section-heading"><div><span class="eyebrow">One operational workspace</span><h2 id="product-title">What you can manage</h2></div><p>Start with vehicle records, then connect bookings, maintenance and operating costs within each workspace.</p></div>
 <div class="feature-grid">
-<article class="feature-card feature-card-wide"><span aria-hidden="true" class="feature-number">01</span><div class="feature-icon"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="m5 11 2-5h10l2 5M4 11h16v7H4zM7 18v2m10-2v2M7 14h2m6 0h2"></path></svg></div><h3>One record for every vehicle</h3><p>Identity, ownership, assignments, readings, and technical status. Understand how a vehicle is used and what has happened to it.</p><div aria-hidden="true" class="vehicle-chips"><span>Identity</span><span>Assignments</span><span>History</span><span>Maintenance</span></div></article>
-<article class="feature-card"><span aria-hidden="true" class="feature-number">02</span><div class="feature-icon"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M6 3v4m12-4v4M3 10h18M4 5h16v16H4zM7 14h3m4 0h3m-10 4h3"></path></svg></div><h3>Tasks and assignments</h3><p>Check bookings and driver availability. Enable local driving estimates for covered streets in Mutrah, Oman.</p></article>
-<article class="feature-card"><span aria-hidden="true" class="feature-number">03</span><div class="feature-icon"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M14 5a5 5 0 0 0-6 6L3 16v5h5l5-5a5 5 0 0 0 6-6l-3 3-5-5z"></path></svg></div><h3>Preventive care and warranties</h3><p>Recurring rules create due work orders and advance after completion. Follow inspections and warranty coverage for vehicles and parts.</p></article>
-<article class="feature-card"><span aria-hidden="true" class="feature-number">04</span><div class="feature-icon"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M4 21V4h10v17M3 21h12M6 7h6v5H6zM14 10h2v7a2 2 0 0 0 4 0V9l-3-4m1 1v4h2"></path></svg></div><h3>Fuel, parts, and expenses</h3><p>Match fuel card transactions to recorded purchases without counting them twice. Review charging, maintenance and parts separately.</p></article>
-<article class="feature-card"><span aria-hidden="true" class="feature-number">05</span><div class="feature-icon"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M4 4v16h16M8 16v-4m5 4V8m5 8V5"></path></svg></div><h3>An understandable overview</h3><p>See recorded costs for each vehicle, cost per kilometre, activity, and upcoming dates. Open the records behind the totals.</p></article>
+<article class="feature-card feature-card-wide"><span aria-hidden="true" class="feature-number">01</span><div class="feature-icon"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="m5 11 2-5h10l2 5M4 11h16v7H4zM7 18v2m10-2v2M7 14h2m6 0h2"></path></svg></div><h3>One record for every vehicle</h3><p>Identity, ownership, assignments, readings, and technical status. Understand how a vehicle is used and what has happened to it.</p><div aria-hidden="true" class="vehicle-chips"><span>Identity</span><span>Assignments</span><span>History</span><span>Maintenance</span></div><!--topic-0--></article>
+<article class="feature-card"><span aria-hidden="true" class="feature-number">02</span><div class="feature-icon"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M6 3v4m12-4v4M3 10h18M4 5h16v16H4zM7 14h3m4 0h3m-10 4h3"></path></svg></div><h3>Trips and availability</h3><p>Check bookings and driver availability. Enable local driving estimates for covered streets in Mutrah, Oman.</p><!--topic-1--></article>
+<article class="feature-card"><span aria-hidden="true" class="feature-number">03</span><div class="feature-icon"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M14 5a5 5 0 0 0-6 6L3 16v5h5l5-5a5 5 0 0 0 6-6l-3 3-5-5z"></path></svg></div><h3>Preventive care and warranties</h3><p>Recurring rules create due work orders and advance after completion. Follow inspections and warranty coverage for vehicles and parts.</p><!--topic-2--></article>
+<article class="feature-card"><span aria-hidden="true" class="feature-number">04</span><div class="feature-icon"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M4 21V4h10v17M3 21h12M6 7h6v5H6zM14 10h2v7a2 2 0 0 0 4 0V9l-3-4m1 1v4h2"></path></svg></div><h3>Fuel cards and charging</h3><p>Match fuel card transactions to recorded purchases without counting them twice. Review charging, maintenance and parts separately.</p><!--topic-3--></article>
+<article class="feature-card"><span aria-hidden="true" class="feature-number">05</span><div class="feature-icon"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M4 4v16h16M8 16v-4m5 4V8m5 8V5"></path></svg></div><h3>Cost per kilometre</h3><p>See recorded costs for each vehicle, cost per kilometre, activity, and upcoming dates. Open the records behind the totals.</p><!--topic-4--></article>
 <article class="feature-card feature-card-wide feature-platform"><span aria-hidden="true" class="feature-number">06</span><div class="feature-icon"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="m12 3 9 4v5c0 5-9 9-9 9S3 17 3 12V7zM8 12l3 3 5-6"></path></svg></div><h3>Rules that fit your team</h3><p>Start with guided setup and mapped CSV imports. Configure approvals, roles, organizational structure, units, and currency.</p><a class="text-link" href="docs.en.html#configuration"><span>Explore workspace configuration</span><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"></path></svg></a></article>
 </div>
 </section>
 
 <section aria-labelledby="workflow-title" class="workflow-section" id="workflow">
-<div class="container workflow-layout"><div class="workflow-intro"><span class="eyebrow">A workflow with a clear outcome</span><h2 id="workflow-title">From a simple request
-to a complete record.</h2><p>The task, vehicle, driver, and changes stay connected. Each step has a clear status, and each team works within its access scope.</p><a class="text-link" href="docs.en.html#workflows"><span>Read the workflow guide</span><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"></path></svg></a></div><ol class="workflow-steps"><li><span aria-hidden="true" class="step-index">01</span><div><h3>Plan</h3><p>Record the task, timing, and practical requirements.</p></div></li><li><span aria-hidden="true" class="step-index">02</span><div><h3>Assign</h3><p>Review availability, eligibility, and the approval policy.</p></div></li><li><span aria-hidden="true" class="step-index">03</span><div><h3>Run</h3><p>Record departure, return, and the required readings.</p></div></li><li><span aria-hidden="true" class="step-index">04</span><div><h3>Review</h3><p>Complete the task and follow its history and notes.</p></div></li></ol></div>
+<div class="container workflow-layout"><div class="workflow-intro"><span class="eyebrow">One completed trip</span><h2 id="workflow-title">From booking to cost per kilometre</h2><p>A vehicle leaves at 1,000 km and comes back at 1,025 km. Follow those 25 km from the calendar to the cost report.</p><a class="text-link" href="docs.en.html#workflows"><span>Read the workflow guide</span><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"></path></svg></a></div><ol class="workflow-steps"><li><span aria-hidden="true" class="step-index">01</span><div><h3>Book a time</h3><p>Check the vehicle and driver in the calendar.</p></div></li><li><span aria-hidden="true" class="step-index">02</span><div><h3>Approve and assign</h3><p>Apply the approval policy and check readiness before departure.</p></div></li><li><span aria-hidden="true" class="step-index">03</span><div><h3>Record the readings</h3><p>Start at 1,000 km. Complete the trip at 1,025 km.</p></div></li><li><span aria-hidden="true" class="step-index">04</span><div><h3>Review the report</h3><p>The completed trip adds 25 km to the distance used for cost per kilometre.</p></div></li></ol></div>
 </section>
 
 <section class="sample container">
@@ -145,10 +149,18 @@ to a complete record.</h2><p>The task, vehicle, driver, and changes stay connect
 <div aria-hidden="true" class="product-glow"></div>
 </div>
 </section>
-<section aria-labelledby="foundation-title" class="section container"><div class="foundation-grid"><article class="foundation-card"><span class="eyebrow">Your deployment</span><h2 id="foundation-title">Keep control of your data.</h2><p>Run Fleet with Docker. Assign roles within each workspace and decide who can view or change records.</p></article><article class="ai-card"><div class="ai-card-top"><span class="pill">Reports</span></div><h3>From records to reports.</h3><p>Filter a report by date and review the totals before downloading a spreadsheet or sharing a PDF.</p><a class="text-link" href="docs.en.html#status"><span>See feature availability</span><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"></path></svg></a></article></div></section>
-
-<section aria-labelledby="launch-title" class="container launch-section"><div><span class="eyebrow">Start with clarity</span><h2 id="launch-title">Your first step,
-documented.</h2><p>Requirements, setup instructions, and release boundaries in one guide. Compare the ZIP with its published SHA-256 before extracting it.</p></div><a class="button button-primary" href="docs.en.html"><span>Open the setup guide</span><svg aria-hidden="true" class="directional-arrow" viewbox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"></path></svg></a></section>
+<section id="architecture" class="section container">
+<div class="section-heading"><div><span class="eyebrow">Architecture</span><h2>How a booking is saved</h2></div>
+<p>The calendar shows an opening. The server checks it again when you save, so two dispatchers cannot reserve the same vehicle at the same time.</p></div>
+<ol class="system-flow">
+<li><bdi>Dashboard</bdi><strong>Request</strong><p>Send the vehicle, driver and time window.</p></li>
+<li><bdi>ASP.NET Core</bdi><strong>Access</strong><p>Resolve the workspace and check Dispatch rights.</p></li>
+<li><bdi>Fleet</bdi><strong>Availability</strong><p>Check readiness, custody and overlapping trips.</p></li>
+<li><bdi>PostgreSQL</bdi><strong>Saved booking</strong><p>Commit the accepted booking and refresh the calendar.</p></li>
+</ol>
+</section>
+<!--handbook-->
+<section aria-labelledby="launch-title" class="container launch-section"><div><span class="eyebrow">Start with clarity</span><h2 id="launch-title">Ready for your first vehicle?</h2><p>Requirements, setup instructions, and release boundaries in one guide. Compare the ZIP with its published SHA-256 before extracting it.</p></div><a class="button button-primary" href="docs.en.html"><span>Browse documentation</span><svg aria-hidden="true" class="directional-arrow" viewbox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"></path></svg></a></section>
 </main>
 <footer class="site-footer container"><a class="brand" href="index.en.html"><img alt="" height="30" src="assets/ghayl-mark.svg" width="28"/><span class="brand-wordmark" dir="ltr">Ghayl <strong>Fleet</strong></span></a><p>Clarity for every journey. Care for every vehicle.</p><div><a href="docs.en.html#release">Release and downloads</a><a href="docs.en.html#status">Release status</a><a href="docs.en.html#privacy">Privacy</a><a href="notices.html#en">Site licenses</a></div></footer>
 <div aria-live="polite" class="toast" data-toast="" hidden="" role="status"></div>
