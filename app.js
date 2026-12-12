@@ -1,0 +1,199 @@
+/* The Ghayl Fleet site uses local assets and no third-party services. */
+(() => {
+  "use strict";
+
+  const english = {
+    themeLight: "Switch to light theme", themeDark: "Switch to dark theme",
+    menuOpen: "Open navigation", menuClose: "Close navigation",
+    copied: "Commands copied", copyFailed: "Select the commands and copy them manually."
+  };
+  const arabic = {
+    themeLight: "التبديل إلى السمة الفاتحة", themeDark: "التبديل إلى السمة الداكنة",
+    menuOpen: "فتح القائمة", menuClose: "إغلاق القائمة",
+    copied: "نُسخت الأوامر", copyFailed: "حدّد الأوامر وانسخها يدويًا."
+  };
+
+  const audiences = {
+    ar: {
+      owner: { title: "مركباتك ومواعيدها، بوضوح.", description: "احتفظ بسجل المركبة والصيانة والوقود، وابدأ بإجراءات بسيطة دون إلزامك بدورة موافقات طويلة.", tags: ["سجل المركبة", "الصيانة", "الوقود"] },
+      team: { title: "فريق يعرف مهمته ومركبته.", description: "نسّق المهام والسائقين والمواعيد، وراجع التوافر والحالة الفنية قبل التخصيص، مع سياسة موافقة تلائم فريقك.", tags: ["المهام", "التخصيص", "التوافر"] },
+      organization: { title: "نطاق واضح لكل مسؤولية.", description: "نظّم العمل عبر الوحدات والأدوار، وراجع الصلاحيات والموافقات والسجلات بما يناسب هيكلك التنظيمي.", tags: ["الأدوار", "الموافقات", "النطاق التنظيمي"] }
+    },
+    en: {
+      owner: { title: "Your vehicles and their care, clearly organized.", description: "Keep vehicle, maintenance, and fuel records together. Start with simple actions and an approval policy that fits your work.", tags: ["Vehicle records", "Maintenance", "Fuel"] },
+      team: { title: "A team that knows its task and vehicle.", description: "Coordinate tasks, drivers, and timing. Review availability and technical status before assignment, with approvals that fit your team.", tags: ["Tasks", "Assignments", "Availability"] },
+      organization: { title: "A clear scope for every responsibility.", description: "Organize work across units and roles. Review permissions, approvals, and records to fit your organizational structure.", tags: ["Roles", "Approvals", "Organizational scope"] }
+    }
+  };
+
+  function readPreference(key) {
+    try { return localStorage.getItem(key); } catch { return null; }
+  }
+  function savePreference(key, value) {
+    try { localStorage.setItem(key, value); } catch { /* Preferences are optional. */ }
+  }
+
+  const queryLanguage = new URLSearchParams(window.location.search).get("lang");
+  const language = document.documentElement.lang;
+  const alternate = document.querySelector("[data-language-toggle]");
+  function linkSection() {
+    alternate.hash = location.hash;
+  }
+  linkSection();
+  window.addEventListener("hashchange", linkSection);
+  if (["ar", "en"].includes(queryLanguage) && queryLanguage !== language) {
+    location.replace(alternate.href);
+    return;
+  }
+  let theme = readPreference("ghayl-fleet-site-theme") === "light" ? "light" : "dark";
+  let audience = "owner";
+  let toastTimeout;
+  const themeButton = document.querySelector("[data-theme-toggle]");
+  const menuButton = document.querySelector("[data-menu-toggle]");
+  const navigation = document.querySelector(".main-nav");
+  const copyFor = (key) => (language === "ar" ? arabic : english)[key] || key;
+
+  function applyTheme() {
+    document.documentElement.dataset.theme = theme;
+    themeButton?.setAttribute("aria-label", copyFor(theme === "dark" ? "themeLight" : "themeDark"));
+    themeButton?.setAttribute("aria-pressed", String(theme === "light"));
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#071827" : "#f5f9fb");
+  }
+
+  function updateAudience() {
+    const selected = audiences[language][audience];
+    document.querySelectorAll("[data-audience]").forEach((button) => {
+      button.setAttribute("aria-pressed", String(button.dataset.audience === audience));
+    });
+    const title = document.querySelector("[data-audience-title]");
+    const description = document.querySelector("[data-audience-description]");
+    const tags = document.querySelector("[data-audience-tags]");
+    if (title) title.textContent = selected.title;
+    if (description) description.textContent = selected.description;
+    if (tags) {
+      tags.replaceChildren(...selected.tags.map((label) => {
+        const tag = document.createElement("span");
+        tag.textContent = label;
+        return tag;
+      }));
+    }
+  }
+
+  function setMenu(open) {
+    if (!navigation || !menuButton) return;
+    navigation.dataset.open = String(open);
+    menuButton.setAttribute("aria-expanded", String(open));
+    menuButton.setAttribute("aria-label", copyFor(open ? "menuClose" : "menuOpen"));
+  }
+
+  themeButton?.addEventListener("click", () => {
+    theme = theme === "dark" ? "light" : "dark";
+    savePreference("ghayl-fleet-site-theme", theme);
+    applyTheme();
+  });
+  menuButton?.addEventListener("click", () => setMenu(navigation?.dataset.open !== "true"));
+  navigation?.querySelectorAll("a").forEach((link) => link.addEventListener("click", () => setMenu(false)));
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && navigation?.dataset.open === "true") {
+      setMenu(false);
+      menuButton?.focus();
+    }
+  });
+  document.addEventListener("click", (event) => {
+    if (navigation?.dataset.open === "true" && event.target instanceof Node &&
+      !navigation.contains(event.target) && !menuButton?.contains(event.target)) setMenu(false);
+  });
+
+  const tabs = Array.from(document.querySelectorAll("[data-preview-tab]"));
+  function selectTab(selectedTab, focus = false) {
+    tabs.forEach((tab) => {
+      const selected = tab === selectedTab;
+      tab.setAttribute("aria-selected", String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      const panel = document.getElementById(tab.getAttribute("aria-controls"));
+      if (panel) panel.hidden = !selected;
+    });
+    if (focus) selectedTab.focus();
+  }
+  tabs.forEach((tab, index) => {
+    tab.addEventListener("click", () => selectTab(tab));
+    tab.addEventListener("keydown", (event) => {
+      let next;
+      if (event.key === "Home") next = 0;
+      else if (event.key === "End") next = tabs.length - 1;
+      else if (event.key === "ArrowRight") next = (index + (language === "ar" ? -1 : 1) + tabs.length) % tabs.length;
+      else if (event.key === "ArrowLeft") next = (index + (language === "ar" ? 1 : -1) + tabs.length) % tabs.length;
+      if (next !== undefined) {
+        event.preventDefault();
+        selectTab(tabs[next], true);
+      }
+    });
+  });
+  document.querySelectorAll("[data-audience]").forEach((button) => {
+    button.addEventListener("click", () => {
+      audience = button.dataset.audience;
+      updateAudience();
+    });
+  });
+
+  function showToast(message) {
+    const toast = document.querySelector("[data-toast]");
+    if (!toast) return;
+    window.clearTimeout(toastTimeout);
+    toast.textContent = message;
+    toast.hidden = false;
+    toastTimeout = window.setTimeout(() => { toast.hidden = true; }, 6000);
+  }
+  document.querySelectorAll("[data-copy]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const code = document.getElementById(button.dataset.copy);
+      if (!code) return;
+      try {
+        if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
+        await navigator.clipboard.writeText(code.textContent);
+        showToast(copyFor("copied"));
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        const selection = window.getSelection();
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+        showToast(copyFor("copyFailed"));
+      }
+    });
+  });
+
+  // Search the rendered guide so results always match this translation.
+  const search = document.querySelector('[role="search"]');
+  if (search) {
+    const input = search.querySelector("input");
+    const results = search.querySelector("ul");
+    const status = search.querySelector('[role="status"]');
+    const normalize = text => text.toLowerCase().normalize("NFKD")
+      .replace(/[\p{M}ـ]/gu, "").replace(/ى/g, "ي");
+    const sections = Array.from(document.querySelectorAll(".doc-section"), section => ({
+      id: section.id,
+      title: section.querySelector("h2").textContent,
+      text: normalize(section.textContent)
+    }));
+    function findTopics() {
+      const query = normalize(input.value.trim());
+      const terms = query.split(/\s+/);
+      const matches = query ? sections.filter(s => terms.every(term => s.text.includes(term))) : [];
+      results.replaceChildren(...matches.map(section => {
+        const item = document.createElement("li");
+        const link = document.createElement("a");
+        link.href = "#" + section.id;
+        link.textContent = section.title;
+        item.append(link);
+        return item;
+      }));
+      status.textContent = query ? (language === "ar" ? "عدد النتائج " : "Matching sections ") + matches.length : "";
+    }
+    input.addEventListener("input", findTopics);
+    search.hidden = false;
+    findTopics();
+  }
+  applyTheme();
+  updateAudience();
+})();

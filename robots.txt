@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://ghaylstack.github.io/ghayl-fleet/sitemap.xml
