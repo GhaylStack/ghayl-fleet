@@ -96,7 +96,19 @@ try {
     await call("fuel-cards/pending", { ...pending, unrecognized: reference }, 400);
     record("no-store on anonymous and invalid requests, no sensitive payload reflection");
     const open = async () => {
-      await page.goto(app + "/fleet/fuel-entries?culture=" + language);
+      const profile = await context.request.get(api + "/api/v1/identity/profile", {
+        headers: { tenant, Authorization: "Bearer " + token },
+      });
+      ensure(profile.ok(), "read locale");
+      const saved = (await profile.json()).locale;
+      await page.goto(app + "/fleet/fuel-entries?culture=" + (saved || language));
+      if (saved && saved !== language) {
+        step = "change saved locale";
+        await page.getByRole("button", { name: /open profile menu|فتح قائمة الملف الشخصي/i }).click();
+        const write = page.waitForResponse(r => r.request().method() === "PUT" && r.url().includes("/identity/profile"));
+        await page.getByRole("menuitem", { name: arabic ? /العربية|Arabic/ : /English/ }).first().click();
+        ensure((await write).ok(), "save locale");
+      }
       await button(t("Reconcile fuel cards", "مطابقة بطاقات الوقود")).click();
     };
     const chooseVehicle = async () => {

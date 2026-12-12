@@ -51,6 +51,22 @@ public sealed class FleetDiagnosticRetentionTests(FleetDatabaseFixture database)
     }
 
     [Fact(Skip = "Requires FLEET_TEST_CONNECTION", SkipUnless = nameof(FleetDatabaseFixture.Available), SkipType = typeof(FleetDatabaseFixture))]
+    public async Task Expiry_runs_without_maintenance_and_cannot_purge_another_scope()
+    {
+        var tenant = await SeedAsync();
+        var other = await SeedAsync();
+        await using var scope = database.Open(tenant);
+        var runner = new FleetAutomationRunner(scope.Db, database.Clock);
+        await Should.ThrowAsync<InvalidOperationException>(() => runner.ExpireAsync(other, Ct));
+        await runner.ExpireAsync(tenant, Ct);
+        await runner.ExpireAsync(tenant, Ct);
+        await using var read = database.Open(tenant);
+        (await read.Db.StoredDiagnostics.SingleAsync(Ct)).CaptureId.ShouldBe("future");
+        await using var untouched = database.Open(other);
+        (await untouched.Db.StoredDiagnostics.CountAsync(Ct)).ShouldBe(3);
+    }
+
+    [Fact(Skip = "Requires FLEET_TEST_CONNECTION", SkipUnless = nameof(FleetDatabaseFixture.Available), SkipType = typeof(FleetDatabaseFixture))]
     public async Task Oldest_first_includes_exact_expiry_after_revocation_and_preserves_other_tenants_and_history()
     {
         var tenant = await SeedAsync();
