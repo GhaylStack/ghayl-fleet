@@ -1,3 +1,4 @@
+import { version as appVersion } from "../../../package.json";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
@@ -531,7 +532,7 @@ export function CommandPaletteDialog({
               </span>
             </div>
             <span className="text-[11px] text-[var(--color-muted-foreground)]">
-              v0.1
+              {`v${appVersion}`}
             </span>
           </div>
         </Command>

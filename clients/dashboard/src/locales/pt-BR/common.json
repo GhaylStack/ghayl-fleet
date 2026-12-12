@@ -1,4 +1,5 @@
 {
+  "appVersionLabel": "v{{version}} · Painel",
   "nav.workflows": "Aprovações",
   "nav.workflowDefinitions": "Fluxos de aprovação",
   "nav.workflowRequests": "Minhas solicitações",

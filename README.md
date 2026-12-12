@@ -6,9 +6,13 @@
 Ghayl Fleet is an open-source .NET 11 application for managing vehicles, driver schedules and operating costs on your own server. Work in English or Arabic, with support for right-to-left layouts.</p>
 
 <p align="center">
-  <a href="https://ghaylstack.github.io/ghayl-fleet/docs/en/quickstart/"><strong>Run locally</strong></a> ·
-  <a href="https://github.com/GhaylStack/ghayl-fleet/releases/download/v1.1.0/ghayl-fleet-v1.1.0.zip"><strong>Download ZIP</strong></a> ·
-  <a href="https://ghaylstack.github.io/ghayl-fleet/docs/en/"><strong>Fleet handbook</strong></a>
+  <a href="https://ghaylstack.github.io/ghayl-fleet/index.en.html#tour"><strong>Tour the web app</strong></a> ·
+  <a href="https://ghaylstack.github.io/ghayl-fleet/docs/en/quickstart/"><strong>Run locally</strong></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/GhaylStack/ghayl-fleet/releases/download/v1.1.0/ghayl-fleet-v1.1.0.zip">Download ZIP</a> ·
+  <a href="https://ghaylstack.github.io/ghayl-fleet/docs/en/">Fleet handbook</a>
 </p>
 
 <p align="center">
@@ -16,15 +20,20 @@ Ghayl Fleet is an open-source .NET 11 application for managing vehicles, driver 
   <a href="https://github.com/GhaylStack/ghayl-fleet/actions/workflows/install-acceptance.yml"><img alt="Installation and recovery" src="https://github.com/GhaylStack/ghayl-fleet/actions/workflows/install-acceptance.yml/badge.svg?branch=main"></a>
 </p>
 
-<p align="center"><strong>English</strong> · <a href="README.ar.md">العربية</a> · <a href="https://github.com/GhaylStack/ghayl-fleet/releases/tag/v1.1.0">Release v1.1.0</a> · <a href="https://ghaylstack.github.io/ghayl-fleet/index.en.html#tour">Tour the web app</a></p>
+<p align="center"><strong>English</strong> · <a href="README.ar.md">العربية</a> · <a href="https://github.com/GhaylStack/ghayl-fleet/releases/tag/v1.1.0">Release v1.1.0</a></p>
 
 ## Explore Ghayl Fleet
 
-[![Travel time and distance for a sample trip in the English web app](site/assets/tour/route-en.png)](site/assets/tour/route-en.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="branding/showcase/fleet-overview-en-dark.png">
+  <img src="branding/showcase/fleet-overview-en.png" width="100%" alt="Fleet overview with 24 sample vehicles, six active trips and maintenance alerts">
+</picture>
 
-<p align="center"><a href="docs/marketing/previews/real-vehicle-ar-desktop.png">Vehicle record in Arabic</a> · <a href="docs/marketing/previews/real-overview-ar-mobile.png">Mobile web overview in Arabic</a> · <a href="site/assets/tour/route-ar.png">Route estimate in Arabic</a></p>
+See which vehicles are available, which trips are underway and which work orders need attention. This is the dashboard running with simulated sample data.
 
-Use [optional routing](https://ghaylstack.github.io/ghayl-fleet/docs/en/routing/) to estimate distance and driving time for stops in the order you enter them. This example uses local OSRM data for part of Mutrah, Oman. All screenshots use sample records. The vehicle record and mobile overview show an earlier web build.
+<p align="center"><a href="site/assets/tour/route-en.png">Trip estimate</a> · <a href="docs/marketing/previews/real-vehicle-ar-desktop.png">Vehicle record in Arabic</a> · <a href="docs/marketing/previews/real-overview-ar-mobile.png">Mobile overview in Arabic</a></p>
+
+The vehicle and mobile views show an earlier web build. The [optional route estimate](https://ghaylstack.github.io/ghayl-fleet/docs/en/routing/) uses local map data for part of Mutrah, Oman.
 
 ## What you can manage
 
