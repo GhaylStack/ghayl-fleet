@@ -6,8 +6,9 @@
 غيل فليت تطبيق مفتوح المصدر مبني على ‎.NET 11 لإدارة المركبات ومواعيد السائقين وتكاليف التشغيل على خادمك. تدعم واجهات الويب العربية والإنجليزية والكتابة من اليمين إلى اليسار.</p>
 
 <p align="center">
-  <a href="https://ghaylstack.github.io/ghayl-fleet/#tour"><strong>جولة في تطبيق الويب</strong></a> ·
-  <a href="https://ghaylstack.github.io/ghayl-fleet/docs/ar/quickstart/"><strong>شغّل فليت محليًا</strong></a>
+  <a href="https://ghaylstack.github.io/fleet-demo/?lang=ar"><strong>جرّب بدون تثبيت</strong></a> ·
+  <a href="https://ghaylstack.github.io/easy/?app=fleet&amp;lang=ar#install"><strong>خيارات التثبيت</strong></a> ·
+  <a href="docs/CLI.md">أداة الأوامر في فرع main فقط</a>
 </p>
 
 <p align="center">

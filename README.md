@@ -6,8 +6,9 @@
 Ghayl Fleet is an open-source .NET 11 application for managing vehicles, driver schedules and operating costs on your own server. Work in English or Arabic, with support for right-to-left layouts.</p>
 
 <p align="center">
-  <a href="https://ghaylstack.github.io/ghayl-fleet/index.en.html#tour"><strong>Tour the web app</strong></a> ·
-  <a href="https://ghaylstack.github.io/ghayl-fleet/docs/en/quickstart/"><strong>Run locally</strong></a>
+  <a href="https://ghaylstack.github.io/fleet-demo/?lang=en"><strong>Try without installing</strong></a> ·
+  <a href="https://ghaylstack.github.io/easy/?app=fleet&amp;lang=en#install"><strong>Setup options</strong></a> ·
+  <a href="docs/CLI.md">CLI on main only</a>
 </p>
 
 <p align="center">
