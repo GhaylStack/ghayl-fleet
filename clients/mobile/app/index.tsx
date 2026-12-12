@@ -160,6 +160,14 @@ function Home() {
         </Row>
       </Card>
       <Row>
+        {u.can("Fleet.View") && (
+          <Button
+            primary
+            expand
+            title={u.t("trips")}
+            onPress={() => nav("trips")}
+          />
+        )}
         {u.can("Fleet.View") && u.can("Fleet.Maintain") && (
           <Button title={u.t("fleet")} onPress={() => nav("fleet")} />
         )}

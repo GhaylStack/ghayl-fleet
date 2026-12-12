@@ -1,3 +1,4 @@
+import { FuelCardPanel } from "./fuel-card-candidate";
 import { TripRoutePanel } from "./trip-route";
 import { useDeferredValue, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -99,6 +100,8 @@ function ResourceContent({
   const describe = useFleetError();
   const [params, setParams] = useSearchParams();
   const vehicleId = scopedVehicleId ?? params.get("vehicleId") ?? undefined;
+  const alertId = !embedded && ["drivers", "parts", "service-plans"].includes(resource)
+    ? params.get("alertId") : null;
   const spec = resourceSpecs[resource];
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState(params.get("status") ?? "");
@@ -110,6 +113,7 @@ function ResourceContent({
     page,
     pageSize: 20,
     vehicleId,
+    ...(alertId ? { alertId } : {}),
     ...(resource === "vehicles" ? vehicleFilters : { search: deferred, status }),
   };
   const [editor, setEditor] = useState<FleetRecord | "new" | null>(null);
@@ -130,7 +134,7 @@ function ResourceContent({
     onSuccess: async () => { await client.invalidateQueries({ queryKey: ["fleet", tenant] }); },
   });
   const query = useQuery({
-    queryKey: vehicleViewer ? ["fleet", tenant, resource, listParams, vehicleViewer] : ["fleet", tenant, resource, listParams],
+    queryKey: ["fleet", tenant, resource, listParams, vehicleViewer, user?.id, impersonation?.actorUserId],
     queryFn: () => fleetList(resource, listParams),
   });
   const rows = (query.data?.items ?? []) as unknown as FleetRecord[];
@@ -268,6 +272,7 @@ function ResourceContent({
               <Button
                 variant="outline"
                 size="sm"
+                aria-label={t("import.title")}
                 onClick={() => setImporting(true)}
               >
                 <FileUp className="size-4" />
@@ -286,6 +291,7 @@ function ResourceContent({
       {showStockPanel && showPurchasing && <PurchasingPanel />}
       {tripCalendarAvailable && showTripCalendar && <div id="fleet-trip-calendar"
         key={JSON.stringify([tenant, user?.id, impersonation?.actorUserId])}><TripCalendarPanel /></div>}
+      {!embedded && resource === "fuel-entries" && <FuelCardPanel key={tenant} />}
       {resource === "maintenance-rules" && !embedded && <ServiceTemplateLibrary key={tenant} />}
       {resource === "maintenance-rules" && <p className="text-sm leading-relaxed text-[var(--color-muted-foreground)]">{t("maintenance.scheduleHint")}</p>}
       {resource === "maintenance-rules" && runMaintenance.data && <p role="status" className="rounded-xl bg-[var(--color-primary-soft)] p-4 text-sm">
@@ -293,6 +299,20 @@ function ResourceContent({
           active: runMaintenance.data.skippedActiveCount, retired: runMaintenance.data.skippedRetiredCount })}
       </p>}
       {runMaintenance.isError && <FleetError error={runMaintenance.error} />}
+      {alertId && <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--color-primary-soft)] px-4 py-2 text-sm">
+        <p role="status">{i18n.language.startsWith("ar") ? "السجل المرتبط بالتنبيه" : "Record linked to the alert"}</p>
+        <Button type="button" size="sm" variant="outline" onClick={() => {
+          const next = new URLSearchParams(params);
+          next.delete("alertId");
+          next.delete("status");
+          setParams(next, { replace: true });
+          setPage(1);
+          setSearch("");
+          setStatus("");
+        }}>
+          {i18n.language.startsWith("ar") ? "عرض جميع السجلات" : "Show all records"}
+        </Button>
+      </div>}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1">
           <EntitySearch

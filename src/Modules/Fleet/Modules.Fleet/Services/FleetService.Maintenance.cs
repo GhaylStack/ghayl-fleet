@@ -193,6 +193,7 @@ public sealed partial class FleetService
     {
         ArgumentNullException.ThrowIfNull(query);
         var rows = await access.VehicleRecordsAsync(db.ServicePlans, FleetPermissions.View, ct).ConfigureAwait(false);
+        if (query.AlertId is { } alertId) rows = rows.Where(x => x.Id == alertId);
         string search = Search(query);
         if (search.Length > 0) rows = rows.Where(x => EF.Functions.ILike(x.Name, search, "\\"));
         if (query.VehicleId is { } vehicleId) rows = rows.Where(x => x.VehicleId == vehicleId);

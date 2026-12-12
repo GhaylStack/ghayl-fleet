@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -27,6 +27,24 @@ import { useFleetError } from "./hooks";
 import { useFleet } from "./context";
 
 type CheckRow = InspectionItem & { key: string };
+
+// These dialogs are conditionally mounted by several different controls.
+// Radix has no DialogTrigger here, so remember the actual keyboard opener.
+function useDialogFocus() {
+  const opener = useRef<HTMLElement | null>(null);
+  return {
+    onOpenAutoFocus() {
+      const active = document.activeElement;
+      opener.current = active instanceof HTMLElement && active !== document.body ? active : null;
+    },
+    onCloseAutoFocus(event: Event) {
+      if (!opener.current?.isConnected) return;
+      event.preventDefault();
+      opener.current.focus();
+    },
+  };
+}
+
 export function ResourceEditor({
   resource,
   record,
@@ -39,6 +57,7 @@ export function ResourceEditor({
   onClose: () => void;
 }) {
   const { settings, tenant } = useFleet();
+  const focus = useDialogFocus();
   const { t } = useTranslation("fleet");
   const client = useQueryClient();
   const describe = useFleetError();
@@ -174,7 +193,7 @@ export function ResourceEditor({
         if (!open && !mutation.isPending) onClose();
       }}
     >
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl">
+      <DialogContent {...focus} className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
             {t(fleetKey(`${resource}.${record ? "edit" : "add"}`))}
@@ -341,6 +360,7 @@ export function ActionDialog({
   onClose: () => void;
 }) {
   const { settings, tenant } = useFleet();
+  const focus = useDialogFocus();
   const { t } = useTranslation("fleet");
   const client = useQueryClient();
   const checksRule = resource === "work-orders" && action.action === "complete";
@@ -414,7 +434,7 @@ export function ActionDialog({
         if (!open && !mutation.isPending) onClose();
       }}
     >
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl">
+      <DialogContent {...focus} className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{t(action.key)}</DialogTitle>
           <DialogDescription>

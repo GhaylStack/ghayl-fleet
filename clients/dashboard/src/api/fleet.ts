@@ -287,6 +287,7 @@ export type FleetListParams = {
   from?: string;
   to?: string;
   activeWorkOrderId?: string;
+  alertId?: string;
 };
 const base = "/api/v1/fleet";
 type FleetVehicleExportFilters = Pick<FleetListParams, "search" | "technicalStatus">;

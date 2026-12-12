@@ -358,6 +358,38 @@ test("Arabic mobile tables stay within the viewport and preserve RTL in dark mod
   await expect(page.locator("body")).not.toContainText("field.technicalStatus");
 });
 
+for (const [locale, width, theme, add, upload, cancel] of [
+  ["ar-OM", 320, "dark", "إضافة مركبة", "استيراد المركبات", "إلغاء السجل"],
+  ["en-US", 360, "light", "Add vehicle", "Import vehicles", "Cancel record"],
+] as const) {
+  test(`mobile Fleet keyboard focus returns to the opener in ${locale} ${theme}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await setup(page, { locale, collections: { trips: [TRIP] } });
+    await page.addInitScript(value => localStorage.setItem("fsh.theme", value), theme);
+    for (const [resource, name] of [["vehicles", add], ["trips", cancel]] as const) {
+      await page.goto(`/fleet/${resource}?culture=${locale}`);
+      const trigger = page.getByRole("button", { name, exact: true }).first();
+      await trigger.focus();
+      await expect(trigger).toBeFocused();
+      await page.keyboard.press("Enter");
+      const dialog = page.getByRole("dialog");
+      await expect(dialog).toBeVisible();
+      for (const key of ["Shift+Tab", "Tab", "Tab"]) {
+        await page.keyboard.press(key);
+        await expect(dialog.locator(":focus")).toHaveCount(1);
+      }
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+      await expect(trigger).toBeFocused();
+      if (resource === "vehicles") {
+        await expect(page.getByRole("button", { name: upload, exact: true })).toBeVisible();
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    }
+  });
+}
+
 test("scoped Fleet members select permitted units without Organizations.View", async ({
   page,
 }) => {

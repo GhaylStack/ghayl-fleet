@@ -42,7 +42,7 @@
     "prettier": "3.10.2",
     "typescript": "6.0.3"
   },
-  "version": "1.0.0",
+  "version": "1.1.0",
   "main": "expo-router/entry",
   "overrides": {
     "@expo/fingerprint@0.22.0": {

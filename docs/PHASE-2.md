@@ -1,5 +1,21 @@
 # Phase 2 · Competitive Fleet capabilities / المرحلة الثانية
 
+## v1.1.0 · النطاق الحالي
+
+[Feature status · حالة المزايا](marketing/feature-status.md) · [Acceptance · سجل القبول](acceptance/v1.1.0.md) · [Support limits · حدود الدعم](../KNOWN-LIMITATIONS.md)
+
+The web and server include local fuel-card CSV review, separate charging and fuel totals, cost sources and maintenance templates. [Optional integrations](integrations/README.md) cover Mutrah road estimates, recent Traccar history, diagnostic capture imports, authorized speed samples and maintenance evidence selection. Native source includes trip actions and offline inspection recovery. Physical devices, signing, field providers and prediction accuracy require independent verification.
+
+يشمل الويب والخادم مراجعة بطاقات الوقود المحلية وفصل تكاليف الشحن والوقود وتتبع مصادر التكلفة وقوالب الصيانة. تشمل التكاملات الاختيارية تقدير مسارات مطرح وسجل مواقع Traccar واستيراد قراءات التشخيص وعينات السرعة المصرّح بها واختيار أدلة الصيانة. يتضمن مصدر تطبيق الجوال إجراءات الرحلات واستعادة الفحوص دون اتصال. يبقى التحقق من الأجهزة والتوقيع والمزوّدين الميدانيين ودقة التنبؤ مستقلًا.
+
+---
+
+## Historical plan and evidence · الخطة والأدلة السابقة
+
+The original stages, visibility statements and gates below describe earlier work. Current scope and deferrals follow the linked acceptance record.
+
+تخص المراحل وعبارات النشر والشروط أدناه الخطة السابقة. يُعتمد سجل القبول أعلاه للنطاق الحالي والفحوص المؤجلة.
+
 Private staged development. A planned capability is not a shipped feature.
 Keep the verified core and its release gates independent. No paid service, live-provider
 claim or production data; all hardware/provider integrations are optional and tested

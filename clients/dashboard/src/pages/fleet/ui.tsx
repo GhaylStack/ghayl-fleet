@@ -38,13 +38,13 @@ import { useFleetError, useFleetFormat } from "./hooks";
 import "./fleet.css";
 
 export function FleetProvider({ children }: { children: ReactNode }) {
-  const { user, permissionsHydrated } = useAuth();
+  const { user, permissionsHydrated, impersonation } = useAuth();
   const { t } = useTranslation("fleet");
   const can = (permission: string) =>
     Boolean(user?.permissions.includes(`Permissions.Fleet.${permission}`));
   const tenant = user?.tenant ?? "";
   const settings = useQuery({
-    queryKey: ["fleet", tenant, "settings"],
+    queryKey: ["fleet", tenant, "settings", user?.id, impersonation?.actorUserId],
     queryFn: fleetSettings,
     enabled: can("View"),
     staleTime: 60_000,
@@ -68,7 +68,7 @@ export function FleetProvider({ children }: { children: ReactNode }) {
     );
   return (
     <FleetContext.Provider value={{ settings: settings.data, tenant, can }}>
-      {children}
+      <div className="fleet-workspace">{children}</div>
     </FleetContext.Provider>
   );
 }
@@ -166,8 +166,9 @@ export function StatusBadge({ value }: { value: unknown }) {
 export function VehicleLink({ id }: { id: string }) {
   const { tenant } = useFleet();
   const { t } = useTranslation("fleet");
+  const { user, impersonation } = useAuth();
   const vehicle = useQuery({
-    queryKey: ["fleet", tenant, "vehicle", id],
+    queryKey: ["fleet", tenant, "vehicle", id, user?.id, impersonation?.actorUserId],
     queryFn: () => fleetVehicle(id),
     staleTime: 60_000,
   });
@@ -260,7 +261,7 @@ export function FleetTable({
           : t(fleetKey(`unit.${settings.distanceUnit}`)),
     });
   return (
-    <div className="fleet-table-wrap">
+    <div className="fleet-table-wrap" role="region" aria-label={caption}>
       <table className="fleet-table">
         <caption className="sr-only">{caption}</caption>
         <thead>
@@ -373,6 +374,7 @@ function LookupField({
 }) {
   const { tenant } = useFleet();
   const { t, i18n } = useTranslation("fleet");
+  const { user, impersonation } = useAuth();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
@@ -390,6 +392,8 @@ function LookupField({
       permission,
       i18n.language,
       field.type === "organization" ? "" : deferred,
+      user?.id,
+      impersonation?.actorUserId,
     ],
     enabled: open,
     queryFn: async () => {
@@ -460,7 +464,7 @@ function LookupField({
         )
       : results.data;
   const selectedVehicle = useQuery({
-    queryKey: ["fleet", tenant, "vehicle", value],
+    queryKey: ["fleet", tenant, "vehicle", value, user?.id, impersonation?.actorUserId],
     queryFn: () => fleetVehicle(value),
     enabled: Boolean(value) && field.type === "vehicle" && !selected,
     staleTime: 60_000,

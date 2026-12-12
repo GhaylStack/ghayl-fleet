@@ -85,7 +85,8 @@ export class Session {
     if (
       !tokens.accessToken ||
       !tokens.refreshToken ||
-      !Number.isFinite(Date.parse(tokens.refreshTokenExpiresAt))
+      !(Date.parse(tokens.accessTokenExpiresAt) > Date.now()) ||
+      !(Date.parse(tokens.refreshTokenExpiresAt) > Date.now())
     )
       throw new ApiError(401);
     await this.persist({
@@ -175,7 +176,9 @@ export class Session {
     }
     if (
       stored.origin !== this.origin ||
-      Date.parse(stored.refreshTokenExpiresAt) <= Date.now()
+      !stored.tenant?.trim() ||
+      !stored.refreshToken ||
+      !(Date.parse(stored.refreshTokenExpiresAt) > Date.now())
     ) {
       await this.clear();
       return;
@@ -255,7 +258,17 @@ export class Session {
       const fresh = await this.access(this.tokens?.accessToken === token);
       if (epoch !== this.epoch || (options.method && options.method !== "GET"))
         throw error;
-      return this.send<T>(path, options, fresh);
+      try {
+        return await this.send<T>(path, options, fresh);
+      } catch (retry) {
+        if (
+          epoch === this.epoch &&
+          retry instanceof ApiError &&
+          retry.status === 401
+        )
+          await this.clear();
+        throw retry;
+      }
     }
   }
   async bindDevice(expoToken: string) {
@@ -275,9 +288,11 @@ export class Session {
     );
   }
   async logout() {
+    const epoch = this.epoch;
     try {
       if (this.tokens) {
         const token = await this.access();
+        if (epoch !== this.epoch) return;
         await this.send(
           "/api/v1/identity/mobile-session/logout",
           {
@@ -288,7 +303,7 @@ export class Session {
         );
       }
     } finally {
-      await this.clear();
+      if (epoch === this.epoch) await this.clear();
     }
   }
   async clear() {

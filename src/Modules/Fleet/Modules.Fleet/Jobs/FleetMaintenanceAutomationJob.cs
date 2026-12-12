@@ -23,14 +23,24 @@ public sealed class FleetMaintenanceAutomationJob(IServiceScopeFactory scopes, T
         }
         var now = clock.GetUtcNow().UtcDateTime;
         List<Exception> failures = [];
-        foreach (var tenant in tenants.Where(x => x.IsActive && x.ValidUpto > now && !string.IsNullOrWhiteSpace(x.Id)))
+        foreach (var tenant in tenants.Where(x => !string.IsNullOrWhiteSpace(x.Id)))
         {
             cancellationToken.ThrowIfCancellationRequested();
             try
             {
                 await using var scope = scopes.CreateAsyncScope();
                 scope.ServiceProvider.GetRequiredService<IMultiTenantContextSetter>().MultiTenantContext = new MultiTenantContext<AppTenantInfo>(tenant);
-                await scope.ServiceProvider.GetRequiredService<FleetAutomationRunner>().RunAsync(tenant.Id, cancellationToken).ConfigureAwait(false);
+                var runner = scope.ServiceProvider.GetRequiredService<FleetAutomationRunner>();
+                try
+                {
+                    await runner.ExpireAsync(tenant.Id, cancellationToken).ConfigureAwait(false);
+                }
+                catch (Exception exception) when (exception is not OperationCanceledException)
+                {
+                    failures.Add(new InvalidOperationException($"Diagnostic expiry failed for tenant {tenant.Id}.", exception));
+                }
+                if (tenant.IsActive && tenant.ValidUpto > now)
+                    await runner.RunAsync(tenant.Id, cancellationToken).ConfigureAwait(false);
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {

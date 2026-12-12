@@ -1,0 +1,22 @@
+# Optional sidecar. Set FLEET_ROUTING_TENANTS in .env before using this override.
+services:
+  api:
+    environment:
+      FleetRouting__Dataset: mutrah-20261209
+      FleetRouting__Tenants: ${FLEET_ROUTING_TENANTS:?Set FLEET_ROUTING_TENANTS to your approved workspace identifiers}
+  routing:
+    build:
+      context: ./routing
+      network: none
+    image: ${COMPOSE_PROJECT_NAME}/routing:mutrah-20261209
+    network_mode: service:api
+    depends_on:
+      api:
+        condition: service_started
+        restart: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: none

@@ -7,8 +7,7 @@ namespace GhaylFleet.Modules.Fleet.Services;
 
 public sealed partial class FleetService
 {
-    // Internal only. Approval is supplied by trusted server configuration. There is
-    // no registered endpoint, persisted itinerary or change to dispatch readiness.
+    // Preview only. No itinerary is persisted and dispatch readiness is unchanged.
     internal async Task<FleetRoutePreview> PreviewTripRouteAsync(Guid tripId, PreviewFleetTripRouteRequest request,
         IFleetTripRouteApproval? approval, CancellationToken ct)
     {

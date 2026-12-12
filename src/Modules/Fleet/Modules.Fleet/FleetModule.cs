@@ -32,6 +32,7 @@ public sealed partial class FleetModule : IModule
         builder.Services.AddScoped<IReportDataProvider, FleetSummaryReportProvider>();
         builder.Services.AddScoped<IReportDataProvider, FleetCostsReportProvider>();
         ConfigureAutomation(builder);
+        ConfigureTripRouting(builder);
         builder.Services.AddHealthChecks().AddDbContextCheck<FleetDbContext>("db:fleet");
     }
 
@@ -47,6 +48,7 @@ public sealed partial class FleetModule : IModule
         var group = endpoints.MapGroup("api/v{version:apiVersion}/fleet")
             .WithTags("Fleet").WithApiVersionSet(versions).RequireAuthorization();
         group.MapFleetEndpoints();
+        MapTripRouting(group, endpoints);
         RegisterAutomationJobs(endpoints);
     }
 }

@@ -5,12 +5,14 @@ import { Files } from "../../src/features/files";
 import { Inbox } from "../../src/features/inbox";
 import { Chats, Conversation } from "../../src/features/chat";
 import { Tickets, Ticket } from "../../src/features/tickets";
+import { Trips } from "../../src/features/trips";
 import { Fleet } from "../../src/features/fleet";
 export default function Section() {
   const { name, id } = useLocalSearchParams<{ name: string; id?: string }>(),
     u = useUI();
   if (!u.ready || !u.active) return <Redirect href="/" />;
   const pages = {
+    trips: Trips,
     fleet: Fleet,
     tickets: Tickets,
     ticket: Ticket,
@@ -26,6 +28,7 @@ export default function Section() {
     title =
       key === "ticket" ? "tickets" : key === "conversation" ? "chat" : key;
   const allowed =
+    (title !== "trips" || u.can("Fleet.View")) &&
     (title !== "fleet" || (u.can("Fleet.Maintain") && u.can("Fleet.View"))) &&
     (title !== "tickets" || u.can("Tickets.View")) &&
     (title !== "chat" || u.can("Chat.Channels.View")) &&

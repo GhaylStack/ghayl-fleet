@@ -9,6 +9,7 @@ import { useFleet } from "./context";
 import { useFleetFormat } from "./hooks";
 import { fleetKey, fromCanonical } from "./model";
 import { FleetLoading, FleetPager } from "./ui";
+import { OutlookBrief } from "./outlook-brief";
 import { useOutlookCopy } from "./maintenance-outlook-copy";
 import type { MaintenanceOutlook } from "./maintenance-outlook-model";
 
@@ -208,7 +209,7 @@ function OutlookResult({ data }: { data: MaintenanceOutlook }) {
           <p>{t("cap")}</p>
         </>
       )}
-      {data.aiStatus === "unavailable" && <p>{t("ai")}</p>}
+      <OutlookBrief key={evidence.asOfUtc} evidence={evidence} />
       {trips.length + maintenance.length > 0 && (
         <SourceReadings evidence={evidence} />
       )}

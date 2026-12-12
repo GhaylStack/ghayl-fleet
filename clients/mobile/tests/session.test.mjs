@@ -247,3 +247,48 @@ test("cancelling one submission aborts its transport without clearing the sessio
   assert.equal(session.active, true);
   assert.equal(session.signal.aborted, false);
 });
+
+test("a malformed vault expiry cannot retain a session or send the old token", async () => {
+  const f = fixture(() => response(rotated), {
+    origin,
+    tenant: "a",
+    refreshToken: "x",
+    refreshTokenExpiresAt: "invalid",
+  });
+  await f.session.restore();
+  assert.equal(f.requests.length, 0);
+  assert.equal(f.stored(), null);
+  assert.equal(f.cleaned(), 1);
+});
+test("a repeated authorization failure after renewal purges the session and private cache", async () => {
+  const f = fixture((q) =>
+    q.path.endsWith("issue")
+      ? response(tokens)
+      : q.path.endsWith("refresh")
+        ? response(rotated)
+        : response({}, 401),
+  );
+  await f.login();
+  await assert.rejects(f.session.request("/api/v1/fleet/trips"), ApiError);
+  assert.equal(f.session.active, false);
+  assert.equal(f.stored(), null);
+  assert.equal(f.cleaned(), 2);
+});
+test("late sign-out cannot erase a newer workspace session", async () => {
+  const entered = deferred(),
+    resume = deferred();
+  const f = fixture(async (q) => {
+    if (q.path.endsWith("issue")) return response(tokens);
+    entered.resolve();
+    await resume.promise;
+    return response({});
+  });
+  await f.login();
+  const old = f.session.logout();
+  await entered.promise;
+  await f.session.login("other", "b@example.test", "dummy");
+  resume.resolve();
+  await assert.rejects(old, ApiError);
+  assert.equal(f.stored().tenant, "other");
+  assert.ok(f.session.active);
+});

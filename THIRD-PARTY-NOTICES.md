@@ -37,3 +37,9 @@ Finbuckle.MultiTenant 10.2.0 is Apache-2.0. The two EF Core adapters are compile
 The Terraform CLI is optional. HashiCorp distributes its current CLI under BUSL-1.1 with an additional use grant. Review [HashiCorp licensing](https://www.hashicorp.com/en/license) before using it in a competing hosted offering. Running this kit locally requires no paid NuGet or npm subscription. Cloud resources, store distribution and optional hosted services may have separate charges.
 
 The source kit uses Playwright for PDF rendering and does not depend on QuestPDF. Mailpit is a development mail sink. See its [MIT license](https://github.com/axllent/mailpit/blob/develop/LICENSE). Check image-layer notices separately. Keep the attribution and applicable source offers for redistributed MPL components. Review the individual package files flagged in the inventories before shipping binaries. The supplied showcase and brand artwork are separate from third-party library licenses.
+
+## OpenStreetMap road data
+
+The optional Mutrah sample in `deploy/docker/routing/mutrah.osm` contains data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), licensed under the [Open Database License 1.0](deploy/docker/routing/ODbL-1.0.txt). See [source, changes and coverage](docs/integrations/routing.md).
+
+بيانات عينة مطرح الاختيارية © مساهمو OpenStreetMap، بترخيص قاعدة البيانات المفتوحة 1.0. راجع المصدر والتعديلات ونطاق التغطية في دليل التوجيه.

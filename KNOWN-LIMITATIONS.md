@@ -1,23 +1,36 @@
-# Ghayl Fleet v1.0.0 · Support limits / حدود الدعم
+# Ghayl Fleet v1.1.0 · Support limits / حدود الدعم
 
 The stable distribution covers the Arabic and English web app and server. The verified local path uses Docker Engine with Linux x86-64 containers and Compose v2 on Ubuntu under WSL2. Use [first run](docs/FIRST-RUN.md) to start locally. The Windows launcher targets Docker Desktop with Linux containers. Launcher checks alone do not establish equivalent installation coverage on Windows or macOS.
 
 يشمل الإصدار المستقر الويب والخادم باللغتين العربية والإنجليزية. جرى التحقق محليًا من Docker Engine مع حاويات Linux بمعمارية x86-64 وCompose v2 على Ubuntu ضمن WSL2. راجع [التشغيل الأول](docs/FIRST-RUN.md). يحتاج مشغّل Windows إلى Docker Desktop بحاويات Linux. تختلف تغطية فحوص المشغّل عن اختبار التثبيت الكامل على Windows أو macOS.
 
+[Acceptance · سجل القبول](docs/acceptance/v1.1.0.md) · [Integration setup · إعداد التكاملات](docs/integrations/README.md)
+
+## Included and optional workflows / الوظائف المرفقة والاختيارية
+
+Fuel-card CSV review requires owner access and Manage. It needs no provider login and creates no second cost. The optional local OSRM graph uses licensed OpenStreetMap roads in part of Mutrah. It estimates driving distance and time through ordered stops. Coverage excludes live traffic, navigation and stop optimization.
+
+تتطلب مطابقة ملفات بطاقات الوقود صلاحية الإدارة والوصول لنطاق المالك. تعمل دون حساب مزوّد ولا تكرر التكلفة. يستخدم OSRM اختياريًا بيانات طرق OpenStreetMap المرخّصة في جزء من مطرح لتقدير المسافة وزمن القيادة بترتيب النقاط. لا يشمل التقدير حركة المرور المباشرة أو الملاحة أو تحسين ترتيب المحطات.
+
+Operator approval is required for recent Traccar positions and read-only imports of normalized OBD-II captures. Fleet does not pair directly with a reader. Authorized speed samples cannot establish driver safety. Maintenance outlook projects an odometer threshold from recorded usage. An optional local AI bridge selects existing sources. Failure prediction accuracy has not been established.
+
+يتطلب عرض مواقع Traccar واستيراد قراءات OBD-II الموحّدة موافقة المشغّل. يقتصر التشخيص على القراءة دون اقتران مباشر بالقارئ. لا تثبت عينات السرعة سلامة القيادة. يقدّر استشراف الصيانة موعد بلوغ حد العدّاد من الاستخدام المسجّل. يختار الربط المحلي الاختياري بالذكاء الاصطناعي مصادر موجودة، ولم تُثبت دقة التنبؤ بالأعطال.
+
 ## Devices and external services / الأجهزة والخدمات الخارجية
 
-Each field or platform test below is **deferred because its prerequisite is unavailable**. These integrations are outside the stable support scope. The core product needs no paid provider.
+Each field or platform test below is **deferred because its prerequisite is unavailable**. The deferral applies to field and platform qualification. The core product needs no paid provider.
 
-كل اختبار ميداني أو خاص بمنصة أدناه **مؤجل لعدم توفر المتطلب**. هذه التكاملات خارج نطاق الدعم المستقر. لا يحتاج التشغيل الأساسي إلى مزوّد مدفوع.
+كل اختبار ميداني أو خاص بمنصة أدناه **مؤجل لعدم توفر المتطلب**. يقتصر التأجيل على التحقق الميداني والتحقق الخاص بالمنصة. لا يحتاج التشغيل الأساسي إلى مزوّد مدفوع.
 
 | Path / المسار | Available checks / ما جرى فحصه | Missing prerequisite / المتطلب غير المتوفر |
 | --- | --- | --- |
 | Android | Debug x86-64 emulator, synthetic encrypted queue across a cold start / محاكي وبيانات اصطناعية لقائمة انتظار مشفّرة بعد إعادة التشغيل | Physical phone, signing and native offline sync checks / هاتف فعلي وتوقيع وفحص المزامنة الأصلية |
 | iOS | Source and development checks only / المصدر وفحوص التطوير | macOS, Xcode, iOS Simulator and a physical device for biometric, signing and offline tests / بيئة Mac وXcode ومحاكي وجهاز فعلي لاختبار البصمة والتوقيع والعمل دون اتصال |
 | GPS / Traccar | Local service with synthetic positions / خدمة محلية بمواقع اصطناعية | Authorized tracker and mapped device, provider credentials and current consent / جهاز تتبع مصرّح بربطه وحساب مزوّد وموافقة سارية |
-| Routing / التوجيه | Local OSRM with synthetic journeys / محرك OSRM محلي برحلات اصطناعية | Licensed regional map data and field route checks / بيانات خرائط مرخّصة للمنطقة وفحص ميداني للمسارات |
 | OBD-II, driver and predictive analytics / التشخيص وتحليلات القيادة والتنبؤ | Synthetic scenarios only / سيناريوهات اصطناعية | Compatible reader and vehicle, authorized readings and representative history / قارئ ومركبة متوافقان وقراءات مصرّح بها وسجل فعلي كافٍ |
-| Fuel cards and charging providers / بطاقات الوقود ومزوّدو الشحن | Entered records and CSV workflows / سجلات مدخلة وملفات CSV | Approved accounts, provider data and reconciliation rules / حسابات وبيانات وقواعد مطابقة معتمدة |
+| AI bridge / ربط الذكاء الاصطناعي | Optional source selection / اختيار المصادر اختياريًا | Compatible Ghayl AI deployment and representative evaluation data / بيئة Ghayl AI متوافقة وبيانات تقييم ممثّلة |
+
+Direct fuel-card and charging provider feeds are outside the implementation. لا يشمل التنفيذ الربط الآلي المباشر بمزوّدي الوقود والشحن.
 
 The ZIP contains native source, without signed mobile installers. Keep external connections disabled until you configure the provider endpoint, authorized credentials and access scope, and verify data retention and consent. No live traffic, automatic diagnostic decisions or provider feeds are included in the default installation.
 

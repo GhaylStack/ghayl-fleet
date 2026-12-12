@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Alert, AppState } from "react-native";
 import { randomUUID } from "expo-crypto";
 import { api, call } from "../native";
+import { meterText } from "../tripActions";
 import { ApiError } from "../session";
 import {
   Button,
@@ -98,6 +99,31 @@ const words = {
     "Access denied or vehicle unavailable. Check with the workspace administrator.",
     "رُفض الوصول أو تعذّر العثور على المركبة. راجع مسؤول مساحة العمل.",
     "Acesso negado ou veículo indisponível. Consulte a administração.",
+  ],
+  revoked: [
+    "Access denied or vehicle removed. Its local inspections were erased.",
+    "رُفض الوصول أو أُزيلت المركبة. مُسحت فحوصها من الجهاز.",
+    "Acesso negado ou veículo removido. As inspeções locais foram apagadas.",
+  ],
+  retry: [
+    "Retry same submission",
+    "إعادة إرسال الطلب نفسه",
+    "Repetir o mesmo envio",
+  ],
+  checkCurrent: [
+    "Check current vehicle",
+    "مراجعة حالة المركبة الحالية",
+    "Consultar veículo atual",
+  ],
+  current: [
+    "Current odometer (km)",
+    "القراءة الحالية (كم)",
+    "Odômetro atual (km)",
+  ],
+  stale: [
+    "Check that the inspection was not already recorded before creating a new one.",
+    "تحقق من عدم تسجيل الفحص قبل إنشاء فحص جديد.",
+    "Verifique se a inspeção já foi registrada antes de preparar outra.",
   ],
   invalid: [
     "Rejected. Review the data and prepare a corrected inspection.",
@@ -291,6 +317,36 @@ function Queue({
   const status = a.message ? <Txt>{a.message}</Txt> : null;
   if (!rows) return <>{status ?? <Txt>{u.t("loading")}</Txt>}</>;
   const row = rows.find((r) => r.id === edit?.operationId);
+  async function revoke(vehicleId: string) {
+    setEdit(undefined);
+    setRows(undefined);
+    try {
+      await box.revoke(vehicleId);
+      await refresh();
+      a.setMessage(t("revoked"));
+    } catch {
+      // Do not expose remaining records if secure erasure failed.
+      a.setMessage(t("denied"));
+    }
+  }
+  async function checkCurrent(vehicleId: string) {
+    try {
+      const current = await call<Vehicle & { odometerKm: number }>(
+        "fleet/vehicles/" + encodeURIComponent(vehicleId),
+      );
+      signal.throwIfAborted();
+      if (current.id !== vehicleId) throw Error("Vehicle mismatch");
+      a.setMessage(
+        t("current") + " · " + current.odometerKm + " · " + t("stale"),
+      );
+    } catch (error) {
+      if (error instanceof ApiError && [403, 404].includes(error.status)) {
+        await revoke(vehicleId);
+        return;
+      }
+      throw error;
+    }
+  }
   async function send(id: string) {
     const stop = new AbortController(),
       cancel = () => stop.abort();
@@ -311,6 +367,10 @@ function Queue({
         const state = rejection(
           error instanceof ApiError ? error.status : undefined,
         );
+        if (state === "denied") {
+          await revoke(frozen.vehicleId);
+          return;
+        }
         await box.mark(id, state);
         await refresh();
         a.setMessage(t(state));
@@ -355,9 +415,7 @@ function Queue({
           onChangeText={(meter) =>
             setEdit({
               ...edit,
-              meter: meter
-                .replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 1632))
-                .replace(/[,٫]/g, "."),
+              meter: meterText(meter),
             })
           }
         />
@@ -430,10 +488,16 @@ function Queue({
         )}
         {offline ? (
           <Txt>{t("offline")}</Txt>
+        ) : row.state === "conflict" || row.state === "invalid" ? (
+          <Button
+            title={t("checkCurrent")}
+            disabled={a.busy}
+            onPress={() => void a.run(() => checkCurrent(edit.vehicleId))}
+          />
         ) : (
           <Button
             primary
-            title={frozen ? u.t("retry") : t("send")}
+            title={frozen ? t("retry") : t("send")}
             disabled={a.busy || !saved || (!valid && !frozen)}
             onPress={() => void a.run(() => send(row.id))}
           />

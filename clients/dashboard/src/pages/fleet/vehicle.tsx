@@ -1,3 +1,4 @@
+import { DevicePanel } from "./device-panel";
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -179,6 +180,7 @@ export function VehiclePage() {
               ))}
             </dl>
           </FleetSection>
+          <DevicePanel key={tenant + id} vehicleId={id} />
           <FleetSection title={t("vehicle.notes")}>
             <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--color-muted-foreground)]">
               {vehicle.notes || t("vehicle.noNotes")}

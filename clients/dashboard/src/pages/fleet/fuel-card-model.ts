@@ -1,9 +1,9 @@
 import { parseFuelCardCsv } from "./fuel-card-csv.ts";
 export const maxBytes = 1024 * 1024;
-export function prepare(bytes: ArrayBuffer) {
+export function prepare(bytes: ArrayBuffer, mapping?: readonly string[]) {
   if (bytes.byteLength > maxBytes) throw Error();
   const rows = parseFuelCardCsv(
-    new TextDecoder("utf-8", { fatal: true }).decode(bytes),
+    new TextDecoder("utf-8", { fatal: true }).decode(bytes), mapping,
   );
   const body = JSON.stringify(rows);
   if (new TextEncoder().encode(body).length > maxBytes) throw Error();

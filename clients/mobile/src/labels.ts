@@ -1,4 +1,5 @@
 const rows = {
+  trips: ["Fleet trips", "رحلات الأسطول", "Viagens da frota"],
   fleet: ["Fleet inspections", "فحوص الأسطول", "Inspeções da frota"],
   eraseWarning: [
     "Signing in again, changing workspace or password, signing out, or session expiry removes local inspections, including unsent work. Sync first.",

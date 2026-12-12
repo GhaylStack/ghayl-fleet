@@ -212,3 +212,83 @@
     padding: 1rem;
   }
 }
+
+.fleet-workspace {
+  --fleet-focus: #146b9d;
+  --fleet-accent: #12b8c4;
+  --fleet-tint: color-mix(in srgb, #dce8ee 40%, var(--color-card));
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dark .fleet-workspace {
+  --fleet-focus: #45dde4;
+  --fleet-tint: color-mix(in srgb, #071827 48%, var(--color-card));
+}
+.fleet-workspace:lang(ar) {
+  font-family: Tajawal, var(--font-sans, sans-serif);
+}
+.fleet-workspace :where(button, a, input, select, textarea, [tabindex], .fleet-table-wrap):focus-visible {
+  outline: 2px solid var(--fleet-focus);
+  outline-offset: 2px;
+  scroll-margin-block: 5rem;
+}
+.fleet-workspace :is(.fleet-section, .fleet-metric, .fleet-table-wrap, .fleet-input) {
+  min-width: 0;
+}
+.fleet-overview-metrics .fleet-metric {
+  border-block-start: 3px solid var(--fleet-accent);
+}
+.fleet-action-tile {
+  background: var(--fleet-tint);
+  border: 1px solid var(--color-border);
+}
+.fleet-action-tile[data-attention="true"] {
+  border-inline-start: 4px solid var(--fleet-accent);
+}
+.fleet-action-tile[data-attention="true"] > p:first-child {
+  color: var(--fleet-focus);
+}
+.fleet-workspace .fleet-table th {
+  font-size: 0.75rem;
+  background: var(--fleet-tint);
+}
+.fleet-workspace .fleet-table :is(td, th) {
+  font-variant-numeric: tabular-nums;
+}
+.fleet-workspace :is(.fleet-alert-link, .fleet-action-tile, a.fleet-metric):is(:hover, :focus-visible) {
+  box-shadow: inset 0 0 0 1px var(--fleet-focus);
+}
+.fleet-workspace .fleet-alert-link {
+  padding-inline: 0.625rem;
+  border-radius: 0.5rem;
+}
+@media (max-width: 640px) {
+  .fleet-workspace .fleet-input {
+    font-size: 1rem;
+    min-height: 2.75rem;
+  }
+  .fleet-workspace .fleet-table td::before {
+    font-size: 0.75rem;
+  }
+  .fleet-workspace .fleet-table td > * {
+    max-width: 100%;
+    min-width: 0;
+    white-space: normal;
+  }
+  .fleet-workspace :is(.fleet-tab, button, a[role="button"]) {
+    min-height: 2.5rem;
+    max-width: 100%;
+    white-space: normal;
+    height: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fleet-workspace *,
+  .fleet-workspace *::before,
+  .fleet-workspace *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

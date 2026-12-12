@@ -1,20 +1,45 @@
-# GhaylFleet Mobile
+# Ghayl Fleet Mobile
 
-## Mobile verification
+## Mobile scope · نطاق الجوال
 
-The v1.0.0 distribution covers the web app and server. This directory contains native client source for development. A debug Android x86_64 emulator run used synthetic data for an encrypted offline queue check across a cold launch. Physical Android and iOS devices, native iOS execution, signing and end-to-end offline synchronization remain outside the verified scope. See [support limits](../../KNOWN-LIMITATIONS.md).
+The v1.1.0 distribution covers the web app and server. This directory contains native client source for development. A debug Android x86_64 emulator run used synthetic data for an encrypted offline queue check across a cold launch. Physical Android and iOS devices, native iOS execution, signing and end-to-end offline synchronization remain outside the verified scope. See [support limits](../../KNOWN-LIMITATIONS.md).
 
-تشمل حزمة v1.0.0 الويب والخادم. يضم هذا المجلد مصدر تطبيق الجوال للتطوير. اقتصر اختبار المحاكي Android x86_64 على بيانات اصطناعية للتحقق من قائمة الانتظار المشفّرة بعد إعادة فتح التطبيق. تأجّل اختبار الأجهزة الفعلية وبيئة iOS والتوقيع والمزامنة الميدانية لعدم توفر متطلباتها.
+تشمل حزمة v1.1.0 الويب والخادم. يضم هذا المجلد مصدر تطبيق الجوال للتطوير. اقتصر اختبار المحاكي Android x86_64 على بيانات اصطناعية للتحقق من قائمة الانتظار المشفّرة بعد إعادة فتح التطبيق. تأجّل اختبار الأجهزة الفعلية وبيئة iOS والتوقيع والمزامنة الميدانية لعدم توفر متطلباتها.
+
+## Fleet trips · رحلات الأسطول
+
+After signing in, open **Fleet trips** to search by title, reference or place. Times use the device time zone. The server scopes records by tenant and unit. A driver record does not grant app access. Assign each operator an account and the appropriate workspace permissions.
+
+بعد تسجيل الدخول افتح **رحلات الأسطول** وابحث بالمرجع أو العنوان أو المكان. يعرض التطبيق الوقت حسب منطقة الجهاز. يحدد الخادم السجلات المتاحة وفق مساحة العمل والوحدة. يحتاج السائق إلى حساب وصلاحيات مستقلة عن تسجيل بياناته كسائق.
+
+| Permission | Workflow · الاستخدام |
+| --- | --- |
+| `Fleet.View` | Search and filter trips, open the assigned vehicle and review its last reading. / البحث والتصفية ومراجعة المركبة وقراءة العداد. |
+| + `Fleet.Approve` | Review a pending trip and approve it. / مراجعة رحلة معلقة واعتمادها. |
+| + `Fleet.Dispatch` | Schedule an approved trip with a vehicle and driver. Start and complete scheduled trips using kilometre readings. / جدولة الرحلة المعتمدة وتخصيص المركبة والسائق وتسجيل قراءة العداد عند الانطلاق والعودة. |
+| + `Fleet.Maintain` | Prepare, save and synchronize inspection drafts. / تجهيز مسودات الفحوص وحفظها ومزامنتها. |
+
+Trip actions require a connection. Each request carries the displayed revision. The service checks permissions, schedule overlaps, vehicle readiness, licence validity and readings. Refresh after an uncertain response. New trip requests can be created in the web workspace.
+
+تحتاج إجراءات الرحلة إلى اتصال. يرسل التطبيق رقم نسخة السجل للمراجعة، ويتحقق الخادم من الصلاحيات والتعارضات والجاهزية والرخصة والقراءات. حدّث السجل بعد انقطاع الاتصال قبل إعادة المحاولة. تبدأ طلبات الرحلات الجديدة من الويب.
 
 ## Run locally
 
 Use the checked-out mobile client and its lockfile.
 
-From `clients/mobile` run `npm ci`, set `EXPO_PUBLIC_API_URL` to your API's HTTPS origin, and run `npm start`. For Android development with a loopback-only API use `adb reverse tcp:15099 tcp:15099` and set the origin to `http://127.0.0.1:15099`. Reverse any local S3 presign port as well. Store no secrets in Expo public variables. Select an organization by entering its tenant identifier on the sign-in screen. Identity validates membership and TOTP.
+From `clients/mobile` run `npm ci`, set `EXPO_PUBLIC_API_URL` to your API's HTTPS origin, and run `npm start` after installing a native development build. For Android development with a loopback-only API use `adb reverse tcp:15099 tcp:15099` and set the origin to `http://127.0.0.1:15099`. Reverse any local S3 presign port as well. Store no secrets in Expo public variables. Select an organization by entering its tenant identifier on the sign-in screen. Identity validates membership and TOTP.
 
 ## Native development builds
 
 Android requires the SDK, a JDK, and an emulator or device. Run `npm run android`. On a Mac with supported Xcode run `npm run ios`. Set `MOBILE_APP_NAME`, `MOBILE_ANDROID_ID`, and `MOBILE_BUNDLE_ID` before compiling. The generated project name supplies the defaults. Replace `assets/brand.png` for the installation icon and default mark. Authorized tenant palettes and logos apply after sign-in. For release signing supply your own Android upload keystore or Apple team, certificates and provisioning profiles outside source control.
+
+### Distribution preparation · تجهيز التوزيع
+
+- Android — set a deployment-owned application ID and increment the native version code. Generate the Android project using Expo prebuild in a disposable checkout. Use Android Studio’s signed bundle flow and a private upload keystore. Verify the signed package, ABI and encryption checks below before distribution.
+- iOS — set the bundle ID and increment the native build number. Generate the project on macOS, configure the team and provisioning in Xcode, then archive and validate the application with the intended distribution profile. Review Keychain and Face ID behavior and the linked native notices on the target.
+- Signing keys, service files and credentials stay outside Git and the release ZIP. Neither store publication nor a production-signed binary is included.
+
+حدّد معرّف التطبيق ورقم بناء جديدًا لكل منصة. على Android جهّز حزمة موقعة من Android Studio بمفتاح رفع خاص. على iOS يلزم Mac وXcode وفريق Apple وشهادة وملف توفير مناسب. تحقّق من التشفير والمصادقة الحيوية وحفظ المفاتيح على الأجهزة المستهدفة. لا تحفظ بيانات التوقيع في المستودع. لا تتضمن حزمة المصدر نشرًا في المتاجر.
 
 ## Optional push
 
@@ -29,6 +54,10 @@ The in-app inbox is authoritative. To enable Expo delivery configure the server'
 Use Node 22.18+ (or Node 24/26) for the TypeScript-based Node tests. The acceptance API must use a disposable seeded PostgreSQL database and an S3-compatible store with a private bucket. Set `MOBILE_FIXTURE_DISPOSABLE=1`, `MOBILE_FIXTURE_API` (loopback origin) and `MOBILE_FIXTURE_PASSWORD`. Run `node tests/live.mjs` from this client. The test enrolls and removes TOTP, writes synthetic tickets, files and messages, and checks denial from a second tenant. Use `npm run lint` and `npm run typecheck` for static checks.
 
 For the Android UI smoke test, put the SDK platform tools on PATH, set `ANDROID_SERIAL` and `MOBILE_TEST_PACKAGE` to the fixture's device serial and installed application ID. Set `MOBILE_FIXTURE_TENANT`, `MOBILE_FIXTURE_EMAIL` and `MOBILE_FIXTURE_PASSWORD` for a synthetic tenant user. Start the signed-out app in English, then run `python tests/android-smoke.py`. The smoke test exercises the native UI, including foreground restoration. On Windows, keep both the generated project and `GRADLE_USER_HOME` near the drive root when using the NDK.
+
+### Trip and inspection protocol check
+
+Run `node tests/fleet-live.mjs` with `MOBILE_FIXTURE_DISPOSABLE=1`, `FLEET_API_URL` (loopback origin), `FLEET_TENANT` (a disposable non-root workspace), `FLEET_USER` (email) and `FLEET_PASSWORD`. Use synthetic credentials supplied through the process environment. The test requires the grants above plus `Fleet.Manage` and access to shared records. It creates a synthetic vehicle, driver, trip and inspection. The Node client exercises real HTTP and an in-memory SQLite queue, including stale revisions and duplicate delivery. A successful run establishes protocol behavior only. Device encryption, signing and UI validation remain separate.
 
 ## Current fingerprint dependency
 
@@ -81,8 +110,10 @@ The iOS podspec selects Apple CommonCrypto with `SQLCIPHER_CRYPTO_CC`. Verify th
 
 Prepare each vehicle online from Fleet inspections while signed in with Fleet.View and Fleet.Maintain. Unlock on a personal device with enrolled biometrics. Anyone enrolled on that device may authenticate. Save explicitly before leaving or switching apps. A prepared inspection holds the server grant and vehicle revision. Edit saved drafts without connectivity. If session renewal fails on cold start, open Fleet inspections on the sign-in screen for local editing, then close and retry the existing session online. Starting a new sign-in clears the previous local workspace.
 
-Sending is explicit. The encrypted queue freezes the operation ID and exact body before network I/O. Cancellation stops waiting and may leave a committed server operation. Retry the same entry to reconcile. Review conflicts and denied access online. Deleting a local copy never retracts a server submission. Escalate unsafe defects immediately. Local edits cannot release or enforce a vehicle block. Server receipt time is the inspection time under the current contract.
+Sending is explicit. The encrypted queue freezes the operation ID and exact body before network I/O. Cancellation stops waiting and may leave a committed server operation. Retry the same entry to reconcile. For a conflict, review the current reading and existing inspection history before preparing a replacement. A 403 or 404 on submission removes local inspections for that vehicle. An authoritative permissions refresh without Fleet.View or Fleet.Maintain removes the inspection store. An unreachable server cannot notify a disconnected device of changed permissions. Deleting a local copy never retracts a server submission. Escalate unsafe defects immediately. Local edits cannot release or enforce a vehicle block. Server receipt time is the inspection time under the current contract.
 
 Build a new Android or iOS binary with the configured SQLCipher plugin. Expo Go is unsupported. The client requires a nonempty cipher_version before disk use and checks the keyed database and file header before saving drafts. The random key lives separately in biometric SecureStore. Session replacement, logout and invalid renewal clear the local store. Offline unlock requires a matching unexpired saved session. Missing database, missing key, changed enrollment or a failed unlock never trigger plaintext fallback or automatic key replacement over existing data. Retry a cancelled prompt. If recovery is impossible, explicitly erase local inspections and prepare again. Unsent work cannot be recovered without the key. Avoid shared devices and synchronize before logout, password changes, expiry or reinstall.
 
-Node tests exercise synthetic queue SQL and protocol logic only. Before using real records, verify both native builds, cipher linkage/version, database and journal confidentiality, backup/restore exclusions, biometric cancellation and enrollment changes, background snapshots, reinstall/key loss, offline restart, acknowledgement loss, concurrent retry, revocation and tenant switching against the integrated server. Retain no sensitive payloads or keys in logs. Distribution and device acceptance remain pending.
+جهّز الفحص عبر الإنترنت واحفظه قبل مغادرة التطبيق. بعد انقطاع الإرسال أعد الطلب نفسه حتى يؤكد الخادم الاستلام. عند التعارض راجع القراءة الحالية وسجل الفحص قبل إعداد بديل. يؤدي رفض الخادم للوصول إلى المركبة أو تعذّر العثور عليها عند المزامنة إلى مسح فحوصها المحلية. يؤدي سحب صلاحية الفحص عند تحديث الصلاحيات أو الخروج أو إبطال الجلسة إلى مسح المخزن المحلي، بما فيه الأعمال غير المرسلة. يتعذر كشف سحب الصلاحيات عن بُعد أثناء الانقطاع.
+
+Node unit tests exercise synthetic queue SQL and protocol logic only. Before using real records, verify both native builds, cipher linkage/version, database and journal confidentiality, backup/restore exclusions, biometric cancellation and enrollment changes, background snapshots, reinstall/key loss, offline restart, acknowledgement loss, concurrent retry, revocation and tenant switching against the integrated server. Retain no sensitive payloads or keys in logs. Distribution and device acceptance remain pending.

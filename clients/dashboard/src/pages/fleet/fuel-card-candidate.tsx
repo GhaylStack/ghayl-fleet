@@ -1,11 +1,12 @@
 import { FuelCardReview } from "./fuel-card-review";
 import { decodeJwt } from "@/auth/jwt";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { FuelCardTime } from "./fuel-card-time";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/auth/use-auth";
 import { tokenStore } from "@/auth/token-store";
 import { useFleet } from "./context";
-import { FuelCardCsvError } from "./fuel-card-csv";
+import { columns, fuelCardHeaders, FuelCardCsvError } from "./fuel-card-csv";
 import { checkedCount, maxBytes, prepare } from "./fuel-card-model";
 import { failure, useRequest, useText } from "./fuel-card-session";
 
@@ -14,12 +15,27 @@ function ImportPanel() {
   const { busy, run } = useRequest();
   // Keep source references out of rendered rows, forms, URLs and shared caches.
   const payload = useRef<string | null>(null);
+  const fileBytes = useRef<ArrayBuffer | null>(null);
+  const [headers, setHeaders] = useState<string[]>([]);
+  const [mapping, setMapping] = useState<string[]>([]);
+  const fields = [
+    t("Provider", "المزوّد"), t("Transaction reference", "مرجع المعاملة"),
+    t("Vehicle code", "رمز المركبة"), t("Timestamp with offset", "وقت المعاملة مع المنطقة الزمنية"),
+    t("Amount", "المبلغ"), t("Currency", "العملة"), t("Litres", "اللترات"), t("Odometer (km)", "العدّاد (كم)"),
+  ];
+  function clearSource() {
+    if (fileBytes.current) new Uint8Array(fileBytes.current).fill(0);
+    fileBytes.current = null;
+    setHeaders([]);
+    setMapping([]);
+  }
   const [rows, setRows] = useState<ReturnType<typeof prepare>["preview"]>([]);
   const [validated, setValidated] = useState(false),
     [confirmed, setConfirmed] = useState(false);
   const [message, setMessage] = useState("");
   const [offset, setOffset] = useState(0);
   function clear() {
+    clearSource();
     setOffset(0);
     payload.current = null;
     setRows([]);
@@ -27,33 +43,53 @@ function ImportPanel() {
     setConfirmed(false);
     setMessage("");
   }
+  function describe(error: unknown) {
+    const invalid = error instanceof FuelCardCsvError ? error : undefined;
+    const row = invalid?.row ? t("Data row ", "صف البيانات ") + invalid.row + " · " : "";
+    const field = invalid?.field ? fields[columns.indexOf(invalid.field)] + " · " : "";
+    const guidance = invalid?.code === "duplicate"
+      ? t("Duplicate reference in this file.", "مرجع مكرر في هذا الملف.")
+      : invalid?.code === "headers"
+        ? t("Use eight distinct column names. Remove all card or credential fields.", "استخدم ثمانية عناوين مختلفة واحذف أي حقول للبطاقات أو بيانات الدخول.")
+        : t("Correct the source file or column selection. Check UTF-8, dates, decimal values and size limits.",
+          "صحّح ملف المصدر أو اختيار الأعمدة. تحقّق من ترميز UTF-8 والتواريخ والأرقام العشرية وحدود الحجم.");
+    return row + field + guidance;
+  }
+  function preview(bytes: ArrayBuffer, sources: string[]) {
+    try {
+      const batch = prepare(bytes, sources);
+      clearSource();
+      payload.current = batch.body;
+      setRows(batch.preview);
+      setMessage(t("Local preview. No rows sent.", "معاينة محلية. لم تُرسل أي صفوف."));
+    } catch (error) {
+      setMessage(describe(error));
+    }
+  }
   function select(file: File) {
     clear();
-    let row = 0;
+    let message = "";
     void run(
       async () => {
-        if (file.size > maxBytes) throw Error();
         try {
-          return prepare(await file.arrayBuffer());
-        } catch (e) {
-          if (e instanceof FuelCardCsvError) row = e.row ?? 0;
-          throw e;
+          if (file.size > maxBytes) throw new FuelCardCsvError("size");
+          const bytes = await file.arrayBuffer();
+          const names = fuelCardHeaders(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+          return { bytes, names };
+        } catch (error) {
+          message = describe(error);
+          throw error;
         }
       },
-      (batch) => {
-        payload.current = batch.body;
-        setRows(batch.preview);
-        setMessage(
-          t("Local preview. No rows sent.", "معاينة محلية. لم تُرسل أي صفوف."),
-        );
+      ({ bytes, names }) => {
+        fileBytes.current = bytes;
+        const sources = columns.map(key => names.includes(key) ? key : "");
+        setHeaders(names);
+        setMapping(sources);
+        if (sources.every(Boolean)) preview(bytes, sources);
+        else setMessage(t("Map each field to a different column before previewing.", "اربط كل حقل بعمود مختلف قبل المعاينة."));
       },
-      () =>
-        setMessage(
-          t(
-            "Check UTF-8, headers, values, duplicates and both size limits.",
-            "تحقّق من ترميز UTF-8 والعناوين والقيم والتكرار وحدود الحجم.",
-          ) + (row ? " " + t("Data row ", "صف البيانات ") + row : ""),
-        ),
+      status => setMessage(message || failure(status, t)),
     );
   }
   function submit(write: boolean) {
@@ -127,6 +163,35 @@ function ImportPanel() {
         />
       </label>
       <p role="status">{busy ? t("Working…", "جارٍ التنفيذ…") : message}</p>
+      {headers.length > 0 && (
+        <fieldset className="space-y-3 rounded-lg border p-3" disabled={busy}>
+          <legend className="px-1 font-medium">{t("Map CSV columns", "ربط أعمدة CSV")}</legend>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {columns.map((key, index) => <label className="grid min-w-0 gap-1" key={key}>
+              {fields[index]}
+              <select className="h-10 w-full rounded-md border bg-background px-2" value={mapping[index]}
+                onChange={event => {
+                  const next = [...mapping];
+                  next[index] = event.currentTarget.value;
+                  setMapping(next);
+                  setMessage("");
+                }}>
+                <option value="">{t("Choose a column", "اختر عمودًا")}</option>
+                {headers.map(name => <option key={name} value={name}>{name}</option>)}
+              </select>
+            </label>)}
+          </div>
+          {mapping.every(Boolean) && new Set(mapping).size !== columns.length &&
+            <p role="alert">{t("Use each column only once.", "اربط كل عمود بحقل واحد فقط.")}</p>}
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" disabled={!mapping.every(Boolean) || new Set(mapping).size !== columns.length}
+              onClick={() => { if (fileBytes.current) preview(fileBytes.current, mapping); }}>
+              {t("Preview mapped rows", "معاينة الصفوف المرتبطة")}
+            </Button>
+            <Button type="button" variant="outline" onClick={clear}>{t("Clear file", "مسح الملف")}</Button>
+          </div>
+        </fieldset>
+      )}
       {rows.length > 0 && (
         <>
           <p>
@@ -143,7 +208,7 @@ function ImportPanel() {
                   {offset + i + 1} · {t("Vehicle", "المركبة")}{" "}
                   <bdi>{r.vehicleCode}</bdi>
                 </span>
-                <bdi dir="ltr">{r.occurredAt}</bdi>
+                <FuelCardTime value={r.occurredAt} />
                 <bdi dir="ltr">
                   {r.amount} {r.currency}
                 </bdi>
@@ -236,12 +301,9 @@ function identity() {
     ? JSON.stringify([c.tenant, c.sub])
     : "";
 }
-// Isolated test composition only. No route, navigation, environment switch or automatic request.
-export function FuelCardCandidate({
-  approved = false,
-}: {
-  approved?: boolean;
-}) {
+export function FuelCardPanel() {
+  const t = useText();
+  const [open, setOpen] = useState(false);
   const { tenant, can } = useFleet();
   const { user, impersonation } = useAuth();
   const [epoch, setEpoch] = useState(0);
@@ -254,7 +316,6 @@ export function FuelCardCandidate({
   }, []);
   const active = useSyncExternalStore(subscribe, identity, () => "");
   if (
-    !approved ||
     !tenant ||
     !user ||
     impersonation ||
@@ -267,8 +328,25 @@ export function FuelCardCandidate({
       key={JSON.stringify([tenant, user.id, epoch])}
       className="min-w-0 space-y-6 text-sm leading-relaxed [overflow-wrap:anywhere] [&_button]:max-w-full [&_button]:whitespace-normal [&_button]:h-auto [&_button]:min-h-10 [&_input]:max-w-full"
     >
-      <ImportPanel />
-      <FuelCardReview />
+      <div className="rounded-xl border bg-card p-4 text-card-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold">{t("Fuel cards", "بطاقات الوقود")}</h2>
+            <p className="text-muted-foreground">
+              {t("Import and reconcile transactions with recorded fuel entries. Costs stay unchanged.",
+                "استورد المعاملات وطابقها مع سجلات الوقود دون تغيير التكاليف.")}
+            </p>
+          </div>
+          <Button type="button" variant="outline" aria-expanded={open} onClick={() => setOpen(!open)}>
+            {open ? t("Close reconciliation", "إغلاق المطابقة") : t("Reconcile fuel cards", "مطابقة بطاقات الوقود")}
+          </Button>
+        </div>
+        {open && <div className="mt-4 space-y-6 border-t pt-4">
+          <ImportPanel />
+          <hr />
+          <FuelCardReview />
+        </div>}
+      </div>
     </div>
   );
 }

@@ -8,6 +8,7 @@ import {
 import {
   page,
   reviewedPage,
+  historyPage,
   decisionCountsCsv,
   review,
   options,
@@ -194,4 +195,32 @@ test("review export includes only fixed current-page disposition counts", () => 
     assert.throws(() => reviewedPage({ items: [{ ...row, ...change }] }, vehicleId));
   const empty = reviewedPage({ items: [] }, vehicleId);
   assert.throws(() => decisionCountsCsv(empty, empty));
+});
+
+test("maps eight unique local headers without carrying source headers in the payload", () => {
+  const names = ["مصدر", "Transaction ref", "Vehicle", "When", "Cost", "ISO", "Volume", "Mileage"];
+  const file = new TextEncoder().encode(
+    [...names].reverse().join(",") + "\n,12,OMR,3.125,2026-12-09T13:10:00+04:00,CAR,DEMO-ONE,source",
+  ).buffer;
+  const mapped = prepare(file, names);
+  assert.equal(mapped.preview[0].vehicleCode, "CAR");
+  assert.equal(mapped.preview[0].amount, "3.125");
+  assert.equal(mapped.preview[0].odometerKm, null);
+  assert.doesNotMatch(mapped.body, /مصدر|Transaction ref|Mileage/);
+  assert.throws(() => prepare(file, [...names.slice(1), names[1]]));
+  assert.throws(() => prepare(file, names.slice(1)));
+  const forbidden = names.map(n => n === "Transaction ref" ? "card number" : n);
+  assert.throws(() => prepare(new TextEncoder().encode(forbidden.join(",") + "\nprivate").buffer, forbidden));
+});
+
+test("closed review history hides identity and forbids stale or malformed pages", () => {
+  const row = { sequence: 1, action: "reject", reason: "disputed", state: "rejected",
+    reviewedOnUtc: occurredOnUtc, reviewerId: uuid(99), transactionId: "private" };
+  const shown = historyPage({ items: [row] }, 1);
+  assert.deepEqual(shown.items, [{ sequence: 1, choice: "disputed", reviewedOnUtc: occurredOnUtc }]);
+  assert.throws(() => historyPage({ items: [row] }, 2));
+  assert.throws(() => historyPage({ items: [{ ...row, action: "correct" }] }, 1));
+  assert.throws(() => historyPage({ items: [row], beforeSequence: 1 }, 1));
+  const items = Array.from({ length: limit }, (_, i) => ({ ...row, sequence: limit + 1 - i }));
+  assert.equal(historyPage({ items, beforeSequence: 2 }, limit + 1).beforeSequence, 2);
 });

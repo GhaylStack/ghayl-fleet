@@ -19,9 +19,7 @@ public sealed partial class FleetService
         return await ImportFuelCardEvidenceAsync(rows, validateOnly, ct).ConfigureAwait(false);
     }
 
-    // Future routes must suppress HTTP audit body capture before authorization.
-    // This adapter remains unexposed while the upstream audit and logging contract
-    // and actual runtime tests are pending.
+    // Verify current permission before reading any sensitive body, even after endpoint authorization.
     internal async Task<int> ImportFuelCardRequestAsync(HttpRequest request, bool validateOnly, CancellationToken ct)
     {
         await access.RequireCurrentPermissionAsync(FleetPermissions.Manage, ct).ConfigureAwait(false);
@@ -29,8 +27,6 @@ public sealed partial class FleetService
         return await ImportFuelCardEvidenceAsync(rows, validateOnly, ct).ConfigureAwait(false);
     }
 
-    // Internal only. An HTTP contract, body limits, safe logging and a localized
-    // confirmation workflow must be reviewed before exposing this operation.
     internal Task<int> ImportFuelCardEvidenceAsync(IReadOnlyList<FuelCardImportRow?>? rows,
         bool validateOnly, CancellationToken ct) => writer.WriteAsync(async () =>
     {

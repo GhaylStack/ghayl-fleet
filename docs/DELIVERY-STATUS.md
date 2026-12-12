@@ -1,8 +1,14 @@
-# Ghayl Fleet v1.0.0 · نطاق التسليم
+# Ghayl Fleet v1.1.0 · نطاق التسليم
 
 The current distribution covers the web application and server. See [release changes](../CHANGELOG.md), [installation](FIRST-RUN.md), [support limits](../KNOWN-LIMITATIONS.md) and [recovery](OPERATIONS.md#backups). Hardware and provider tests with missing prerequisites are deferred separately from this scope.
 
 تشمل الحزمة الحالية تطبيق الويب والخادم. راجع [سجل التغييرات](../CHANGELOG.md) و[التثبيت](FIRST-RUN.md) و[حدود الدعم](../KNOWN-LIMITATIONS.md) و[الاستعادة](OPERATIONS.md#backups). فحوص الأجهزة والمزوّدين غير المتاحة مؤجلة لعدم توفر متطلباتها.
+
+[Acceptance · سجل القبول](acceptance/v1.1.0.md) · [Feature status · حالة المزايا](marketing/feature-status.md) · [Optional setup · الإعداد الاختياري](integrations/README.md)
+
+Local fuel-card review and cost tracing use Fleet records. Road estimates need the Mutrah graph and explicit tenant approval. Device reads and local AI selection are opt-in. Mobile delivery is source only.
+
+تستخدم مطابقة بطاقات الوقود وتتبع التكاليف سجلات فليت. يتطلب تقدير الطرق خريطة مطرح وتفعيلًا لمساحات العمل المحددة. قراءة الأجهزة واختيار الأدلة بالذكاء الاصطناعي المحلي اختياريان. تتضمن الحزمة مصدر الجوال فقط.
 
 ---
 

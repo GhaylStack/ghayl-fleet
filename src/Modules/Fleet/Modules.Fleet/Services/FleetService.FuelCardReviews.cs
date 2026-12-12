@@ -4,8 +4,29 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GhaylFleet.Modules.Fleet.Services;
 
+internal sealed record FuelCardHistoryItem(
+    int Sequence, string Action, string Reason, string State, DateTimeOffset ReviewedOnUtc);
+internal sealed record FuelCardHistoryPage(IReadOnlyList<FuelCardHistoryItem> Items, int? BeforeSequence);
+
 public sealed partial class FleetService
 {
+    internal async Task<FuelCardHistoryPage> GetFuelCardHistoryAsync(Guid evidenceId, int? beforeSequence, CancellationToken ct)
+    {
+        const int limit = 20;
+        var (evidence, vehicle) = await ReviewOwnerAsync(evidenceId, ct).ConfigureAwait(false);
+        int revision = vehicle.Revision;
+        // Only closed action codes and dates are exposed. Never project actor, entry or source identifiers.
+        var query = db.FuelCardDecisions.AsNoTracking()
+            .Where(x => x.EvidenceId == evidenceId && x.UnitId == evidence.UnitId);
+        if (beforeSequence is int cursor) query = query.Where(x => x.Sequence < cursor);
+        var rows = await query.OrderByDescending(x => x.Sequence).Take(limit + 1)
+            .Select(x => new FuelCardHistoryItem(x.Sequence, x.Action, x.Reason, x.State, x.ReviewedOnUtc))
+            .ToArrayAsync(ct).ConfigureAwait(false);
+        var (_, currentVehicle) = await ReviewOwnerAsync(evidenceId, ct).ConfigureAwait(false);
+        FleetRules.Revision(currentVehicle.Revision, revision);
+        return rows.Length > limit ? new(rows[..limit], rows[limit - 1].Sequence) : new(rows, null);
+    }
+
     // A bounded preview can establish ambiguity from two examples. Confirmation
     // independently resolves every supplied ID under the tenant writer lock.
     internal async Task<FleetFuelCardReviewDto> GetFuelCardReviewAsync(Guid evidenceId, CancellationToken ct)

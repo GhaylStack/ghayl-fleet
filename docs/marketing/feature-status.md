@@ -1,4 +1,4 @@
-# Ghayl Fleet v1.0.0 · Feature status / حالة المزايا
+# Ghayl Fleet v1.1.0 · Feature status / حالة المزايا
 
 | Web and server | الويب والخادم |
 | --- | --- |
@@ -7,8 +7,20 @@
 | Inspections, recurring maintenance, work orders, warranties and inventory | الفحوص والصيانة الدورية وأوامر العمل والضمانات والمخزون |
 | Separate fuel and EV charging records and costs | سجلات وتكاليف منفصلة للوقود والشحن الكهربائي |
 | Filtered CSV, XLSX and PDF reports in Arabic and English | تقارير مصفّاة بالعربية والإنجليزية بصيغ CSV وXLSX وPDF |
+| Fuel-card CSV mapping, validation, matching, undo and decision history | ربط أعمدة بطاقات الوقود والتحقق والمطابقة والتراجع وسجل القرارات |
+| Cost sources by vehicle, maintenance templates and odometer outlook | مصادر تكاليف المركبة وقوالب الصيانة وتقدير بلوغ حد العدّاد |
+| Authenticated vehicle QR links and direct access from alerts | روابط QR لسجل المركبة بعد تسجيل الدخول وفتح السجلات من التنبيهات |
 
-[Operator guide · دليل المستخدم](../OPERATOR-GUIDE.md) · [Devices, providers and support limits · حدود الدعم والأجهزة والمزوّدون](../../KNOWN-LIMITATIONS.md)
+## Optional setup and source delivery · الإعداد الاختياري وتسليم المصدر
+
+| Scope | النطاق |
+| --- | --- |
+| Local OSRM estimates ordered road distance and driving time within the supplied Mutrah coverage. | يقدّر OSRM محليًا المسافة وزمن القيادة بترتيب النقاط ضمن تغطية مطرح المرفقة. |
+| Approved vehicles support recent Traccar positions and read-only diagnostic imports. Speed summaries require verified driver attribution and complete coverage. | تتاح للمركبات المعتمدة مواقع Traccar الأخيرة واستيراد قراءات التشخيص فقط. تتطلب ملخصات السرعة توثيق هوية السائق واكتمال الفترة. |
+| A local AI adapter may select maintenance sources. Predictive accuracy remains unverified. | يمكن لمهايئ ذكاء اصطناعي محلي اختيار مصادر الصيانة. لم تُثبت دقة التنبؤ. |
+| Android and iOS source includes trip actions and offline inspection recovery. Signed builds and physical-device checks remain separate. | يشمل مصدر Android وiOS إجراءات الرحلات واستعادة الفحوص دون اتصال. يبقى التوقيع والتحقق على الأجهزة الفعلية مستقلين. |
+
+[Acceptance · سجل القبول](../acceptance/v1.1.0.md) · [Integration setup · إعداد التكاملات](../integrations/README.md) · [Operator guide · دليل المستخدم](../OPERATOR-GUIDE.md) · [Devices, providers and support limits · حدود الدعم والأجهزة والمزوّدون](../../KNOWN-LIMITATIONS.md)
 
 ---
 

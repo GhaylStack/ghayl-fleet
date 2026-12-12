@@ -4,12 +4,12 @@ The overview and operator guide have paired Arabic and English HTML files. Edit 
 
 ## GitHub Pages · موقع الإصدار
 
-Build from the repository root at the release commit. Use an unused destination outside the checkout. The ZIP must match the Git archive of HEAD with the `ghayl-fleet-v1.0.0/` prefix. Publish only the contents of `public/`, including `.nojekyll`, under [the Fleet project path](https://ghaylstack.github.io/ghayl-fleet/). The build writes hashes and a receipt outside the site, embeds the ZIP digest in both guides, and copies no archives or recordings.
+Build from the repository root at the release commit. Use an unused destination outside the checkout. The ZIP must match the Git archive of HEAD with the `ghayl-fleet-v1.1.0/` prefix. Publish only the contents of `public/`, including `.nojekyll`, under [the Fleet project path](https://ghaylstack.github.io/ghayl-fleet/). The build writes hashes and a receipt outside the site, embeds the ZIP digest in both guides, and copies no archives or recordings.
 
 ابنِ الموقع من جذر المستودع عند التزام الإصدار، واختر مجلدًا جديدًا خارج المستودع. يتحقق البناء من تطابق الحزمة مع أرشيف Git ويعرض بصمتها في الدليلين. انشر محتويات `public/` وحدها في مسار المشروع، بما فيها `.nojekyll`. يبقى سجل البناء خارج الموقع.
 
 ```sh
-python -B site/build_public.py --source-release ../ghayl-fleet-v1.0.0.zip ../fleet-pages
+python -B site/build_public.py --source-release ../ghayl-fleet-v1.1.0.zip ../fleet-pages
 ```
 
 ## Review on loopback
@@ -42,6 +42,8 @@ Keep loopback previews separate from the published build. Check both language jo
 Local Tajawal files come from the dashboard and retain their SIL Open Font License. The mark and favicon use existing Ghayl branding.
 
 The bilingual `notices.html` describes only the static distribution. The stage checks its links and compares the bundled MIT and Tajawal license texts with the source originals, allowing platform line endings. Review the notices whenever the asset inventory changes. The full application keeps its separate source notices.
+
+The release builder includes only four reviewed screenshots with fixed hashes. The first pair shows routing on a synthetic trip in two languages. The second pair shows the vehicle record and mobile overview from the earlier installed workspace. Update hashes only after checking the visible data and metadata.
 
 ## Package a private preview
 
