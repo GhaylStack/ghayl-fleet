@@ -16,6 +16,14 @@ FILES += [f"assets/fonts/tajawal-{lang}-{weight}.woff2"
           for lang in ("arabic", "latin") for weight in (400, 500, 700)]
 
 
+IDENTITY = (
+    "Devicon.txt", "aspire.svg", "docker.png", "net.svg", "pg-small.png",
+    "react.svg", "tailwindcss.svg", "typescript.svg", "vitejs.svg",
+    "wadi-480.webp", "wadi-800.webp", "wadi-1200.webp",
+)
+FILES += ["assets/identity/" + name for name in IDENTITY]
+
+
 class Page(HTMLParser):
     def __init__(self, html, *, private=True):
         super().__init__()
@@ -36,6 +44,8 @@ class Page(HTMLParser):
         if a.get("rel") == "alternate":
             self.locales.add(a["hreflang"])
         self.links.extend(a[k] for k in ("href", "src", "poster") if k in a)
+        if "srcset" in a:
+            self.links.extend(item.strip().split()[0] for item in a["srcset"].split(","))
         self.links.extend("#" + a[k] for k in ("aria-controls", "data-copy", "for") if k in a)
 
 
@@ -43,7 +53,7 @@ def validated_assets(base):
     prefix = urlsplit(base).path
     data = {name: (ROOT / name).read_bytes() for name in FILES}
     for name, content in data.items():
-        if not name.endswith(".woff2"):
+        if name.endswith((".html", ".txt", ".js", ".css")):
             data[name] = content.replace(b"\r\r\n", b"\n").replace(b"\r\n", b"\n")
     data["404.html"] = data["404.html"].replace(BASE.encode(), prefix.encode())
     pages = {name: Page(data[name].decode()) for name in PAGES + AUXILIARY}

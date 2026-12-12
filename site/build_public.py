@@ -286,7 +286,7 @@ def source_page(text, name, lang, base, data):
     repo = ("View on GitHub", "المستودع على GitHub")[i]
     return (text.replace("<!--product-tour-->", product_tour(lang))
             .replace("<!--tour-link-->", f'<a href="#tour">{tour}</a>')
-            .replace("<!--source-actions-->", f'<div class="source-links"><a href="{PROJECT}">{repo}</a> · <a href="{NOTES}">{VERSION}</a></div>'))
+            .replace("<!--source-actions-->", f'<a href="{PROJECT}">{repo}</a><a dir="ltr" href="{NOTES}">{VERSION}</a>'))
 
 
 def source_links(lang, checksum):
@@ -325,12 +325,10 @@ def render(meta, folder, *, source_digest=None):
                     links = release(meta, lang) + captures[lang]
                 text = replace_block(text, "release-assets", "<p>" + label + "</p>" + links)
             elif source_digest:
-                title = "تنزيل الحزمة" if lang == "ar" else "Download ZIP"
-                hero = 'class="button button-primary" href="#workspace"'
-                require(text.count(hero) == 1, "Expected one primary action")
-                text, count = re.subn(hero + "><span>[^<]+</span>",
-                                      f'class="button button-primary" href="{DOWNLOAD}"><span>{title}</span>', text)
-                require(count == 1, "Missing release action")
+                suffix = ".en" if lang == "en" else ""
+                target = f'class="button button-quiet" href="docs{suffix}.html#release"'
+                require(text.count(target) == 1, "Expected one package action")
+                text = text.replace(target, f'class="button button-quiet" href="{DOWNLOAD}"')
             for target in PAGES:
                 relative = f'href="{target}" hreflang='
                 text = text.replace(relative, f'href="{base}{target}" hreflang=')
@@ -379,10 +377,11 @@ def build_source(archive, destination):
             "Use a clean site revision")
     require(archive.name == ZIP_NAME, "Unexpected release asset name")
     checksum = digest(archive)
-    require(checksum == git_archive_digest(sha, archive.stem + "/"), "Release ZIP does not match HEAD")
+    source = git("rev-parse", "--verify", "refs/tags/" + VERSION + "^{commit}")
+    require(checksum == git_archive_digest(source, archive.stem + "/"), "Release ZIP does not match " + VERSION)
     meta = dict(base=PAGES_BASE, version=VERSION, notes=None, installer=None, captures=[])
     data = render(meta, archive.parent, source_digest=checksum)
-    receipt = dict(site_sha=sha, source_sha=sha, version=VERSION, base=PAGES_BASE, captures=0,
+    receipt = dict(site_sha=sha, source_sha=source, version=VERSION, base=PAGES_BASE, captures=0,
                    release_sha256=checksum, screenshots=len(TOUR))
     write_stage(data, destination, receipt)
 

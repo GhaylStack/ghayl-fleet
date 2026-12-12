@@ -6,8 +6,8 @@
 استضف غيل فليت على خادمك لإدارة مركباتك ومواعيد السائقين وتكاليف التشغيل بالعربية والإنجليزية، دون اشتراك مدفوع إلزامي.</p>
 
 <p align="center">
-  <a href="https://github.com/GhaylStack/ghayl-fleet/releases/download/v1.1.0/ghayl-fleet-v1.1.0.zip"><strong>تنزيل ZIP</strong></a> ·
   <a href="START-HERE.md#source-zip"><strong>التحقق والبدء</strong></a> ·
+  <a href="https://github.com/GhaylStack/ghayl-fleet/releases/download/v1.1.0/ghayl-fleet-v1.1.0.zip"><strong>تنزيل ZIP</strong></a> ·
   <a href="https://ghaylstack.github.io/ghayl-fleet/docs.html"><strong>الدليل</strong></a> ·
   <a href="https://ghaylstack.github.io/ghayl-fleet/">الموقع</a> ·
   <a href="https://github.com/GhaylStack/ghayl-fleet/releases/tag/v1.1.0">v1.1.0</a>
@@ -24,6 +24,26 @@
 
 ابدأ بمركبة واحدة أو نظّم أسطولًا موزعًا على وحدات. اختر نمط الفرد أو الفريق أو المؤسسة واضبط العملة والمنطقة الزمنية وسياسة الموافقة حسب مساحة العمل.
 
+## استكشف غيل فليت
+
+استعرض تقديرات الرحلة عبر تكامل OSRM الاختياري على الحاسوب ومتصفح الهاتف ببيانات توضيحية.
+
+<p align="center">
+  <img src="site/assets/tour/route-en.png" width="72%" alt="تقدير الرحلة على الحاسوب">
+  <img src="site/assets/tour/route-ar.png" width="21%" alt="تقدير الرحلة بالعربية في متصفح الهاتف">
+</p>
+
+### من لوحة التشغيل إلى سجل المركبة
+
+تعرض الصورتان واجهة ويب فعلية من تثبيت سابق متصل بقاعدة PostgreSQL وبيانات اصطناعية. تظهر قراءة العداد المحفوظة بعد رحلة طولها 25 كم. صورة الهاتف من المتصفح.
+
+<p align="center">
+  <a href="docs/marketing/previews/real-overview-ar-mobile.png"><img src="docs/marketing/previews/real-overview-ar-mobile.png" width="23%" alt="لوحة التشغيل على الهاتف ببيانات اصطناعية"></a>
+  <a href="docs/marketing/previews/real-vehicle-ar-desktop.png"><img src="docs/marketing/previews/real-vehicle-ar-desktop.png" width="73%" alt="سجل مركبة تجريبية بعد إعادة التحميل"></a>
+</p>
+
+## ماذا يمكنك إدارته؟
+
 | المهمة | ما يمكنك فعله |
 | --- | --- |
 | تجهيز المركبات | استورد CSV بعد ربط الأعمدة ومعاينة الأخطاء، وراجع الوثائق والجاهزية وافتح سجل المركبة برمز QR بعد تسجيل الدخول. |
@@ -34,14 +54,17 @@
 
 يعمل الويب والخادم مستقلين. يتطلب تقدير مسافة الرحلة ومدتها إعداد OSRM وبيانات طرق للمنطقة. راجع [التكاملات الاختيارية](docs/integrations/README.md) و[حدود الدعم](KNOWN-LIMITATIONS.md) قبل استخدام التتبع أو التشخيص أو تطبيقات الهاتف.
 
-## من لوحة التشغيل إلى سجل المركبة
+## البنية
 
-تعرض الصورتان واجهة ويب فعلية من تثبيت سابق متصل بقاعدة PostgreSQL وبيانات اصطناعية. تظهر قراءة العداد المحفوظة بعد رحلة طولها 25 كم. صورة الهاتف من المتصفح.
-
-<p align="center">
-  <a href="docs/marketing/previews/real-overview-ar-mobile.png"><img src="docs/marketing/previews/real-overview-ar-mobile.png" width="23%" alt="لوحة التشغيل على الهاتف ببيانات اصطناعية"></a>
-  <a href="docs/marketing/previews/real-vehicle-ar-desktop.png"><img src="docs/marketing/previews/real-vehicle-ar-desktop.png" width="73%" alt="سجل مركبة تجريبية بعد إعادة التحميل"></a>
-</p>
+```mermaid
+flowchart LR
+    admin["لوحة الإدارة"] --> api["واجهة ASP.NET Core API بعد المصادقة"]
+    dashboard["لوحة تشغيل الأسطول"] --> api
+    api --> fleet["وحدة الأسطول · عمليات ضمن نطاق الصلاحية"]
+    fleet --> postgres["PostgreSQL · دليل مساحات العمل وبياناتها"]
+    api --> storage["RustFS · الملفات"]
+    api --> valkey["Valkey · مفاتيح حماية البيانات"]
+```
 
 ## التشغيل المحلي
 
@@ -69,18 +92,6 @@ docker compose ps -a
 3. افتح [لوحة التشغيل](http://localhost:8082) وسجّل الدخول بمعرّف مساحة العمل وحساب مسؤولها. اضبط المنطقة الزمنية والعملة والوحدات قبل إضافة المركبات.
 
 أبقِ ملف `.env` سريًا وعناوين التشغيل المحلية محصورة في جهازك. راجع [دليل التشغيل والنسخ الاحتياطي](docs/OPERATIONS.md) قبل إتاحة النظام عبر الشبكة.
-
-## البنية
-
-```mermaid
-flowchart LR
-    admin["لوحة الإدارة"] --> api["واجهة ASP.NET Core API بعد المصادقة"]
-    dashboard["لوحة تشغيل الأسطول"] --> api
-    api --> fleet["وحدة الأسطول · عمليات ضمن نطاق الصلاحية"]
-    fleet --> postgres["PostgreSQL · دليل مساحات العمل وبياناتها"]
-    api --> storage["RustFS · الملفات"]
-    api --> valkey["Valkey · مفاتيح حماية البيانات"]
-```
 
 ## بيئة التطوير
 

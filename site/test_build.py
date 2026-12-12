@@ -44,7 +44,7 @@ class BuildTests(unittest.TestCase):
             package(b)
         self.assertEqual(a.read_bytes(), b.read_bytes())
         with ZipFile(a) as z:
-            self.assertEqual(len(z.namelist()), 21)
+            self.assertEqual(len(z.namelist()), 33)
             self.assertTrue(all(not n.endswith((".py", ".mp4", ".vtt")) for n in z.namelist()))
             for name in public.PAGES:
                 page = z.read("ghayl-fleet-site/" + name)
@@ -55,13 +55,16 @@ class BuildTests(unittest.TestCase):
     def test_fleet_release_keeps_setup_and_binds_only_the_official_zip(self):
         archive = self.root / public.ZIP_NAME
         archive.write_bytes(self.zip.read_bytes())
-        with patch.object(public, "git", side_effect=["a" * 40, ""] * 2), \
+        with patch.object(public, "git", side_effect=["b" * 40, "", "a" * 40] * 2), \
                 patch.object(public, "git_archive_digest", side_effect=["f" * 64, self.reference]):
             with self.assertRaises(ValueError):
                 public.build_source(archive, self.out)
             self.assertFalse(self.out.exists())
             public.build_source(archive, self.out)
         root = self.out / "public"
+        receipt = json.loads((self.out / "receipt.json").read_text())
+        self.assertEqual(receipt["site_sha"], "b" * 40)
+        self.assertEqual(receipt["source_sha"], "a" * 40)
         self.assertTrue((root / ".nojekyll").is_file())
         self.assertFalse((root / "media").exists())
         for name in public.PAGES:
@@ -74,6 +77,11 @@ class BuildTests(unittest.TestCase):
             self.assertNotIn("Validation in progress", text)
             if name.startswith("index"):
                 self.assertIn('href="#tour"', text)
+                self.assertEqual(text.count('class="wadi"'), 1)
+                self.assertLess(text.index('#quickstart'), text.index(public.DOWNLOAD))
+                for size in (480, 800, 1200):
+                    asset = "assets/identity/wadi-%d.webp" % size
+                    self.assertEqual((root / asset).read_bytes(), (public.ROOT / asset).read_bytes())
                 for asset, (_, digest) in public.TOUR.items():
                     self.assertIn("assets/tour/" + asset, text)
                     self.assertEqual(public.digest(root / "assets/tour" / asset), digest)

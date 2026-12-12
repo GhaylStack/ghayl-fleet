@@ -6,8 +6,8 @@
 Manage vehicles, driver schedules and operating costs on your own server. Work in English or Arabic without a required paid subscription.</p>
 
 <p align="center">
-  <a href="https://github.com/GhaylStack/ghayl-fleet/releases/download/v1.1.0/ghayl-fleet-v1.1.0.zip"><strong>Download ZIP</strong></a> ·
   <a href="START-HERE.md#source-zip"><strong>Verify and start</strong></a> ·
+  <a href="https://github.com/GhaylStack/ghayl-fleet/releases/download/v1.1.0/ghayl-fleet-v1.1.0.zip"><strong>Download ZIP</strong></a> ·
   <a href="https://ghaylstack.github.io/ghayl-fleet/docs.en.html"><strong>Guide</strong></a> ·
   <a href="https://ghaylstack.github.io/ghayl-fleet/index.en.html">Website</a> ·
   <a href="https://github.com/GhaylStack/ghayl-fleet/releases/tag/v1.1.0">v1.1.0</a>
@@ -24,6 +24,26 @@ Manage vehicles, driver schedules and operating costs on your own server. Work i
 
 Start with one vehicle or organize multiple units. Choose a personal, team or organization profile, then set the workspace currency, time zone and approval policy.
 
+## Explore Ghayl Fleet
+
+Compare optional OSRM trip estimates on desktop and mobile web using sample records.
+
+<p align="center">
+  <img src="site/assets/tour/route-en.png" width="72%" alt="Trip estimate on desktop">
+  <img src="site/assets/tour/route-ar.png" width="21%" alt="Trip estimate in Arabic on mobile web">
+</p>
+
+### From overview to vehicle history
+
+These screenshots show an earlier web build connected to PostgreSQL with synthetic records. The vehicle page shows the saved odometer after a 25 km trip. The phone image shows a mobile browser.
+
+<p align="center">
+  <a href="docs/marketing/previews/real-overview-ar-mobile.png"><img src="docs/marketing/previews/real-overview-ar-mobile.png" width="23%" alt="Mobile browser overview with synthetic data"></a>
+  <a href="docs/marketing/previews/real-vehicle-ar-desktop.png"><img src="docs/marketing/previews/real-vehicle-ar-desktop.png" width="73%" alt="Synthetic vehicle after reloading its record"></a>
+</p>
+
+## What you can manage
+
 | Task | What you can do |
 | --- | --- |
 | Prepare vehicles | Map CSV columns, preview import errors, check documents and readiness, and open a vehicle record by QR after signing in. |
@@ -34,14 +54,17 @@ Start with one vehicle or organize multiple units. Choose a personal, team or or
 
 The web app and server run independently. Distance and duration estimates require optional OSRM setup and regional road data. See [optional integrations](docs/integrations/README.md) and [support limits](KNOWN-LIMITATIONS.md) for tracking, diagnostics and native mobile clients.
 
-## From overview to vehicle history
+## Architecture
 
-These screenshots show an earlier web build connected to PostgreSQL with synthetic records. The vehicle page shows the saved odometer after a 25 km trip. The phone image shows a mobile browser.
-
-<p align="center">
-  <a href="docs/marketing/previews/real-overview-ar-mobile.png"><img src="docs/marketing/previews/real-overview-ar-mobile.png" width="23%" alt="Mobile browser overview with synthetic data"></a>
-  <a href="docs/marketing/previews/real-vehicle-ar-desktop.png"><img src="docs/marketing/previews/real-vehicle-ar-desktop.png" width="73%" alt="Synthetic vehicle after reloading its record"></a>
-</p>
+```mermaid
+flowchart LR
+    admin["Admin"] --> api["Authenticated ASP.NET Core API"]
+    dashboard["Fleet Dashboard"] --> api
+    api --> fleet["Fleet module · scoped operations"]
+    fleet --> postgres["PostgreSQL · catalog and tenant data"]
+    api --> storage["RustFS · files"]
+    api --> valkey["Valkey · Data Protection"]
+```
 
 ## Start locally
 
@@ -69,18 +92,6 @@ Wait for `migrator` and `rustfs-init` to exit with code `0` and check [API readi
 3. Open [Dashboard](http://localhost:8082) and sign in with the workspace identifier and its administrator account. Set the time zone, currency and units before adding vehicles.
 
 Keep `.env` private and the local endpoints on loopback. Read [operations and backups](docs/OPERATIONS.md) before exposing the system to a network.
-
-## Architecture
-
-```mermaid
-flowchart LR
-    admin["Admin"] --> api["Authenticated ASP.NET Core API"]
-    dashboard["Fleet Dashboard"] --> api
-    api --> fleet["Fleet module · scoped operations"]
-    fleet --> postgres["PostgreSQL · catalog and tenant data"]
-    api --> storage["RustFS · files"]
-    api --> valkey["Valkey · Data Protection"]
-```
 
 ## Develop the application
 
