@@ -26,20 +26,19 @@
 
 ## استكشف غيل فليت
 
-استعرض تقديرات الرحلة عبر تكامل OSRM الاختياري على الحاسوب ومتصفح الهاتف ببيانات توضيحية.
+استعرض سجل المركبة ولوحة الأسطول بالعربية على الحاسوب ومتصفح الهاتف. تعرض الصورتان نسخة سابقة متصلة بقاعدة PostgreSQL وبيانات اصطناعية، وتظهر قراءة العداد المحفوظة بعد رحلة طولها 25 كم.
 
 <p align="center">
-  <img src="site/assets/tour/route-en.png" width="72%" alt="تقدير الرحلة على الحاسوب">
-  <img src="site/assets/tour/route-ar.png" width="21%" alt="تقدير الرحلة بالعربية في متصفح الهاتف">
+  <a href="docs/marketing/previews/real-vehicle-ar-desktop.png"><img src="docs/marketing/previews/real-vehicle-ar-desktop.png" width="73%" alt="سجل المركبة بالعربية على الحاسوب من نسخة سابقة ببيانات اصطناعية"></a>
+  <a href="docs/marketing/previews/real-overview-ar-mobile.png"><img src="docs/marketing/previews/real-overview-ar-mobile.png" width="23%" alt="لوحة الأسطول بالعربية على متصفح الهاتف من نسخة سابقة"></a>
 </p>
 
-### من لوحة التشغيل إلى سجل المركبة
+### صور إضافية · تقدير المسار بالعربية
 
-تعرض الصورتان واجهة ويب فعلية من تثبيت سابق متصل بقاعدة PostgreSQL وبيانات اصطناعية. تظهر قراءة العداد المحفوظة بعد رحلة طولها 25 كم. صورة الهاتف من المتصفح.
+اعرض تقدير مسافة القيادة ومدتها عبر تكامل OSRM الاختياري ضمن الطرق المشمولة في مطرح. هذه لقطة فعلية بالعربية من متصفح الهاتف ببيانات رحلة توضيحية.
 
 <p align="center">
-  <a href="docs/marketing/previews/real-overview-ar-mobile.png"><img src="docs/marketing/previews/real-overview-ar-mobile.png" width="23%" alt="لوحة التشغيل على الهاتف ببيانات اصطناعية"></a>
-  <a href="docs/marketing/previews/real-vehicle-ar-desktop.png"><img src="docs/marketing/previews/real-vehicle-ar-desktop.png" width="73%" alt="سجل مركبة تجريبية بعد إعادة التحميل"></a>
+  <a href="site/assets/tour/route-ar.png"><img src="site/assets/tour/route-ar.png" width="320" alt="تقدير المسار بالعربية في متصفح الهاتف"></a>
 </p>
 
 ## ماذا يمكنك إدارته؟

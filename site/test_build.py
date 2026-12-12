@@ -82,8 +82,16 @@ class BuildTests(unittest.TestCase):
                 for size in (480, 800, 1200):
                     asset = "assets/identity/wadi-%d.webp" % size
                     self.assertEqual((root / asset).read_bytes(), (public.ROOT / asset).read_bytes())
-                for asset, (_, digest) in public.TOUR.items():
+                expected = ("vehicle.png", "overview.png", "route-ar.png") if name == "index.html" else ("route-en.png", "vehicle.png", "overview.png")
+                for asset in expected:
                     self.assertIn("assets/tour/" + asset, text)
+                other_route = "route-en.png" if name == "index.html" else "route-ar.png"
+                self.assertNotIn("assets/tour/" + other_route, text)
+                first_panel = "tour-vehicles" if name == "index.html" else "tour-driving"
+                self.assertIn('aria-pressed="true" aria-controls="' + first_panel + '"', text)
+                social_image = "vehicle.png" if name == "index.html" else "route-en.png"
+                self.assertIn('property="og:image" content="' + public.PAGES_BASE + 'assets/tour/' + social_image + '"', text)
+                for asset, (_, digest) in public.TOUR.items():
                     self.assertEqual(public.digest(root / "assets/tour" / asset), digest)
             else:
                 for address in (*public.SOURCE_LINKS, public.CHECKSUMS):
