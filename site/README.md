@@ -45,7 +45,7 @@ Local Tajawal files come from the dashboard and retain their SIL Open Font Licen
 
 The bilingual `notices.html` describes only the static distribution. The stage checks its links and compares the bundled MIT and Tajawal license texts with the source originals, allowing platform line endings. Review the notices whenever the asset inventory changes. The full application keeps its separate source notices.
 
-The release builder includes only four reviewed screenshots with fixed hashes. The first pair shows routing on a synthetic trip in two languages. The second pair shows the vehicle record and mobile overview from the earlier installed workspace. Update hashes only after checking the visible data and metadata.
+The release builder includes only four reviewed screenshots with fixed hashes. The Arabic gallery opens with the Arabic vehicle record and mobile overview from the earlier installed workspace, with the Arabic mobile route estimate in its own tab. The English gallery opens with the English desktop route estimate; its secondary tab explicitly demonstrates the Arabic workspace. Captions identify the earlier build, and social preview images follow the page language. Update hashes only after checking the visible data and metadata.
 
 ## Package a private preview
 

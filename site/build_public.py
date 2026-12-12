@@ -250,20 +250,32 @@ def product_tour(lang):
     description = t("Actual screens from a test workspace with synthetic records. Open any image to enlarge it.",
                     "لقطات فعلية من مساحة اختبار بسجلات اصطناعية. افتح أي صورة لتكبيرها.")
     routes = t("Driving estimate", "تقدير القيادة")
-    vehicle = t("Vehicle and overview", "المركبة والنظرة العامة")
-    desktop = figure("route-en.png", 1366, 960, t("Driving time and distance in Mutrah", "زمن القيادة والمسافة في مطرح"))
-    phone = figure("route-ar.png", 390, 960, t("Route estimate in Arabic", "تقدير المسار بالعربية"))
-    history = figure("vehicle.png", 1440, 1100, t("Vehicle record after a 25 km trip", "سجل المركبة بعد رحلة مسافتها ٢٥ كم"))
-    overview = figure("overview.png", 360, 800, t("Quick actions on mobile web", "الإجراءات السريعة على متصفح الهاتف"))
+    vehicle = t("Arabic workspace", "المركبة والنظرة العامة")
+    driving = (figure("route-ar.png", 390, 960, "تقدير المسار بالعربية على متصفح الهاتف") if lang == "ar" else
+               figure("route-en.png", 1366, 960, "Driving time and distance in Mutrah · English interface"))
+    history = figure("vehicle.png", 1440, 1100,
+                     t("Vehicle record after a 25 km trip · Arabic interface, earlier build",
+                       "سجل المركبة بعد رحلة مسافتها ٢٥ كم · نسخة سابقة"))
+    overview = figure("overview.png", 360, 800,
+                      t("Overview on mobile web · Arabic interface, earlier build",
+                        "نظرة الأسطول على متصفح الهاتف · نسخة سابقة"))
+    phone_class = " tour-phone" if lang == "ar" else ""
+    panels = [
+        ("tour-driving", routes, f'<div class="tour-pair tour-single{phone_class}" id="tour-driving">{driving}</div>'),
+        ("tour-vehicles", vehicle, f'<div class="tour-pair" id="tour-vehicles">{history}{overview}</div>'),
+    ]
+    if lang == "ar":
+        panels.reverse()
+    controls = "".join(f'<button type="button" aria-pressed="{str(i == 0).lower()}" aria-controls="{key}">{title}</button>'
+                       for i, (key, title, _) in enumerate(panels))
+    content = "".join(html for _, _, html in panels)
     close = t("Close image", "إغلاق الصورة")
     return f"""<section id="tour" class="section container tour" aria-labelledby="tour-title">
 <div class="section-heading"><div><span class="eyebrow">Ghayl Fleet</span><h2 id="tour-title">{heading}</h2></div><p>{description}</p></div>
 <div class="audience-switch" data-tour-controls hidden>
-<button type="button" aria-pressed="true" aria-controls="tour-driving">{routes}</button>
-<button type="button" aria-pressed="false" aria-controls="tour-vehicles">{vehicle}</button>
+{controls}
 </div>
-<div class="tour-pair" id="tour-driving">{desktop}{phone}</div>
-<div class="tour-pair" id="tour-vehicles">{history}{overview}</div>
+{content}
 <dialog id="zoom" aria-labelledby="zoom-label"><form method="dialog"><button class="button button-quiet" type="submit" autofocus>{close} ×</button></form><div id="zoom-label"></div></dialog>
 </section>"""
 
@@ -272,11 +284,12 @@ def source_page(text, name, lang, base, data):
     i = int(lang == "ar")
     title = re.search(r"<title>([^<]+)</title>", text)[1]
     description = re.search(r'<meta content="([^"]+)" name="description"', text)[1]
-    image = base + "assets/tour/route-en.png"
-    require("assets/tour/route-en.png" in data, "Missing product image")
+    image_path = "assets/tour/" + ("vehicle.png" if lang == "ar" else "route-en.png")
+    image = base + image_path
+    require(image_path in data, "Missing localized product image")
     social = {"og:type": "website", "og:title": title, "og:description": description, "og:url": base + name,
               "og:site_name": "Ghayl Fleet", "og:locale": ("en_US", "ar_OM")[i], "og:image": image,
-              "og:image:alt": ("Driving estimate using synthetic trip data", "تقدير قيادة برحلة افتراضية")[i]}
+              "og:image:alt": ("Driving estimate using synthetic trip data", "سجل مركبة بالعربية من نسخة سابقة ببيانات اصطناعية")[i]}
     tags = "".join(f'<meta property="{key}" content="{escape(value, quote=True)}">' for key, value in social.items())
     text = text.replace("</head>", tags + '<meta name="twitter:card" content="summary_large_image"></head>')
     if name.startswith("docs"):

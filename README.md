@@ -26,16 +26,15 @@ Start with one vehicle or organize multiple units. Choose a personal, team or or
 
 ## Explore Ghayl Fleet
 
-Compare optional OSRM trip estimates on desktop and mobile web using sample records.
+Review an optional OSRM trip estimate in the English desktop interface using sample records.
 
 <p align="center">
-  <img src="site/assets/tour/route-en.png" width="72%" alt="Trip estimate on desktop">
-  <img src="site/assets/tour/route-ar.png" width="21%" alt="Trip estimate in Arabic on mobile web">
+  <a href="site/assets/tour/route-en.png"><img src="site/assets/tour/route-en.png" width="100%" alt="Trip estimate in the English desktop interface"></a>
 </p>
 
-### From overview to vehicle history
+### More screens · the Arabic workspace
 
-These screenshots show an earlier web build connected to PostgreSQL with synthetic records. The vehicle page shows the saved odometer after a 25 km trip. The phone image shows a mobile browser.
+These screenshots demonstrate the Arabic interface in an earlier web build connected to PostgreSQL with synthetic records. The vehicle page shows the saved odometer after a 25 km trip. The phone image shows a mobile browser.
 
 <p align="center">
   <a href="docs/marketing/previews/real-overview-ar-mobile.png"><img src="docs/marketing/previews/real-overview-ar-mobile.png" width="23%" alt="Mobile browser overview with synthetic data"></a>

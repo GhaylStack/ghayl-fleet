@@ -37,6 +37,8 @@ h2[data-i18n],h3[data-i18n]{white-space:pre-line}
 .tour .audience-switch button{min-height:44px}
 .tour [hidden]{display:none!important}
 .tour-pair{display:grid;grid-template-columns:minmax(0,3.5fr) minmax(0,1fr);gap:clamp(12px,2vw,28px);align-items:stretch}
+.tour-single{grid-template-columns:minmax(0,1fr)}
+.tour-phone{width:min(100%,390px);margin-inline:auto}
 .tour-pair+.tour-pair:not([hidden]){margin-block-start:24px}
 .tour-pair figure{margin:0;min-width:0;display:flex;flex-direction:column}
 .tour-pair a{cursor:zoom-in;flex:1;display:grid;align-items:center;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow)}
@@ -52,7 +54,7 @@ h2[data-i18n],h3[data-i18n]{white-space:pre-line}
 .guide-links a:hover{border-color:var(--accent)}
 .docs-nav input{min-height:44px;font-size:16px}
 #matches a{padding-block:6px}
-@media(max-width:760px){.tour-pair{grid-template-columns:minmax(0,1fr);gap:26px}.tour-pair figure:last-child{width:min(100%,245px);margin-inline:auto}.tour-pair figcaption{text-align:center}.tour-pair a{border-radius:12px}}
+@media(max-width:760px){.tour-pair{grid-template-columns:minmax(0,1fr);gap:26px}.tour-pair:not(.tour-single) figure:last-child{width:min(100%,245px);margin-inline:auto}.tour-pair figcaption{text-align:center}.tour-pair a{border-radius:12px}}
 @media print{.tour .tour-pair[hidden]{display:grid!important}.tour .audience-switch{display:none}}
 
 /* Shared Ghayl presentation */
