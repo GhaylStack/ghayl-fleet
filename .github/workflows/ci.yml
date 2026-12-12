@@ -168,6 +168,8 @@ jobs:
           fetch-depth: 2
       - name: Check static site JavaScript
         run: node --check site/app.js
+      - name: Verify offline backup integrity checks
+        run: python3 -m unittest discover -s scripts -p 'test_backup_integrity.py'
       - name: Parse recovery acceptance without Docker
         run: bash scripts/acceptance-recovery.sh --help > /dev/null
       - name: Check whitespace and conflict markers

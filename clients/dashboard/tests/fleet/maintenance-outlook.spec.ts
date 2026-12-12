@@ -70,9 +70,11 @@ async function open(
   page: Page,
   locale: "en-US" | "ar-OM",
   reply: () => MaintenanceOutlook | number,
+  distanceUnit = "km",
 ) {
   await setupFleet(page, {
     locale,
+    settings: { distanceUnit },
     grants: ["View"],
     collections: { "maintenance-rules": [rule] },
   });
@@ -116,7 +118,12 @@ test("view-only detail requests evidence on demand, then removes it on denial", 
     denied ? 403 : outlook,
   );
   await expect(panel.locator('time[datetime="' + day(11) + '"]')).toBeVisible();
-  await expect(panel.getByText("20 km", { exact: true })).toBeVisible();
+  await expect(
+    panel.getByText("Average distance per elapsed day").locator("..").getByText("20 km", { exact: true }),
+  ).toBeVisible();
+  await expect(panel).toContainText("Days remaining · 22");
+  await expect(panel).toContainText("Distance remaining · 20 km");
+  await expect(panel).toContainText("Engine hours remaining · 200");
   await expect(panel.getByText("180 km", { exact: true })).toBeVisible();
   await expect(
     panel.getByText("This rule has an active work order."),
@@ -131,6 +138,7 @@ test("view-only detail requests evidence on demand, then removes it on denial", 
   await panel.getByRole("button", { name: "Refresh outlook" }).click();
   await expect(panel.getByRole("alert")).toContainText("unavailable");
   await expect(panel).not.toContainText("service-source");
+  await expect(panel).not.toContainText("Distance remaining");
   await expect(panel).not.toContainText("private server detail");
   expect(methods.length).toBeGreaterThan(beforeRefresh);
   expect(new Set(methods)).toEqual(new Set(["GET"]));
@@ -285,4 +293,49 @@ test("missing trip readings retain their source type and never show an estimated
   await expect(panel.locator('time[datetime="' + day(11) + '"]')).toHaveCount(
     0,
   );
+});
+
+test("Muscat calendar date and independent readings show limits without a projection", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 760 });
+  const { panel, dialog } = await open(page, "ar-OM", () => ({
+    ...outlook,
+    odometerStatus: "too-few-trips",
+    odometerProjection: null,
+    evidence: {
+      ...outlook.evidence,
+      asOfUtc: "2026-01-31T21:00:00Z",
+      trips: [],
+      rule: { ...outlook.evidence.rule, odometerKm: 180, engineHours: 204.125 },
+    },
+  }));
+  await expect(panel.getByText("مستحق اليوم")).toBeVisible();
+  await expect(panel.getByText("بلغت القراءة الحد")).toBeVisible();
+  await expect(panel).toContainText("ساعات المحرك بعد تجاوز الحد · 4.125");
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+});
+
+test("overdue readings use workspace miles and suppress unset or inactive triggers", async ({ page }) => {
+  let enabled = true;
+  const { panel } = await open(page, "en-US", () => ({
+    ...outlook,
+    odometerProjection: null,
+    evidence: {
+      ...outlook.evidence,
+      rule: {
+        ...outlook.evidence.rule,
+        enabled,
+        odometerKm: 190,
+        nextDueDate: "2026-01-08",
+        nextDueEngineHours: null,
+      },
+    },
+  }), "mi");
+  await expect(panel).toContainText("Distance beyond threshold · 6.214 mi");
+  await expect(panel).toContainText("Days overdue · 2");
+  await expect(panel).not.toContainText("Engine hours remaining");
+  enabled = false;
+  await panel.getByRole("button", { name: "Refresh outlook" }).click();
+  await expect(panel.getByText("Recorded thresholds")).toBeVisible();
+  await expect(panel).not.toContainText("Distance beyond threshold");
+  await expect(panel).not.toContainText("Days overdue");
 });

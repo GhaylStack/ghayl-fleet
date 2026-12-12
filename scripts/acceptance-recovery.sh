@@ -24,6 +24,9 @@ import tempfile
 
 
 SCRIPT_DIRECTORY = Path(sys.argv.pop(1))
+sys.path.insert(0, str(SCRIPT_DIRECTORY))
+from backup_integrity import inventory
+
 spec = importlib.util.spec_from_file_location("installed_acceptance", SCRIPT_DIRECTORY / "acceptance-installed-api.py")
 installed = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(installed)
@@ -327,7 +330,17 @@ class Recovery:
             if (self.work / (key + ".tar")).stat().st_size == 0:
                 raise RecoveryFailure("Persistent volume backup is empty")
         self.step("Stopped object-store and Valkey volumes backed up, including Data Protection keys")
+        self.backup_inventory = inventory(self.backup_files())
         self.resume_source()
+
+    def backup_files(self):
+        files = {"configuration": self.source_env_path}
+        for index in range(len(self.databases)):
+            name = f"database-{index}.dump"
+            files[name] = self.work / name
+        for name in ("redis_data.tar", "rustfs_data.tar"):
+            files[name] = self.work / name
+        return files
 
     def resume_source(self):
         if not self.source_stopped:
@@ -340,6 +353,9 @@ class Recovery:
         self.step("Original installation resumed with its records and files intact")
 
     def restore(self):
+        if inventory(self.backup_files()) != self.backup_inventory:
+            raise RecoveryFailure("Backup bytes changed before restore")
+        self.step("SHA-256 verified for every database dump, both volume archives and source configuration")
         self.restore_created = True  # Cleanup also covers a partially successful create.
         self.dc(["create", "--no-build", "postgres", "redis", "rustfs"], "Create fresh restore volumes", restored=True)
         for key, name in self.restore_volumes.items():

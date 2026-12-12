@@ -42,6 +42,10 @@ Check /health/live and /health/ready, login, permission denial, vehicle creation
 
 ## Backups
 
+Before restoring offline volume copies, [verify the original SHA-256 manifest](../site/handbook/en/backup.md) with [the backup integrity tool](../scripts/backup_integrity.py). Run the check against a trusted manifest recorded when the backup was made.
+
+قبل استعادة النسخ المحفوظة من وحدات التخزين، [تحقّق من بصمات الملفات](../site/handbook/ar/backup.md) باستخدام السجل الأصلي المحفوظ عند النسخ.
+
 ### Local Compose installation
 
 1. Record the release, image versions, Compose project name and storage locations. Keep an encrypted copy of `deploy/docker/.env` and any external keys with restricted access.
