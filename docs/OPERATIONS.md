@@ -34,13 +34,17 @@ The migrator must finish successfully before API traffic is admitted. It applies
 3. Open **Dashboard**, enter that workspace identifier in the tenant field, and sign in with its workspace administrator. The root SuperAdmin account is deliberately rejected by Dashboard and belongs in Admin.
 4. In Fleet settings, select Personal, Team or Organization and review approval, driver assignment, currency, time zone and units. Create the roles and users needed for daily work; organizational units are optional for a simple personal workspace.
 
-`FSH_DEFAULT_TENANT` pre-fills the login field; it does not create a workspace or grant access. Keep the platform administrator's `root` sign-in distinct from the workspace used for Fleet operations.
+`GHAYL_DEFAULT_TENANT` pre-fills the login field; it does not create a workspace or grant access. Keep the platform administrator's `root` sign-in distinct from the workspace used for Fleet operations.
 
 ابدأ من Admin بحساب الإدارة المركزية لإنشاء مساحة العمل وانتظر اكتمال تجهيزها. بعدها ادخل Dashboard بمعرّف مساحة العمل وحساب مسؤولها، ثم اضبط نمط الاستخدام وقواعد التشغيل. حساب `root` المركزي مخصص للإدارة ولا يدخل لوحة التشغيل.
 
 Check /health/live and /health/ready, login, permission denial, vehicle creation, one booking, maintenance, CSV import/export and private-file access. Verify both Arabic and English on desktop and mobile widths. Confirm mail delivery using a test account.
 
 ## Backups
+
+Before restoring offline volume copies, [verify the original SHA-256 manifest](../site/handbook/en/backup.md) with [the backup integrity tool](../scripts/backup_integrity.py). Run the check against a trusted manifest recorded when the backup was made.
+
+قبل استعادة النسخ المحفوظة من وحدات التخزين، [تحقّق من بصمات الملفات](../site/handbook/ar/backup.md) باستخدام السجل الأصلي المحفوظ عند النسخ.
 
 ### Local Compose installation
 

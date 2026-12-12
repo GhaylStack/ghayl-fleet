@@ -13,7 +13,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
-[assembly: FshModule(typeof(GhaylFleet.Modules.Reporting.ReportingModule), 950)]
+[assembly: GhaylModule(typeof(GhaylFleet.Modules.Reporting.ReportingModule), 950)]
 
 namespace GhaylFleet.Modules.Reporting;
 

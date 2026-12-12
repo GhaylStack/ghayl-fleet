@@ -85,7 +85,7 @@ test("production requires HTTPS and prohibits URL credentials and paths", () => 
 test("tenant persona header and TOTP reach issue; plaintext password and access JWT never enter the vault", async () => {
   const f = fixture(() => response(tokens));
   await f.session.login("globex", "a@b.test", "dummy", "123456");
-  assert.equal(f.requests[0].headers.get("x-fsh-app"), "dashboard");
+  assert.equal(f.requests[0].headers.get("x-ghayl-app"), "dashboard");
   assert.equal(f.requests[0].headers.get("tenant"), "globex");
   assert.equal(f.requests[0].body.twoFactorCode, "123456");
   assert.deepEqual(Object.keys(f.stored()).sort(), [

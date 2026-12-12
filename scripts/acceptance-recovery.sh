@@ -24,6 +24,9 @@ import tempfile
 
 
 SCRIPT_DIRECTORY = Path(sys.argv.pop(1))
+sys.path.insert(0, str(SCRIPT_DIRECTORY))
+from backup_integrity import inventory
+
 spec = importlib.util.spec_from_file_location("installed_acceptance", SCRIPT_DIRECTORY / "acceptance-installed-api.py")
 installed = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(installed)
@@ -197,9 +200,9 @@ class Recovery:
         state = self.work / "restore-state.json" if restored else self.state_path
         output = self.work / ("restored-" if restored else "source-") / (phase + ".json")
         command = [sys.executable, str(SCRIPT_DIRECTORY / "acceptance-installed-api.py"),
-            "--phase", phase, "--base-url", values["FSH_API_URL"],
-            "--frontend-origin", values["FSH_DASHBOARD_URL"],
-            "--mailpit-url", "http://127.0.0.1:" + values.get("FSH_MAILPIT_PORT", "8025"),
+            "--phase", phase, "--base-url", values["GHAYL_API_URL"],
+            "--frontend-origin", values["GHAYL_DASHBOARD_URL"],
+            "--mailpit-url", "http://127.0.0.1:" + values.get("GHAYL_MAILPIT_PORT", "8025"),
             "--state-file", str(state), "--evidence", str(output), "--timeout", str(self.args.timeout)]
         environment = {**os.environ, "SEED_ADMIN_PASSWORD": values["SEED_ADMIN_PASSWORD"]}
         # Preserve the source password value rather than an unrelated inherited path.
@@ -222,7 +225,7 @@ class Recovery:
             raise RecoveryFailure("Recovery acceptance requires the actual Production installation")
         if api_environment.get("MailOptions__Smtp__Host") != "mailpit":
             raise RecoveryFailure("Acceptance SMTP must target the local Mailpit service")
-        for name in ("FSH_API_URL", "FSH_ADMIN_URL", "FSH_DASHBOARD_URL", "FSH_S3_PUBLIC_URL"):
+        for name in ("GHAYL_API_URL", "GHAYL_ADMIN_URL", "GHAYL_DASHBOARD_URL", "GHAYL_S3_PUBLIC_URL"):
             installed.local_origin(self.source_values[name], name)
         # A target using a named external volume could overwrite another installation.
         self.source_volumes = {}
@@ -255,12 +258,12 @@ class Recovery:
         self.override_path.write_text(json.dumps({"services": images}), encoding="utf-8")
         ports = allocate_ports(5)
         self.restore_values = {**self.source_values,
-            "COMPOSE_PROJECT_NAME": self.restore_project, "FSH_BIND_HOST": "127.0.0.1",
-            "FSH_API_PORT": str(ports[0]), "FSH_ADMIN_PORT": str(ports[1]),
-            "FSH_DASHBOARD_PORT": str(ports[2]), "FSH_S3_PORT": str(ports[3]), "FSH_MAILPIT_PORT": str(ports[4]),
-            "FSH_API_URL": f"http://127.0.0.1:{ports[0]}", "FSH_ADMIN_URL": f"http://127.0.0.1:{ports[1]}",
-            "FSH_DASHBOARD_URL": f"http://127.0.0.1:{ports[2]}", "FSH_S3_PUBLIC_URL": f"http://127.0.0.1:{ports[3]}",
-            "COMPOSE_PROFILES": "mail-catcher", "FSH_SMTP_HOST": "mailpit", "FSH_SMTP_PORT": "1025",
+            "COMPOSE_PROJECT_NAME": self.restore_project, "GHAYL_BIND_HOST": "127.0.0.1",
+            "GHAYL_API_PORT": str(ports[0]), "GHAYL_ADMIN_PORT": str(ports[1]),
+            "GHAYL_DASHBOARD_PORT": str(ports[2]), "GHAYL_S3_PORT": str(ports[3]), "GHAYL_MAILPIT_PORT": str(ports[4]),
+            "GHAYL_API_URL": f"http://127.0.0.1:{ports[0]}", "GHAYL_ADMIN_URL": f"http://127.0.0.1:{ports[1]}",
+            "GHAYL_DASHBOARD_URL": f"http://127.0.0.1:{ports[2]}", "GHAYL_S3_PUBLIC_URL": f"http://127.0.0.1:{ports[3]}",
+            "COMPOSE_PROFILES": "mail-catcher", "GHAYL_SMTP_HOST": "mailpit", "GHAYL_SMTP_PORT": "1025",
         }
         # Single quotes disable Compose interpolation. Values with single quotes are
         # not emitted: the supplied installer generates URL-safe random secrets.
@@ -306,7 +309,7 @@ class Recovery:
                 raise RecoveryFailure("PostgreSQL logical dump is unexpectedly empty")
         self.step("Logical backups cover all " + str(len(self.databases)) +
                   " local application databases, including the second physical database")
-        prefix = self.source_values.get("FSH_REDIS_KEY_PREFIX", "").rstrip(":")
+        prefix = self.source_values.get("GHAYL_REDIS_KEY_PREFIX", "").rstrip(":")
         key = (prefix + ":" if prefix else "") + "DataProtection-Keys"
         result = self.dc(["exec", "-T", "-e", "FLEET_DP_KEY=" + key, "redis", "sh", "-ec",
             'exec valkey-cli --no-auth-warning -a "$REDIS_PASSWORD" LLEN "$FLEET_DP_KEY"'],
@@ -327,7 +330,17 @@ class Recovery:
             if (self.work / (key + ".tar")).stat().st_size == 0:
                 raise RecoveryFailure("Persistent volume backup is empty")
         self.step("Stopped object-store and Valkey volumes backed up, including Data Protection keys")
+        self.backup_inventory = inventory(self.backup_files())
         self.resume_source()
+
+    def backup_files(self):
+        files = {"configuration": self.source_env_path}
+        for index in range(len(self.databases)):
+            name = f"database-{index}.dump"
+            files[name] = self.work / name
+        for name in ("redis_data.tar", "rustfs_data.tar"):
+            files[name] = self.work / name
+        return files
 
     def resume_source(self):
         if not self.source_stopped:
@@ -340,6 +353,9 @@ class Recovery:
         self.step("Original installation resumed with its records and files intact")
 
     def restore(self):
+        if inventory(self.backup_files()) != self.backup_inventory:
+            raise RecoveryFailure("Backup bytes changed before restore")
+        self.step("SHA-256 verified for every database dump, both volume archives and source configuration")
         self.restore_created = True  # Cleanup also covers a partially successful create.
         self.dc(["create", "--no-build", "postgres", "redis", "rustfs"], "Create fresh restore volumes", restored=True)
         for key, name in self.restore_volumes.items():

@@ -32,7 +32,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
-[assembly: FshModule(typeof(GhaylFleet.Modules.Organizations.OrganizationsModule), 900)]
+[assembly: GhaylModule(typeof(GhaylFleet.Modules.Organizations.OrganizationsModule), 900)]
 
 namespace GhaylFleet.Modules.Organizations;
 

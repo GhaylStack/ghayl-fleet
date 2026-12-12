@@ -8,6 +8,7 @@ import { apiFetch } from "@/lib/api-client";
 import { useFleet } from "./context";
 import { useFleetFormat } from "./hooks";
 import { fleetKey, fromCanonical } from "./model";
+import { toLocalInput } from "./units";
 import { FleetLoading, FleetPager } from "./ui";
 import { OutlookBrief } from "./outlook-brief";
 import { useOutlookCopy } from "./maintenance-outlook-copy";
@@ -127,6 +128,29 @@ function OutlookResult({ data }: { data: MaintenanceOutlook }) {
     Date.parse(estimate.estimatedThresholdUtc) > Date.parse(evidence.asOfUtc)
       ? estimate
       : null;
+  // Use the server snapshot and workspace civil days, including across DST.
+  const localDay = toLocalInput(evidence.asOfUtc, settings.timeZone).slice(0, 10);
+  const days = rule.nextDueDate
+    ? (Date.parse(rule.nextDueDate) - Date.parse(localDay)) / 86_400_000
+    : null;
+  const gap = (kind: "days" | "distance" | "hours", value: number | null) => {
+    if (!rule.enabled || rule.retired || value == null || !Number.isFinite(value))
+      return null;
+    const amount = Math.abs(value);
+    const label = value === 0
+      ? t(kind === "days" ? "dueToday" : "reached")
+      : t(value > 0 ? `${kind}Left` : `${kind}Past`);
+    return (
+      <span className={value <= 0
+        ? "block text-xs font-semibold text-[var(--color-destructive)]"
+        : "block text-xs text-[var(--color-muted-foreground)]"}>
+        {label}
+        {value !== 0 && (
+          <> · {kind === "distance" ? format.distance(amount) : <bdi>{format.number(amount, 3)}</bdi>}</>
+        )}
+      </span>
+    );
+  };
   const instant = (value: string) => (
     <time dateTime={value} title={value}>
       {format.date(value, true)}
@@ -139,16 +163,21 @@ function OutlookResult({ data }: { data: MaintenanceOutlook }) {
       <dl className={grid}>
         <Fact label={t("date")}>
           {rule.nextDueDate ? format.date(rule.nextDueDate) : t("unset")}
+          {gap("days", days)}
         </Fact>
         <Fact label={t("target")}>
           {rule.nextDueOdometerKm == null
             ? t("unset")
             : format.distance(rule.nextDueOdometerKm)}
+          {gap("distance", rule.nextDueOdometerKm == null
+            ? null : rule.nextDueOdometerKm - rule.odometerKm)}
         </Fact>
         <Fact label={t("hours")}>
           {rule.nextDueEngineHours == null
             ? t("unset")
             : format.number(rule.nextDueEngineHours, 3)}
+          {gap("hours", rule.nextDueEngineHours == null
+            ? null : rule.nextDueEngineHours - rule.engineHours)}
         </Fact>
         <Fact label={t("meter")}>{format.distance(rule.odometerKm)}</Fact>
         <Fact label={t("currentHours")}>

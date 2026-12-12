@@ -42,7 +42,7 @@ async function openWarning(page: Page) {
     page.getByRole("button", { name: /change password/i }),
   ).toBeVisible();
   const lastActivity = await page.evaluate(() =>
-    Number(localStorage.getItem("fsh.lastActivity")),
+    Number(localStorage.getItem("GhaylFleet.lastActivity")),
   );
   expect(lastActivity).toBeGreaterThan(0);
   await page.clock.pauseAt(lastActivity + IDLE_MS + 1_000);

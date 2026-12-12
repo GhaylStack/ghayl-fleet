@@ -1,3 +1,3 @@
 using GhaylFleet.Framework.Web.Modules;
 
-[assembly: FshModule(typeof(GhaylFleet.Modules.Auditing.AuditingModule), 300)]
+[assembly: GhaylModule(typeof(GhaylFleet.Modules.Auditing.AuditingModule), 300)]

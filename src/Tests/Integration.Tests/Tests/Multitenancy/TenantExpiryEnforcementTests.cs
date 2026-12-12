@@ -13,13 +13,13 @@ namespace Integration.Tests.Tests.Multitenancy;
 /// dunning), while a tenant past <c>ValidUpto + grace</c> is hard-blocked with 403 — mirroring the
 /// deactivation guard. Grace defaults to 7 days.
 /// </summary>
-[Collection(FshCollectionDefinition.Name)]
+[Collection(GhaylCollectionDefinition.Name)]
 public sealed class TenantExpiryEnforcementTests
 {
-    private readonly FshWebApplicationFactory _factory;
+    private readonly GhaylWebApplicationFactory _factory;
     private readonly AuthHelper _auth;
 
-    public TenantExpiryEnforcementTests(FshWebApplicationFactory factory)
+    public TenantExpiryEnforcementTests(GhaylWebApplicationFactory factory)
     {
         _factory = factory;
         _auth = new AuthHelper(factory);

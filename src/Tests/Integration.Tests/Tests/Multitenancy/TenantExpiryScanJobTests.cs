@@ -13,15 +13,15 @@ namespace Integration.Tests.Tests.Multitenancy;
 /// publishes the matching event (which emails the tenant admin), and re-running the scan does not
 /// re-notify the same state for the same validity period. Also covers the invoice-issued email.
 /// </summary>
-[Collection(FshCollectionDefinition.Name)]
+[Collection(GhaylCollectionDefinition.Name)]
 public sealed class TenantExpiryScanJobTests
 {
     private const string BillingBasePath = "/api/v1/billing";
 
-    private readonly FshWebApplicationFactory _factory;
+    private readonly GhaylWebApplicationFactory _factory;
     private readonly AuthHelper _auth;
 
-    public TenantExpiryScanJobTests(FshWebApplicationFactory factory)
+    public TenantExpiryScanJobTests(GhaylWebApplicationFactory factory)
     {
         _factory = factory;
         _auth = new AuthHelper(factory);

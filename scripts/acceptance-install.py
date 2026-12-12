@@ -63,7 +63,7 @@ def prepare() -> None:
         raise InstallationFailure("The installer did not generate all required credentials")
     if len(set(values[key] for key in required)) != len(required):
         raise InstallationFailure("Generated credentials are not distinct")
-    if values.get("FSH_BIND_HOST") != "127.0.0.1":
+    if values.get("GHAYL_BIND_HOST") != "127.0.0.1":
         raise InstallationFailure("Acceptance services must bind to loopback")
     if os.environ.get("GITHUB_ACTIONS") == "true":
         for key, value in values.items():
@@ -95,9 +95,9 @@ def prepare() -> None:
     if github_env:
         with Path(github_env).open("a") as stream:
             stream.write(f"FLEET_ACCEPTANCE_ROOT_PASSWORD_FILE={password_file}\n")
-            stream.write(f"FLEET_ACCEPTANCE_API_URL={values['FSH_API_URL']}\n")
-            stream.write(f"FLEET_ACCEPTANCE_ADMIN_URL={values['FSH_ADMIN_URL']}\n")
-            stream.write(f"FLEET_ACCEPTANCE_DASHBOARD_URL={values['FSH_DASHBOARD_URL']}\n")
+            stream.write(f"FLEET_ACCEPTANCE_API_URL={values['GHAYL_API_URL']}\n")
+            stream.write(f"FLEET_ACCEPTANCE_ADMIN_URL={values['GHAYL_ADMIN_URL']}\n")
+            stream.write(f"FLEET_ACCEPTANCE_DASHBOARD_URL={values['GHAYL_DASHBOARD_URL']}\n")
             stream.write(f"FLEET_ACCEPTANCE_ENV_FILE={ENV_FILE}\n")
     save("configuration.json", {"completed": True, "commit": os.environ.get("GITHUB_SHA"),
          "environment": "Production", "generatedDistinctCredentials": True,
@@ -119,12 +119,12 @@ def fetch(url: str) -> tuple[int, bytes]:
 def ready() -> None:
     values = env_values()
     checks = [
-        ("API live", values["FSH_API_URL"] + "/health/live"),
-        ("API ready", values["FSH_API_URL"] + "/health/ready"),
-        ("Admin", values["FSH_ADMIN_URL"] + "/"),
-        ("Dashboard", values["FSH_DASHBOARD_URL"] + "/"),
-        ("S3", values["FSH_S3_PUBLIC_URL"] + "/health"),
-        ("Mailpit", "http://127.0.0.1:" + values.get("FSH_MAILPIT_PORT", "8025") + "/api/v1/messages"),
+        ("API live", values["GHAYL_API_URL"] + "/health/live"),
+        ("API ready", values["GHAYL_API_URL"] + "/health/ready"),
+        ("Admin", values["GHAYL_ADMIN_URL"] + "/"),
+        ("Dashboard", values["GHAYL_DASHBOARD_URL"] + "/"),
+        ("S3", values["GHAYL_S3_PUBLIC_URL"] + "/health"),
+        ("Mailpit", "http://127.0.0.1:" + values.get("GHAYL_MAILPIT_PORT", "8025") + "/api/v1/messages"),
     ]
     evidence = {"completed": False, "commit": os.environ.get("GITHUB_SHA"), "checks": []}
     save("startup.json", evidence)
@@ -141,10 +141,10 @@ def ready() -> None:
         if status != 200:
             raise InstallationFailure(name + " did not become healthy")
         print(name + " reached HTTP 200")
-    for surface in ("FSH_ADMIN_URL", "FSH_DASHBOARD_URL"):
+    for surface in ("GHAYL_ADMIN_URL", "GHAYL_DASHBOARD_URL"):
         status, body = fetch(values[surface] + "/config.json")
         cfg = json.loads(body)
-        if status != 200 or cfg.get("apiBase") != values["FSH_API_URL"] or cfg.get("demoMode", False):
+        if status != 200 or cfg.get("apiBase") != values["GHAYL_API_URL"] or cfg.get("demoMode", False):
             raise InstallationFailure("Invalid frontend runtime configuration")
     evidence["checks"].append({"name": "Runtime frontend URLs and demo disabled", "passed": True})
     evidence["completed"] = True

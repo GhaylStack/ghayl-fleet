@@ -165,7 +165,7 @@ exit 99
     $configuration = Join-Path $fresh '.env'
     Confirm-FleetContract ($first.ExitCode -eq 0 -and (Test-Path -LiteralPath $configuration -PathType Leaf)) 'Fresh setup creates a configuration in an isolated directory'
     $settings = Read-FleetTestSettings $configuration
-    Confirm-FleetContract ($settings.FSH_BIND_HOST -eq '127.0.0.1' -and $settings.FSH_API_URL -eq 'http://localhost:8080' -and $settings.FSH_ADMIN_URL -eq 'http://localhost:8081' -and $settings.FSH_DASHBOARD_URL -eq 'http://localhost:8082' -and $settings.FSH_S3_PUBLIC_URL -eq 'http://localhost:9000' -and $settings.FSH_MAILPIT_PORT -eq '8025') 'Generated defaults are loopback and HTTP localhost'
+    Confirm-FleetContract ($settings.GHAYL_BIND_HOST -eq '127.0.0.1' -and $settings.GHAYL_API_URL -eq 'http://localhost:8080' -and $settings.GHAYL_ADMIN_URL -eq 'http://localhost:8081' -and $settings.GHAYL_DASHBOARD_URL -eq 'http://localhost:8082' -and $settings.GHAYL_S3_PUBLIC_URL -eq 'http://localhost:9000' -and $settings.GHAYL_MAILPIT_PORT -eq '8025') 'Generated defaults are loopback and HTTP localhost'
     Confirm-FleetContract (-not $settings.ContainsKey('COMPOSE_PROJECT_NAME')) 'Generated configuration does not override an exported Compose project'
     $secretKeys = @('JWT_SIGNING_KEY', 'SEED_ADMIN_PASSWORD', 'HANGFIRE_PASSWORD', 'POSTGRES_PASSWORD', 'REDIS_PASSWORD', 'RUSTFS_ACCESS_KEY', 'RUSTFS_SECRET_KEY')
     $unique = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
@@ -187,7 +187,7 @@ exit 99
     }
     Confirm-FleetContract $private 'Generated .env has an explicit current-account-only ACL'
 
-    Add-Content -LiteralPath $configuration -Value 'FSH_DEFAULT_LANGUAGE=ar-OM'
+    Add-Content -LiteralPath $configuration -Value 'GHAYL_DEFAULT_LANGUAGE=ar-OM'
     $before = [System.IO.File]::ReadAllBytes($configuration)
     $aclBefore = (Get-Acl -LiteralPath $configuration).Sddl
     $repeat = Invoke-FleetTestSetup $fresh

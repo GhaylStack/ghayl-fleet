@@ -120,7 +120,7 @@ async function result(pending, label, expected = 200) {
   check(true, label);
   const request = response.request();
   if (request.method() !== 'GET') writes.push({
-    surface: request.headers()['x-fsh-app'] ?? null, method: request.method(),
+    surface: request.headers()['x-ghayl-app'] ?? null, method: request.method(),
     path: pathOf(response.url()), status: response.status(),
     id: typeof data === 'object' ? data?.id ?? data?.userId ?? null : null,
     revision: data?.revision ?? null,
@@ -138,7 +138,7 @@ function observe(page, surface) {
     if (parsed.origin !== apiOrigin || !parsed.pathname.startsWith('/api/v1/')) return;
     const request = response.request(), headers = request.headers();
     calls.push({ surface, method: request.method(), path: pathOf(response.url()), status: response.status(),
-      tenant: headers.tenant ?? null, app: headers['x-fsh-app'] ?? null,
+      tenant: headers.tenant ?? null, app: headers['x-ghayl-app'] ?? null,
       authenticated: Boolean(headers.authorization?.startsWith('Bearer ')) });
     if (parsed.pathname.endsWith('/provisioning') && response.ok()) {
       response.json().then(data => provisionStates.set(parsed.pathname, data)).catch(() => {});
@@ -321,7 +321,7 @@ try {
   await page.reload();
   await expect(page.locator('#fleet-workspaceName')).toHaveValue('Installed acceptance · synthetic data');
   await expect(page.locator('input[name="fleet-mode"][value="organization"]')).toBeChecked();
-  check(await page.evaluate(() => localStorage.getItem('fsh.dashboard.tenant')) === tenant,
+  check(await page.evaluate(() => localStorage.getItem('GhaylFleet.dashboard.tenant')) === tenant,
     'Tenant choice and saved workspace preferences survive a full reload');
 
   await step('Organizational units through the actual Dashboard');

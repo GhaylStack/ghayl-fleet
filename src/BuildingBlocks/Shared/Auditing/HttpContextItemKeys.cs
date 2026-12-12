@@ -8,7 +8,7 @@ namespace GhaylFleet.Framework.Shared.Auditing;
 public static class HttpContextItemKeys
 {
     /// <summary>Set to <c>true</c> when a request was rejected by quota enforcement (HTTP 429).</summary>
-    public const string QuotaRejected = "fsh.audit.quota-rejected";
+    public const string QuotaRejected = "ghayl.audit.quota-rejected";
 
     /// <summary>Set before processing an explicitly sensitive HTTP endpoint; survives endpoint clearing.</summary>
     public const string SensitiveHttpAudit = "ghaylfleet.audit.sensitive-http";

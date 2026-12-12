@@ -13,7 +13,7 @@ async function prepare(
     settings: { workspaceName: "بيانات توضيحية · أسطول غيل" },
   });
   await page.addInitScript(
-    (value) => localStorage.setItem("fsh.theme", value),
+    (value) => localStorage.setItem("GhaylFleet.theme", value),
     theme,
   );
   await mockJsonResponse(page, `**/api/v1/fleet/vehicles/${VEHICLE.id}`, {

@@ -1,15 +1,17 @@
-const ACCESS_KEY = "fsh.dashboard.accessToken";
-const REFRESH_KEY = "fsh.dashboard.refreshToken";
-const TENANT_KEY = "fsh.dashboard.tenant";
-const PERMS_KEY = "fsh.dashboard.permissions";
+import { clearTripDrafts } from "@/lib/trip-drafts";
+
+const ACCESS_KEY = "GhaylFleet.dashboard.accessToken";
+const REFRESH_KEY = "GhaylFleet.dashboard.refreshToken";
+const TENANT_KEY = "GhaylFleet.dashboard.tenant";
+const PERMS_KEY = "GhaylFleet.dashboard.permissions";
 
 // Impersonation stash. While an operator is impersonating another user,
 // the live token store holds the impersonation tokens; the operator's
 // original tokens sit under these keys so the End flow can fall back to
 // them locally if the server-side End call fails (e.g. network down).
-const STASH_ACCESS_KEY = "fsh.dashboard.impersonation.actorAccessToken";
-const STASH_REFRESH_KEY = "fsh.dashboard.impersonation.actorRefreshToken";
-const STASH_TENANT_KEY = "fsh.dashboard.impersonation.actorTenant";
+const STASH_ACCESS_KEY = "GhaylFleet.dashboard.impersonation.actorAccessToken";
+const STASH_REFRESH_KEY = "GhaylFleet.dashboard.impersonation.actorRefreshToken";
+const STASH_TENANT_KEY = "GhaylFleet.dashboard.impersonation.actorTenant";
 
 type Listener = () => void;
 
@@ -58,6 +60,7 @@ export const tokenStore = {
   },
 
   clear() {
+    clearTripDrafts();
     localStorage.removeItem(ACCESS_KEY);
     localStorage.removeItem(REFRESH_KEY);
     localStorage.removeItem(PERMS_KEY);

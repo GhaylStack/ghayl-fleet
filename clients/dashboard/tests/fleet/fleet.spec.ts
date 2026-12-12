@@ -342,7 +342,7 @@ test("Arabic mobile tables stay within the viewport and preserve RTL in dark mod
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await setup(page, { locale: "ar-OM" });
-  await page.addInitScript(() => localStorage.setItem("fsh.theme", "dark"));
+  await page.addInitScript(() => localStorage.setItem("GhaylFleet.theme", "dark"));
   await page.goto("/fleet/vehicles?culture=ar-OM");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.locator("html")).toHaveClass(/dark/);
@@ -366,7 +366,7 @@ for (const [locale, width, theme, add, upload, cancel] of [
     await page.setViewportSize({ width, height: 800 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await setup(page, { locale, collections: { trips: [TRIP] } });
-    await page.addInitScript(value => localStorage.setItem("fsh.theme", value), theme);
+    await page.addInitScript(value => localStorage.setItem("GhaylFleet.theme", value), theme);
     for (const [resource, name] of [["vehicles", add], ["trips", cancel]] as const) {
       await page.goto(`/fleet/${resource}?culture=${locale}`);
       const trigger = page.getByRole("button", { name, exact: true }).first();

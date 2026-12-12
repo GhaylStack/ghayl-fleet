@@ -25,6 +25,9 @@ import type { FleetAction } from "./actions";
 import { FleetError, FleetFields, SavingButton } from "./ui";
 import { useFleetError } from "./hooks";
 import { useFleet } from "./context";
+import { TripCheckpoint } from "./trip-checkpoint";
+import { useTripCheckpoint } from "./use-trip-checkpoint";
+import { writeDraft } from "@/lib/trip-drafts";
 
 type CheckRow = InspectionItem & { key: string };
 
@@ -363,6 +366,8 @@ export function ActionDialog({
   const focus = useDialogFocus();
   const { t } = useTranslation("fleet");
   const client = useQueryClient();
+  const tripAction = resource === "trips" && ["start", "complete"].includes(action.action);
+  const checkpoint = useTripCheckpoint(record, action.action, tripAction);
   const checksRule = resource === "work-orders" && action.action === "complete";
   const linkedRule = useQuery({
     queryKey: ["fleet", tenant, "work-order-rule", "Permissions.Fleet.Maintain", record.id],
@@ -386,9 +391,14 @@ export function ActionDialog({
   );
   const [validation, setValidation] = useState("");
   const mutation = useMutation({
-    mutationFn: (body: object) =>
-      fleetWrite(`${resource}/${record.id}/${action.action}`, body),
+    // A paused mutation would send itself on reconnect. Trip readings require an online click.
+    ...(tripAction ? { networkMode: "always" as const, retry: false } : {}),
+    mutationFn: (body: object) => {
+      if (tripAction && (!navigator.onLine || !checkpoint.current())) throw new Error();
+      return fleetWrite(`${resource}/${record.id}/${action.action}`, body);
+    },
     onSuccess: async () => {
+      if (checkpoint.key) writeDraft(checkpoint.key, null);
       await client.invalidateQueries({ queryKey: ["fleet", tenant] });
       toast.success(t("common.updated"));
       onClose();
@@ -396,6 +406,7 @@ export function ActionDialog({
   });
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
+    if (checkpoint.blocked || mutation.isPending) return;
     if (checksRule && (linkedRule.isPending || linkedRule.isError)) return;
     setValidation("");
     try {
@@ -462,6 +473,18 @@ export function ActionDialog({
               }
               disabled={mutation.isPending}
             />
+            {checkpoint.key && (
+              <TripCheckpoint
+                key={checkpoint.key}
+                draftKey={checkpoint.key}
+                record={record}
+                reading={values.odometerKm}
+                onUse={(odometerKm) => setValues((previous) => ({ ...previous, odometerKm }))}
+                current={checkpoint.current}
+                connected={checkpoint.connected}
+                pending={mutation.isPending}
+              />
+            )}
             {validation && <FleetError error={validation} />}
             {mutation.isError && <FleetError error={mutation.error} />}
           </div>
@@ -474,7 +497,7 @@ export function ActionDialog({
             >
               {t("common.cancel")}
             </Button>
-            <SavingButton pending={mutation.isPending} disabled={checksRule && (linkedRule.isPending || linkedRule.isError)} label="action.confirm" />
+            <SavingButton pending={mutation.isPending} disabled={checkpoint.blocked || (checksRule && (linkedRule.isPending || linkedRule.isError))} label="action.confirm" />
           </DialogFooter>
         </form>
       </DialogContent>

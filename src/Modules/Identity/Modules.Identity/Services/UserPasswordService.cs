@@ -16,7 +16,7 @@ using System.Text;
 namespace GhaylFleet.Modules.Identity.Services;
 
 internal sealed class UserPasswordService(
-    UserManager<FshUser> userManager,
+    UserManager<GhaylUser> userManager,
     IdentityDbContext db,
     IJobService jobService,
     IMailService mailService,
