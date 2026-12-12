@@ -332,7 +332,7 @@ def render(meta, folder, *, source_digest=None):
             lang = "en" if ".en." in name else "ar"
             label = ("Release " if lang == "en" else "الإصدار ") + '<bdi dir="ltr">' + meta["version"] + "</bdi>"
             if source_digest and name.startswith("index"):
-                label = "مفتوح المصدر · صُنع في عُمان" if lang == "ar" else "Open source · Built in Oman"
+                label = "غيل فليت · مفتوح المصدر" if lang == "ar" else "Ghayl Fleet · Open source"
             text = replace_block(text, "build-label", label)
             if source_digest:
                 text = source_page(text, name, lang, base, data)
