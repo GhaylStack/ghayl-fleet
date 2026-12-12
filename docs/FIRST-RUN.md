@@ -1,12 +1,10 @@
 # First run · التشغيل الأول
 
-**شغّل Fleet محليًا من نسخة المشروع الكاملة.** تحتاج إلى Docker يعمل بوضع حاويات Linux؛ أدوات بناء التطبيق تعمل داخل الحاويات، ولا يلزم تثبيت .NET أو Node.js أو Python على جهازك لهذا المسار.
+[Download and verify v1.0.0 · تنزيل الإصدار والتحقق من بصمته](../START-HERE.md#source-zip) · [Support · نطاق الدعم](../KNOWN-LIMITATIONS.md)
 
-**Run Fleet locally from a complete source archive or private checkout.** Docker with Linux containers is the prerequisite. The containers provide the build tools; this path does not require a host .NET SDK, Node.js or Python installation.
+شغّل الويب والخادم على جهازك باستخدام Docker مع حاويات Linux وCompose v2. تعمل أدوات البناء داخل الحاويات ولا يلزم تثبيت .NET أو Node.js أو Python محليًا. هذه التعليمات مخصصة لعناوين `HTTP localhost`. راجع [دليل العمليات](OPERATIONS.md) قبل إتاحة النظام عبر الشبكة.
 
-المستودع خاص. هذه الخطوات للتجربة على جهازك عبر `HTTP localhost`؛ نشر الإنتاج له [دليل مستقل](OPERATIONS.md).
-
-The repository remains private. These steps configure an evaluation on your computer over `HTTP localhost`; use the separate [operations guide](OPERATIONS.md) for production.
+Run the web app and server locally using Docker with Linux containers and Compose v2. Containers provide the build tools, so you can skip installing .NET, Node.js and Python on the host. These steps use `HTTP localhost`. Read the [operations guide](OPERATIONS.md) before allowing network access.
 
 ## 1. Prepare · التجهيز
 
@@ -14,7 +12,7 @@ The repository remains private. These steps configure an evaluation on your comp
 - فك ضغط **المشروع كاملًا**، ثم افتح الطرفية في المجلد الذي يحتوي `README.md` و`deploy`. لا تحتاج نسخة ZIP إلى Git. / Extract the **complete project**, then open a terminal in the folder containing `README.md` and `deploy`. A source ZIP does not require Git.
 - يحتاج البناء الأول إلى الإنترنت لتنزيل الصور والحزم، وتختلف مدته باختلاف الجهاز والاتصال. / The first build needs internet access for images and packages; its duration depends on your machine and connection.
 
-### Linux / macOS
+### Linux / WSL2 · macOS (unverified / غير متحقق منه)
 
 ```sh
 cd deploy/docker
@@ -23,9 +21,9 @@ sh setup.sh --non-interactive
 
 ### Windows — one command · أمر واحد
 
-من المجلد الرئيسي للمشروع بعد فك الضغط، شغّل `run-local.cmd`، أو `powershell -NoProfile -File run-local.ps1`. يجمع الأمران إعداد `.env` والتشغيل عبر Docker Compose؛ لا حاجة لتكرار أوامر القسم الثاني عند نجاحهما، لكن **تحقّق من جاهزية الخدمات** قبل تسجيل الدخول. عند إعادة التشغيل، استخدم `run-local.cmd -NoBuild` لتجنب إعادة بناء الصور.
+من المجلد الرئيسي للمشروع بعد فك الضغط، شغّل `.\run-local.cmd`، أو `powershell -NoProfile -File run-local.ps1`. يجمع الأمران إعداد `.env` والتشغيل عبر Docker Compose؛ لا حاجة لتكرار أوامر القسم الثاني عند نجاحهما، لكن **تحقّق من جاهزية الخدمات** قبل تسجيل الدخول. عند إعادة التشغيل، استخدم `.\run-local.cmd -NoBuild` لتجنب إعادة بناء الصور.
 
-From the extracted project root, run `run-local.cmd` or `powershell -NoProfile -File run-local.ps1`. These combine private setup and Compose startup. If the command succeeds, skip the duplicate startup command in section 2, but **check service health** before signing in. Use `run-local.cmd -NoBuild` to reuse built images.
+From the extracted project root, run `.\run-local.cmd` or `powershell -NoProfile -File run-local.ps1`. These combine private setup and Compose startup. If the command succeeds, skip the duplicate startup command in section 2, but **check service health** before signing in. Use `.\run-local.cmd -NoBuild` to reuse built images.
 
 يتطلب مسار Windows المحلي اتصال Docker Desktop عبر قناة Windows المحلية (named pipe)، ويرفض اتصال SSH أو TCP البعيد وسياق Docker غير القابل للتحقق. اختر محرك Linux المحلي وأزل أي تعارض في `DOCKER_HOST` أو `DOCKER_CONTEXT` من جلسة الطرفية؛ لا تغيّر إعدادات نشر الإنتاج. / The local Windows path requires a verified local Docker Desktop named pipe and refuses remote SSH/TCP endpoints or unverifiable contexts. Select the local Linux engine and clear conflicting `DOCKER_HOST` or `DOCKER_CONTEXT` in your current shell. Use the operations guide for remote deployment.
 
@@ -57,7 +55,7 @@ docker compose ps -a
 docker compose logs --tail 80 migrator
 ```
 
-يجب أن ينتهي `migrator` برمز `0`؛ توقفه بعد النجاح طبيعي. يبدأ التطبيق بعد تجهيز قاعدة البيانات والتخزين. إذا أخفق البناء أو الترحيل، راجع رسالة الخطأ قبل محاولة تسجيل الدخول. / The `migrator` must exit with code `0`; a stopped successful migrator is expected. Application services start after database and storage preparation. Resolve any build or migration failure before signing in.
+يجب أن تنتهي خدمتا `migrator` و`rustfs-init` بالرمز `0`. توقفهما بعد النجاح طبيعي. يبدأ التطبيق بعد تجهيز قاعدة البيانات والتخزين. إذا أخفق البناء أو الترحيل، راجع رسالة الخطأ قبل محاولة تسجيل الدخول. / Both `migrator` and `rustfs-init` should exit with code `0`. They run once at startup. Application services start after database and storage preparation. Resolve any build or migration failure before signing in.
 
 | الواجهة / Surface | العنوان الافتراضي / Default URL |
 | --- | --- |
@@ -110,6 +108,6 @@ docker compose up -d
 | رفض حساب root في Dashboard / Root rejected by Dashboard | أنشئ مساحة العمل من Admin، ثم استخدم مسؤول المساحة ومعرّفها. / Create a workspace in Admin, then use its administrator and tenant identifier. |
 | الترحيل أو جاهزية API يفشلان / Migration or readiness failure | راجع `docker compose ps -a` وسجلات `migrator` و`api` و`postgres`. / Inspect service status and those logs. |
 
-للمنافذ المخصصة والبريد والتخزين والتحديثات، راجع [دليل Docker](../deploy/docker/README.md). لتقييم جاهزية الإصدار، راجع [أدلة التسليم](DELIVERY-STATUS.md)؛ تعليمات التشغيل ليست ادعاءً باجتياز الاختبارات على كل جهاز.
+للمنافذ المخصصة والبريد والتخزين والتحديثات، راجع [دليل Docker](../deploy/docker/README.md). للنسخ الاحتياطي والاستعادة، راجع [دليل العمليات](OPERATIONS.md#backups).
 
-See the [Docker guide](../deploy/docker/README.md) for custom ports, mail, storage and updates. See [delivery evidence](DELIVERY-STATUS.md) for the verified release scope; these instructions do not imply testing on every host platform.
+See the [Docker guide](../deploy/docker/README.md) for custom ports, mail, storage and updates. Follow [backup and recovery](OPERATIONS.md#backups) before upgrading.

@@ -1,4 +1,4 @@
-/* Ghayl Fleet's private preview uses local assets and no third-party services. */
+/* The Ghayl Fleet site uses local assets and no third-party services. */
 (() => {
   "use strict";
 

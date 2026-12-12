@@ -1,54 +1,34 @@
 # Ghayl Fleet
 
-**Fleet, maintenance and operations for individuals, teams and organizations.**
+[العربية](README.ar.md) · [Website](https://ghaylstack.github.io/ghayl-fleet/) · [Release v1.0.0](https://github.com/GhaylStack/ghayl-fleet/releases/tag/v1.0.0) · [Download ZIP](https://github.com/GhaylStack/ghayl-fleet/releases/download/v1.0.0/ghayl-fleet-v1.0.0.zip) · [First run](docs/FIRST-RUN.md)
 
-[العربية](README.ar.md) · [Quickstart](docs/FIRST-RUN.md) · [Source ZIP](START-HERE.md#source-zip) · [Product site preview](site/README.md) · [Delivery evidence](docs/DELIVERY-STATUS.md)
+Manage vehicles, drivers, trips and maintenance in a self-hosted workspace in English or Arabic. The web app and server run without a paid subscription.
 
-Ghayl Fleet brings vehicles, drivers, trips, inspections, maintenance, fuel and parts into one Arabic/English workspace, with configurable operating policies and tenant-scoped access. The web application and its services run on your own host.
+- Check the calendar and driver and vehicle availability before booking.
+- Schedule inspections and recurring service, manage work orders and track parts.
+- Record liquid fuel in litres and EV charging in kWh, with separate costs.
+- Preview vehicle CSV imports and export filtered reports to CSV, XLSX and PDF with the appropriate permissions.
 
-**0.1.0-preview · private.** The release scope below is available in the preview source. Acceptance of the combined R3 candidate and its intended deployment is pending. The delivery record ties earlier installation, recovery and CI results to their tested revisions. [Delivery evidence](docs/DELIVERY-STATUS.md)
+The stable release covers the web app and server. See [support limits](KNOWN-LIMITATIONS.md) for native mobile apps, tracking, routing and OBD-II.
 
-![Arabic Fleet dashboard during an earlier run against the API and PostgreSQL](docs/marketing/previews/real-overview-ar-desktop.png)
+## Start locally
 
-This earlier web acceptance run used synthetic workspace records saved through the API to a disposable PostgreSQL database. [Screenshot provenance](docs/marketing/previews/README.md)
-
-## Included workflows
-
-| Area | Delivered behavior |
-| --- | --- |
-| Vehicles and people | Vehicle records, ownership, temporary assignments, drivers, expiry dates and authenticated QR shortcuts |
-| Journeys | Configurable approval, scheduling, departure, completion and cancellation with conflict and readiness checks |
-| Maintenance | Inspections, linked defects, work orders and recurring preventive rules by date, distance or engine hours. When job infrastructure is running, a scan creates one active order per rule and completion advances its next cycle. |
-| Warranties | Vehicle and component coverage with date/odometer limits, expiry warnings and revision-checked updates |
-| Recorded costs | Liquid fuel, completed maintenance and seven expense categories, with vehicle totals and cost per recorded kilometre; parts and stock movements remain linked to their work orders |
-| Daily operations | Attention queue, contextual actions, CSV column mapping and preview before atomic import, reusable mappings in this browser, and scoped exports |
-| Workspace | Guided personal/team/organization setup, Arabic/English, RTL/LTR, light/dark and responsive layouts |
-
-The server enforces tenant boundaries, operation permissions, organizational scope, record revisions and concurrent booking and stock safeguards. The application reuses GhaylStack’s identity and platform foundations.
-
-The R3 targets include reviewed fuel-card reconciliation, EV charging records, native offline inspections, optional telemetry and routing, driver analytics and grounded AI assistance. These capabilities have separate acceptance gates. Core web workflows operate independently of those integrations. [Feature status](docs/marketing/feature-status.md) · [Scope and limits](KNOWN-LIMITATIONS.md) · [Roadmap](ROADMAP.md)
-
-## Run the downloaded application
-
-Obtain the complete source ZIP through authorized repository access and extract it. **On Windows**, start a local Docker Desktop engine in Linux-container mode, then run this command in the extracted folder. Check eligibility for Docker Desktop under its license terms.
-
-```cmd
-run-local.cmd
-```
-
-You can also run `powershell -NoProfile -File run-local.ps1`. Use `run-local.cmd -NoBuild` to reuse built images. The launcher validates the local engine, preserves existing credentials and data, and requires loopback HTTP settings. Follow the operations guide for remote or production deployment.
-
-**On Linux**, install Docker Engine with the Compose plugin for a path without a Desktop subscription. **On macOS**, use Docker Desktop in Linux-container mode if eligible. Run the following from the extracted folder.
+[Verify and extract the archive](START-HERE.md#source-zip). Use Docker with Linux containers, Compose v2 and internet access for the first build. Run these commands from the extracted folder on Linux or WSL2.
 
 ```sh
-sh deploy/docker/setup.sh --non-interactive
 cd deploy/docker
+sh setup.sh --non-interactive
 docker compose up -d --build
+docker compose ps -a
 ```
 
-Docker supplies the build tools. The first build downloads dependencies and can take several minutes. From `deploy/docker`, check `docker compose ps -a` and the local API readiness endpoint before signing in. [API readiness](http://localhost:8080/health/ready)
+Wait for `migrator` and `rustfs-init` to exit with code `0` and check [API readiness](http://localhost:8080/health/ready).
 
-Open Admin and sign in to tenant `root` as `admin@root.com` using the locally generated `SEED_ADMIN_PASSWORD` from your private `deploy/docker/.env`. Create your first workspace, then sign in to Dashboard with its identifier and administrator account. [Admin](http://localhost:8081) · [Dashboard](http://localhost:8082) · [Arabic/English first-run guide](docs/FIRST-RUN.md)
+1. Open [Admin](http://localhost:8081) and sign in to `root` as `admin@root.com`. Read `SEED_ADMIN_PASSWORD` locally in `deploy/docker/.env` and change the password after signing in.
+2. Create a workspace with its own administrator account and wait for provisioning to finish.
+3. Open [Dashboard](http://localhost:8082) and sign in with the workspace identifier and its administrator account. Set the time zone, currency and units before adding vehicles.
+
+Keep `.env` private and the local endpoints on loopback. Read [operations and backups](docs/OPERATIONS.md) before exposing the system to a network.
 
 ## Architecture
 
@@ -84,10 +64,10 @@ The operations guide covers explicit migrations, deployment, backups, recovery a
 | `src/Modules/Fleet` | Fleet business rules, persistence and API |
 | `clients/dashboard` | Operational application |
 | `clients/admin` | Tenant, identity and platform administration |
-| `clients/mobile` | Inherited experimental mobile foundation |
-| `site` | Private product page and launch materials |
+| `clients/mobile` | Native client source and development checks |
+| `site` | Bilingual product site |
 | `docs` | Product, operations and acceptance documentation |
 
 ## License and credits
 
-Ghayl Fleet builds on GhaylStack. The source retains the original license and component notices. See the security guide for private reporting and the changelog for the preview history. [License](LICENSE) · [Notice](NOTICE) · [Third-party notices](THIRD-PARTY-NOTICES.md) · [Upstream](UPSTREAM.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
+Ghayl Fleet builds on GhaylStack. The source retains the original license and component notices. See the security guide for private reporting and the changelog for the release history. [License](LICENSE) · [Notice](NOTICE) · [Third-party notices](THIRD-PARTY-NOTICES.md) · [Upstream](UPSTREAM.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)

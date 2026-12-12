@@ -29,7 +29,7 @@
 		<!-- Suppress warning about missing XML docs -->
 
 		<!-- Container tags (if using container builds) -->
-		<ContainerImageTags>0.1.0-preview</ContainerImageTags>
+		<ContainerImageTags>1.0.0</ContainerImageTags>
 
 		<!-- Prevent MSBuild from excluding common folders (optional) -->
 		<NoDefaultExcludes>true</NoDefaultExcludes>
@@ -47,14 +47,14 @@
 		<!-- Default NuGet metadata -->
 		<Authors>GhaylFleet</Authors>
 		<Company>GhaylFleet</Company>
-		<Version>0.1.0-preview</Version>
+		<Version>1.0.0</Version>
 		<RepositoryUrl>https://github.com/GhaylStack/ghayl-fleet</RepositoryUrl>
 		<PackageTags>GhaylFleet;Modular;CQRS;VerticalSlice;DotNet;CleanArchitecture</PackageTags>
 		<PackageLicenseExpression>MIT</PackageLicenseExpression>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
 		<PackageProjectUrl>https://github.com/GhaylStack/ghayl-fleet</PackageProjectUrl>
 		<Description>Ghayl Fleet - Fleet, maintenance and operations for individuals, teams and organizations.</Description>
-		<!-- Application source stays private during acceptance; no NuGet publication. -->
+		<!-- Fleet ships as a source archive without NuGet publication. -->
 		<IsPackable>false</IsPackable>
 	</PropertyGroup>
 

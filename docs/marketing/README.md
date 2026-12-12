@@ -1,18 +1,15 @@
-# Fleet launch materials / مواد إطلاق Fleet
+# Ghayl Fleet v1.0.0 · دليل المنتج
 
-These materials prepare a **private** Ghayl Fleet release. They do not publish the repository or a website.
+[English overview](launch-kit.en.md) · [التعريف بالعربية](launch-kit.ar.md) · [Website · الموقع](https://ghaylstack.github.io/ghayl-fleet/) · [First run · التشغيل الأول](../FIRST-RUN.md)
 
-هذه المواد تجهّز إصدار غيل Fleet الخاص. لا تنشر المستودع أو الموقع للعامة.
+Use [feature status](feature-status.md) and [support limits](../../KNOWN-LIMITATIONS.md) for current capabilities and platform coverage.
 
-| Document | Purpose |
-|---|---|
-| [Arabic launch kit](launch-kit.ar.md) | التعريف والرسائل ونصوص المعاينة ومسودة الإعلان |
-| [English launch kit](launch-kit.en.md) | Positioning, audience paths and staged launch copy |
-| [Feature status](feature-status.md) | Release scope and explicit boundaries for pending integrations |
-| [Competitor practices](competitor-practices.md) | Official research sources and practical implementation mapping |
-| [Claims review](claims-review.md) | Independent source review of the product claims and site verification |
-| [Release checklist](release-checklist.md) | Evidence required before changing the release's availability |
-| [Site preview images](previews/README.md) | Screenshots of the actual static site, with demonstration boundaries |
-| [Static site](../../site/README.md) | Local run instructions and implementation details |
+راجع [حالة المزايا](feature-status.md) و[حدود الدعم](../../KNOWN-LIMITATIONS.md) للوظائف المتاحة والمنصات المدعومة.
 
-The setup guide is a real page at `site/docs.html`. There is no public repository or hosted application URL in the product page while the project remains private. Customer stories, measured savings, pricing, provider integrations and regulatory certifications must only be added when supported by evidence.
+## Historical references · مراجع سابقة
+
+These documents describe earlier revisions and their demonstrations. The current release scope is above.
+
+تخص هذه المراجع نسخًا وعروضًا سابقة. يرد نطاق الإصدار الحالي أعلاه.
+
+[Research](competitor-practices.md) · [Claims review](claims-review.md) · [Historical checklist](release-checklist.md) · [Preview images](previews/README.md)

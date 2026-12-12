@@ -1,6 +1,6 @@
 # Fleet with Docker Compose
 
-**Start from a complete source download using Docker only.** Follow [First run · التشغيل الأول](../../docs/FIRST-RUN.md) for the Arabic/English walkthrough and initial workspace creation. The repository and release materials remain private.
+**Start from a complete source download using Docker only.** Follow [First run · التشغيل الأول](../../docs/FIRST-RUN.md) for the Arabic/English walkthrough and initial workspace creation. [Download and verify v1.0.0](../../START-HERE.md#source-zip).
 
 **للبداية من نسخة المشروع الكاملة، اتبع [دليل التشغيل الأول](../../docs/FIRST-RUN.md).** يعمل البناء داخل الحاويات؛ لا تحتاج تثبيت .NET أو Node.js أو Python على الجهاز لهذا المسار.
 
@@ -95,7 +95,7 @@ To pause without removing data, run `docker compose stop`. Resume with `docker c
 
 Before an update, record the reviewed commit and current configuration, back up all tenant databases and uploads, preserve Data Protection material, and rehearse migration on an isolated restore. Build and deploy the matching application/migrator version as described in [Operations](../../docs/OPERATIONS.md#upgrade-and-rollback). Changing a seed password in `.env` does not update an already-created user's password.
 
-Compose scopes `pg18_alpine_data`, `redis_data` and `rustfs_data` to the project. Do not treat a live PostgreSQL directory archive as a verified database backup. Use the logical backup and isolated restore procedure in [Operations](../../docs/OPERATIONS.md#backups), include separately configured tenant databases, and coordinate uploaded files and Data Protection keys with the database recovery point. Retain source volumes until recovery is verified.
+Compose scopes `pg18_alpine_data`, `redis_data` and `rustfs_data` to the project. Do not treat a live PostgreSQL directory archive as a verified database backup. Use the coordinated backup and isolated restore procedure in [Operations](../../docs/OPERATIONS.md#backups), include separately configured tenant databases, and coordinate uploaded files and Data Protection keys with the database recovery point. Retain source volumes until recovery is verified.
 
 ## Sharing a Redis server
 
@@ -121,4 +121,4 @@ For an existing installation, copy and verify the current key ring at the new na
 | A public image returns `AccessDenied` | Confirm its key is under `public/` and `rustfs-init` completed successfully for `ghaylfleet-uploads`. |
 | Email is absent from a real mailbox | Local mode uses Mailpit. For an external provider, verify SMTP security mode, credentials, sender and actual delivery. |
 
-Configuration inspection and service logs can contain operational details; share only the relevant redacted error when requesting support. See [delivery evidence](../../docs/DELIVERY-STATUS.md) for the platforms and acceptance journeys actually tested.
+Configuration inspection and service logs can contain operational details; share only the relevant redacted error when requesting support. See [platform support](../../KNOWN-LIMITATIONS.md) for the tested host configuration.

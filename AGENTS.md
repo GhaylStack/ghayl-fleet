@@ -1,6 +1,6 @@
 # Ghayl Fleet engineering guide
 
-Ghayl Fleet is a general-purpose fleet and maintenance application generated from GhaylStack v1.0.1. It serves individuals, small teams, businesses, and institutions. Keep the repository private until the owner explicitly authorizes public release.
+Ghayl Fleet is a general-purpose fleet and maintenance application generated from GhaylStack v1.0.1. It serves individuals, small teams, businesses, and institutions. The owner authorized v1.0.0 for the verified web and server scope. Record unavailable device and provider checks as deferred with their prerequisites. Never count them as passed.
 
 ## Product and architecture
 

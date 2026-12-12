@@ -52,6 +52,28 @@ class BuildTests(unittest.TestCase):
                 self.assertIn(b"http://127.0.0.1:8787/ghayl-fleet-site/", page)
                 self.assertNotIn(b"049d47e", page)
 
+    def test_fleet_release_keeps_setup_and_binds_only_the_official_zip(self):
+        archive = self.root / public.ZIP_NAME
+        archive.write_bytes(self.zip.read_bytes())
+        with patch.object(public, "git", side_effect=["a" * 40, ""] * 2), \
+                patch.object(public, "git_archive_digest", side_effect=["f" * 64, self.reference]):
+            with self.assertRaises(ValueError):
+                public.build_source(archive, self.out)
+            self.assertFalse(self.out.exists())
+            public.build_source(archive, self.out)
+        root = self.out / "public"
+        self.assertTrue((root / ".nojekyll").is_file())
+        self.assertFalse((root / "media").exists())
+        for name in public.PAGES:
+            text = (root / name).read_text(encoding="utf8")
+            self.assertIn(public.PAGES_BASE + name, text)
+            self.assertIn(public.DOWNLOAD, text)
+            self.assertNotIn("noindex", text)
+            if name.startswith("docs"):
+                for value in (self.reference, public.NOTES, "sh setup.sh --non-interactive",
+                              "docker compose up -d --build", "run-local.cmd", "health/ready"):
+                    self.assertIn(value, text)
+
     def test_nested_site_has_exact_links_and_no_source_or_media(self):
         self.build()
         root = self.out / "public"

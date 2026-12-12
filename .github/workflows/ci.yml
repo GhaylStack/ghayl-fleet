@@ -131,7 +131,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - name: Save browser evidence
-        if: failure()
+        if: failure() && github.event.repository.private
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: browser-${{ matrix.app }}
@@ -160,7 +160,7 @@ jobs:
           retention-days: 7
 
   source:
-    name: Source and private launch checks
+    name: Source and launch checks
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -177,4 +177,4 @@ jobs:
             exit 1
           fi
       - name: Report publication policy
-        run: echo "CI validates source only. No Pages, package, container or release publication is configured."
+        run: echo "This workflow only validates source. Release and Pages publication are separate operations."

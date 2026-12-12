@@ -57,12 +57,12 @@ def git(*args):
     return subprocess.check_output(["git", "-C", str(ROOT), *args], text=True).strip()
 
 
-def git_archive_digest(revision):
+def git_archive_digest(revision, prefix=""):
     # Run at the repository root so the reference includes the whole tree.
     with TemporaryDirectory() as tmp:
         path = Path(tmp) / "reference.zip"
         subprocess.run(["git", "-C", str(ROOT.parent), "archive", "--format=zip",
-                        "-o", str(path), revision], check=True)
+                        "--prefix=" + prefix, "-o", str(path), revision], check=True)
         return digest(path)
 
 
@@ -200,7 +200,23 @@ def public_intro(text, lang):
             f'<section class="doc-section" id="quickstart"><h2>{start}</h2><p>{body}</p></section>' + text[end:])
 
 
-def render(meta, folder):
+VERSION = "v1.0.0"
+PROJECT = "https://github.com/GhaylStack/ghayl-fleet"
+PAGES_BASE = "https://ghaylstack.github.io/ghayl-fleet/"
+ZIP_NAME = f"ghayl-fleet-{VERSION}.zip"
+DOWNLOAD = f"{PROJECT}/releases/download/{VERSION}/{ZIP_NAME}"
+NOTES = f"{PROJECT}/releases/tag/{VERSION}"
+
+
+def source_links(lang, checksum):
+    download, notes, repo = (("تنزيل الحزمة", "ملاحظات الإصدار", "المستودع") if lang == "ar" else
+                             ("Download package", "Release notes", "Repository"))
+    return (f'<p><a href="{DOWNLOAD}">{download} <bdi dir="ltr">({ZIP_NAME})</bdi></a></p>'
+            f'<p style="overflow-wrap:anywhere">SHA-256 <bdi dir="ltr">{checksum}</bdi></p>'
+            f'<p><a href="{NOTES}">{notes}</a> · <a href="{PROJECT}">{repo}</a></p>')
+
+
+def render(meta, folder, *, source_digest=None):
     base = meta["base"]
     data = validated_assets(base)
     captures = media(meta, folder, data)
@@ -217,8 +233,19 @@ def render(meta, folder):
             label = ("Release " if lang == "en" else "الإصدار ") + '<bdi dir="ltr">' + meta["version"] + "</bdi>"
             text = replace_block(text, "build-label", label)
             if name.startswith("docs"):
-                text = public_intro(text, lang)
-                text = replace_block(text, "release-assets", "<p>" + label + "</p>" + release(meta, lang) + captures[lang])
+                if source_digest:
+                    links = source_links(lang, source_digest)
+                else:
+                    text = public_intro(text, lang)
+                    links = release(meta, lang) + captures[lang]
+                text = replace_block(text, "release-assets", "<p>" + label + "</p>" + links)
+            elif source_digest:
+                title = "تنزيل الحزمة" if lang == "ar" else "Download ZIP"
+                hero = 'class="button button-primary" href="#workspace"'
+                require(text.count(hero) == 1, "Expected one primary action")
+                text, count = re.subn(hero + "><span>[^<]+</span>",
+                                      f'class="button button-primary" href="{DOWNLOAD}"><span>{title}</span>', text)
+                require(count == 1, "Missing release action")
             for target in PAGES:
                 relative = f'href="{target}" hreflang='
                 text = text.replace(relative, f'href="{base}{target}" hreflang=')
@@ -234,8 +261,11 @@ def render(meta, folder):
     external = {meta["notes"][lang] for lang in ("ar", "en")} if meta["notes"] else set()
     if meta["installer"]:
         external.add(meta["installer"]["url"])
-    require(all(meta["private_archive_sha256"].encode() not in payload for payload in data.values()),
-            "Private archive digest must stay outside public files")
+    if source_digest:
+        external.update((PROJECT, NOTES, DOWNLOAD))
+    else:
+        require(all(meta["private_archive_sha256"].encode() not in payload for payload in data.values()),
+                "Private archive digest must stay outside public files")
     for name, page in pages.items():
         for link in page.links:
             if link in external:
@@ -253,6 +283,26 @@ def build(manifest, archive, destination):
     meta = json.loads(manifest.read_text(encoding="utf-8-sig"), object_pairs_hook=unique)
     validate(meta, archive, manifest.parent)
     data = render(meta, manifest.parent)
+    receipt = {key: meta[key] for key in ("site_sha", "source_sha", "version", "base", "private_archive_sha256")}
+    receipt.update(manifest_sha256=digest(manifest), captures=len(meta["captures"]))
+    write_stage(data, destination, receipt)
+
+
+def build_source(archive, destination):
+    sha = git("rev-parse", "HEAD")
+    require(not git("status", "--porcelain", "--", ".", "../LICENSE", "../licenses/Tajawal-OFL.txt"),
+            "Use a clean site revision")
+    require(archive.name == ZIP_NAME, "Unexpected release asset name")
+    checksum = digest(archive)
+    require(checksum == git_archive_digest(sha, archive.stem + "/"), "Release ZIP does not match HEAD")
+    meta = dict(base=PAGES_BASE, version=VERSION, notes=None, installer=None, captures=[])
+    data = render(meta, archive.parent, source_digest=checksum)
+    receipt = dict(site_sha=sha, source_sha=sha, version=VERSION, base=PAGES_BASE, captures=0,
+                   release_sha256=checksum)
+    write_stage(data, destination, receipt)
+
+
+def write_stage(data, destination, receipt):
     require(not destination.resolve().is_relative_to(ROOT.parent), "Stage outside the checkout")
     destination.mkdir(parents=True, exist_ok=False)
     for name, content in sorted(data.items()):
@@ -261,15 +311,20 @@ def build(manifest, archive, destination):
         path.write_bytes(content)
     hashes = "".join(f"{sha256(value).hexdigest()}  {name}\n" for name, value in sorted(data.items()))
     (destination / "SHA256.txt").write_bytes(hashes.encode())
-    receipt = {key: meta[key] for key in ("site_sha", "source_sha", "version", "base", "private_archive_sha256")}
-    receipt.update(manifest_sha256=digest(manifest), files=len(data), captures=len(meta["captures"]), deployed=False)
+    receipt.update(files=len(data), deployed=False)
     (destination / "receipt.json").write_text(json.dumps(receipt, indent=2), encoding="utf-8")
     print("Local output only. Verify approved links, content, rights and hosting before publication.")
 
 
 if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
-    for arg in ("manifest", "archive", "destination"):
-        parser.add_argument(arg, type=Path)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--source-release", action="store_true", help="Use the official Fleet source ZIP")
+    source.add_argument("manifest", nargs="?", type=Path, help="Binary distribution metadata")
+    parser.add_argument("archive", type=Path)
+    parser.add_argument("destination", type=Path)
     args = parser.parse_args()
-    build(args.manifest, args.archive, args.destination)
+    if args.source_release:
+        build_source(args.archive, args.destination)
+    else:
+        build(args.manifest, args.archive, args.destination)

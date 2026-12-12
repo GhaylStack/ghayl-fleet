@@ -1,6 +1,16 @@
-# Ghayl Fleet private site
+# Ghayl Fleet site
 
 The overview and operator guide have paired Arabic and English HTML files. Edit both versions together and keep section IDs aligned. Each language works without scripts. The language link preserves the current section with JavaScript enabled. Older links using `?lang=en` or `?lang=ar` redirect locally. Only theme preference uses browser storage.
+
+## GitHub Pages · موقع الإصدار
+
+Build from the repository root at the release commit. Use an unused destination outside the checkout. The ZIP must match the Git archive of HEAD with the `ghayl-fleet-v1.0.0/` prefix. Publish only the contents of `public/`, including `.nojekyll`, under [the Fleet project path](https://ghaylstack.github.io/ghayl-fleet/). The build writes hashes and a receipt outside the site, embeds the ZIP digest in both guides, and copies no archives or recordings.
+
+ابنِ الموقع من جذر المستودع عند التزام الإصدار، واختر مجلدًا جديدًا خارج المستودع. يتحقق البناء من تطابق الحزمة مع أرشيف Git ويعرض بصمتها في الدليلين. انشر محتويات `public/` وحدها في مسار المشروع، بما فيها `.nojekyll`. يبقى سجل البناء خارج الموقع.
+
+```sh
+python -B site/build_public.py --source-release ../ghayl-fleet-v1.0.0.zip ../fleet-pages
+```
 
 ## Review on loopback
 
@@ -18,9 +28,7 @@ Search matches all entered words within a guide section, including Arabic text w
 
 ## Source and release controls
 
-The operator draft follows the private R3 integration checkpoint `2ebfb15cc91307639064b9499d0ddef722d5cc79`. Recheck its workflows and release links against the accepted revision before publication.
-
-| Topic | Source in the private checkout |
+| Topic | Source in the checkout |
 | --- | --- |
 | Setup and health | docs/FIRST-RUN.md, run-local.cmd, deploy/docker |
 | Operator workflows | docs/OPERATOR-GUIDE.md |
@@ -29,7 +37,7 @@ The operator draft follows the private R3 integration checkpoint `2ebfb15cc91307
 | EV, mobile and provider boundaries | KNOWN-LIMITATIONS.md, Fleet module endpoint registrations |
 | Rights | LICENSE, NOTICE, THIRD-PARTY-NOTICES.md, bundled font OFL |
 
-Keep the stage private. Robots directives do not restrict access. No production domain, package, release, screenshot or recording is approved here. Bind the final site revision to the tested source, reviewed synthetic-tenant captures, release notes, archive and verified checksum. Record the staged site separately after review. Obtain independent privacy, license, content and owner review before any public export. Rebuild metadata, project prefix, error links and indexing for the approved destination, verify HTTP status handling there and check all downloads. Never deploy this preview tree directly.
+Keep loopback previews separate from the published build. Check both language journeys, the download hash, canonical URLs, sitemap and nested error links after deployment.
 
 Local Tajawal files come from the dashboard and retain their SIL Open Font License. The mark and favicon use existing Ghayl branding.
 
@@ -41,7 +49,7 @@ Use Python 3.9 or later. From the project root run `python -B site/package_previ
 
 Run offline checks from `site/` with `python -B -m unittest -v test_build`. Test media are disposable byte fixtures for structural checks. They provide no playback or product evidence.
 
-## Build public files locally
+## Separate binary installer builds
 
 This command makes no network requests and deploys nothing. Keep the review manifest outside the checkout. Start with this intentionally incomplete JSON and retain approval records separately.
 

@@ -1,28 +1,19 @@
 # Ghayl Fleet changelog
 
-## R3 integration — in progress / دمج R3 — قيد العمل
+## 1.0.0
 
-- Updated the bilingual repository entry points, clarified preview and target scope, and documented private source ZIP preparation and SHA-256 verification.
-- The combined candidate’s accepted feature list and revision will be recorded once its checks are complete. Earlier test and install receipts are linked to their original revisions. [Feature status](docs/marketing/feature-status.md) · [Delivery evidence](docs/DELIVERY-STATUS.md)
+- Run the web app and server from a self-hosted Docker Compose installation. Create workspaces and configure policies, time zone, units and currency.
+- Manage vehicles, drivers, trip availability and booking conflicts, inspections, maintenance and inventory.
+- Import vehicle CSV files, record fuel and EV charging separately, and export filtered Arabic or English reports to CSV, XLSX and PDF.
+- See [platform and integration limits](KNOWN-LIMITATIONS.md) for native mobile, field tracking, routing and diagnostics.
 
-- حُدّثت صفحات المستودع بالعربية والإنجليزية، ووُضّح نطاق المعاينة والأهداف، ووُثّقت طريقة إعداد أرشيف المصدر الخاص والتحقق من بصمة SHA-256.
-- تُسجّل الوظائف المقبولة ومعرّف النسخة المجمّعة بعد اكتمال الاختبارات. تظل نتائج الاختبارات والتثبيت السابقة مرتبطة بالنسخ التي اختُبرت فعليًا. [حالة المزايا](docs/marketing/feature-status.md) · [أدلة التسليم](docs/DELIVERY-STATUS.md)
+### غيل فليت 1.0.0
 
-- Add recorded EV charging sessions, append-only amendments and separate energy/cost reporting for charging and liquid fuel.
-- Add versioned service templates, purchase orders with partial receipts/reversals and an owner-scoped inventory view. Preserve the original stock and expense ledgers as the cost source.
-- Add a mobile inspection outbox with SQLCipher, biometric key access and a server-side submission receipt. Android and iOS device qualification is pending.
-- Match vehicle list and CSV filters, save named filters per workspace and account, and show maintenance estimates only when dated evidence supports them.
-- Register serialized tires and record revision-protected installations, moves, swaps and removals with stock or external provenance and an optional work-order link.
-- Add current device-approval checks and bounded diagnostic and driver evidence. Local Traccar and OSRM checks used synthetic scenarios. Provider activation and hardware acceptance remain pending.
-- Separate the bilingual public site staging from private source archives and optional reviewed installers. Track coordinated recovery against the final PostgreSQL TCP listener.
+- شغّل الويب والخادم محليًا باستخدام Docker Compose وأنشئ مساحات العمل واضبط السياسات والمنطقة الزمنية والوحدات والعملة.
+- أدر المركبات والسائقين وتوفرهم للرحلات وتعارض الحجوزات والفحوص والصيانة والمخزون.
+- استورد المركبات من CSV، وسجّل الوقود والشحن الكهربائي كلًا على حدة، وصدّر التقارير المصفّاة بالعربية أو الإنجليزية بصيغ CSV وXLSX وPDF.
+- راجع [حدود دعم المنصات والتكاملات](KNOWN-LIMITATIONS.md) لتطبيقات الجوال والتتبع الميداني والتوجيه والتشخيص.
 
-- أُضيف تسجيل جلسات الشحن الكهربائي وتصحيحها بسجل محفوظ، مع فصل الطاقة والتكلفة عن الوقود السائل.
-- أُضيفت إصدارات قوالب الصيانة وأوامر الشراء والاستلام الجزئي والعكس، وعرض مخزون مقيّد بالوحدة المالكة. تبقى سجلات المخزون والمصروفات الحالية مرجع التكلفة.
-- أُضيفت قائمة فحوص معلّقة مشفّرة عبر SQLCipher ومفتاح بيومتري وإيصال إرسال في الخادم. لا يزال التحقق على أجهزة Android وiOS مطلوبًا.
-- تتطابق مرشحات قائمة المركبات مع CSV، ويمكن حفظها باسم لكل مساحة وحساب. تُعرض تقديرات الصيانة عند توفر أدلة مؤرخة كافية.
-- أُضيف سجل تسلسلي للإطارات مع تركيبها ونقلها وتبديلها وفكها بتتبّع المراجعة. يمكن ربط مصدر الإطار بالمخزون أو بمرجع خارجي وربط عملية التركيب بأمر العمل.
-- أُضيف التحقق من موافقة الجهاز الحالية وسجلات تشخيص وتحليل سائق محدودة النطاق. استُخدمت رحلات اصطناعية في اختبارات Traccar وOSRM المحلية. يبقى تفعيل المزوّد وقبول الأجهزة مطلوبين.
-- فُصل تجهيز الموقع العام الثنائي عن أرشيف المصدر الخاص وروابط التثبيت الاختيارية الخاضعة للمراجعة. يعتمد فحص الاستعادة على مستمع TCP النهائي في PostgreSQL.
 ## 0.1.0-preview — private acceptance, unreleased
 
 - Establish an independent application from GhaylStack v1.0.1. Exact provenance is recorded in UPSTREAM.md.

@@ -1,4 +1,8 @@
-# Release readiness / جاهزية الإطلاق
+# Historical preview checklist · قائمة مراجعة المعاينة السابقة
+
+This record belongs to an earlier preview. Its restrictions and feature descriptions apply only to that revision. See [v1.0.0 scope and support](../../KNOWN-LIMITATIONS.md) for the current policy.
+
+يخص هذا السجل معاينة سابقة، وتنطبق شروطه وأوصاف مزاياه على تلك النسخة وحدها. راجع [نطاق v1.0.0 وحدود الدعم](../../KNOWN-LIMITATIONS.md) للسياسة الحالية.
 
 **Private preview.** Historical Linux source-ZIP acceptance covers PR #1’s single-database recovery and PR #8’s two-local-database recovery. The combined R3 revision, real Windows Docker Desktop installation, external tenant databases when used, and the intended production environment still require acceptance. [Delivery evidence](../DELIVERY-STATUS.md)
 

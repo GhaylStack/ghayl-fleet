@@ -2,7 +2,9 @@
 
 ## Mobile verification
 
-An earlier Android APK was tested on an x86_64 emulator. The release checks passed 13 mobile tests, started Expo and exported Android and iOS bundles. Physical devices and the iOS simulator remain unverified. The Android emulator run covered sign-in with two-factor authentication, switching organizations, tickets and attachments, notifications, chat, reconnecting and signing out. It predates the release build. Closed-app push delivery still needs a separate test.
+The v1.0.0 distribution covers the web app and server. This directory contains native client source for development. A debug Android x86_64 emulator run used synthetic data for an encrypted offline queue check across a cold launch. Physical Android and iOS devices, native iOS execution, signing and end-to-end offline synchronization remain outside the verified scope. See [support limits](../../KNOWN-LIMITATIONS.md).
+
+تشمل حزمة v1.0.0 الويب والخادم. يضم هذا المجلد مصدر تطبيق الجوال للتطوير. اقتصر اختبار المحاكي Android x86_64 على بيانات اصطناعية للتحقق من قائمة الانتظار المشفّرة بعد إعادة فتح التطبيق. تأجّل اختبار الأجهزة الفعلية وبيئة iOS والتوقيع والمزامنة الميدانية لعدم توفر متطلباتها.
 
 ## Run locally
 
@@ -20,7 +22,7 @@ The in-app inbox is authoritative. To enable Expo delivery configure the server'
 
 ## Verification
 
-`npm test` exercises the session boundary. `npm run typecheck` checks the native screens and contracts. Open the project acceptance report for platform-specific evidence and outstanding release gates. Workflows and reporting actions on mobile require separate approval.
+`npm test` exercises the session boundary. `npm run typecheck` checks the native screens and contracts. See [support limits](../../KNOWN-LIMITATIONS.md) before testing native workflows.
 
 ### Test against a disposable local API
 

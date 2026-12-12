@@ -13,42 +13,44 @@ Ghayl Fleet serves individuals, teams and organizations. Start with guided setup
 | Installation, backup and upgrades | [Operations](docs/OPERATIONS.md) |
 | Everyday work | [Operator guide](docs/OPERATOR-GUIDE.md) |
 | API integration | [Fleet API contract](src/Modules/Fleet/API-CONTRACT.md) |
-| Release evidence | [Delivery status](docs/DELIVERY-STATUS.md) |
+| Release / الإصدار | [v1.0.0](https://github.com/GhaylStack/ghayl-fleet/releases/tag/v1.0.0) |
 | Boundaries and pending work | [Known limitations](KNOWN-LIMITATIONS.md) |
 | Foundation and attribution | [Upstream](UPSTREAM.md) · [Third-party notices](THIRD-PARTY-NOTICES.md) |
 
-The repository and product site remain private during acceptance. Use authorized repository access to obtain the source.
-
-يبقى المستودع وموقع المنتج خاصّين خلال مرحلة القبول. استخدم صلاحية الوصول إلى المستودع للحصول على المصدر.
-
 ## Source ZIP
 
-The source ZIP has one top-level folder. It contains the application and web clients, solution and dependency manifests, launchers and deployment templates, migrations, documentation, site source, and license and attribution files. Sanitized historical receipts and test source travel with the code. Local credentials, build output, downloaded dependencies, runtime data and test results generated on a developer’s machine stay outside the archive.
+[ghayl-fleet-v1.0.0.zip](https://github.com/GhaylStack/ghayl-fleet/releases/download/v1.0.0/ghayl-fleet-v1.0.0.zip) · [SHA256SUMS](https://github.com/GhaylStack/ghayl-fleet/releases/download/v1.0.0/SHA256SUMS)
 
-يحتوي أرشيف المصدر ZIP على مجلد رئيسي واحد يضم التطبيق وواجهات الويب وملفات تعريف الحل والاعتماديات وأدوات التشغيل وقوالب النشر والترحيلات والأدلة ومصدر الموقع وملفات التراخيص ونسب الحقوق. يتضمن الأرشيف سجلات التحقق التاريخية المنقّحة وشيفرة الاختبارات. تبقى بيانات الاعتماد المحلية ومخرجات البناء والاعتماديات المنزّلة وبيانات التشغيل ونتائج الاختبارات المحلية خارج الأرشيف.
+Download both assets into a new directory. Compare the ZIP hash to its entry in `SHA256SUMS`. Stop on a mismatch. Extract as an ordinary user into a new local directory. On Linux or WSL2, use the Linux filesystem and preserve read and directory traversal permissions so the unprivileged container user can read the build inputs.
 
-To prepare a private review copy, use a clean checkout at the requested revision. Run `git status --porcelain` and proceed when it reports no changes. Use a private output folder outside the checkout and record the full source commit from `git rev-parse HEAD`. The commands below use the repository’s line-ending attributes and a consistent default across operating systems.
+نزّل الملفين في مجلد جديد. قارن بصمة الأرشيف بالسطر الموافق لاسمه في `SHA256SUMS`، وتوقّف إذا اختلفتا. فكّ الأرشيف بحساب مستخدم عادي. على Linux أو WSL2 استخدم نظام ملفات Linux وحافظ على صلاحيات القراءة وعبور المجلدات ليتمكن مستخدم الحاوية محدود الصلاحيات من قراءة ملفات البناء.
 
-لإعداد نسخة خاصة للمراجعة، استخدم نسخة عمل نظيفة عند نقطة Git المطلوبة. شغّل `git status --porcelain` وتابع عند خلو المخرجات من التغييرات. اختر مجلد إخراج خاصًا خارج نسخة العمل وسجّل معرّف Git الكامل الناتج من `git rev-parse HEAD`. تتبع الأوامر أدناه إعدادات نهايات الأسطر الخاصة بالمستودع وتستخدم قيمة افتراضية موحّدة بين أنظمة التشغيل.
-
-**Linux**
+### Linux / WSL2
 
 ```sh
-commit=$(git rev-parse HEAD)
-zip="../ghayl-fleet-$commit.zip"
-git -c core.autocrlf=false -c core.eol=lf archive --format=zip --prefix="ghayl-fleet-$commit/" --output="$zip" "$commit"
-sha256sum "$zip"
+sha256sum ghayl-fleet-v1.0.0.zip
 ```
 
-**Windows PowerShell**
+After a match / بعد تطابق البصمة
+
+```sh
+(umask 022 && unzip ghayl-fleet-v1.0.0.zip)
+cd ghayl-fleet-v1.0.0
+```
+
+### Windows PowerShell
 
 ```powershell
-$commit = git rev-parse HEAD
-$zip = "../ghayl-fleet-$commit.zip"
-git -c core.autocrlf=false -c core.eol=lf archive --format=zip --prefix="ghayl-fleet-$commit/" --output="$zip" $commit
-Get-FileHash -Algorithm SHA256 -LiteralPath $zip
+Get-FileHash .\ghayl-fleet-v1.0.0.zip -Algorithm SHA256
 ```
 
-Record the ZIP filename and its SHA-256 beside the commit. For an archive you receive, compute its own SHA-256 and compare it with the checksum supplied for that specific file before extracting. A GitHub-generated ZIP may package the same commit differently. On Windows, use a short extraction path you can write to. A deeply nested destination may exceed your ZIP tool’s path limit. Use the first-run guide from the extracted folder and the delivery record for source-specific acceptance results. [First run](docs/FIRST-RUN.md) · [Delivery evidence](docs/DELIVERY-STATUS.md)
+After a match / بعد تطابق البصمة
 
-سجّل اسم الأرشيف وبصمة SHA-256 بجانب معرّف Git. إذا تسلّمت أرشيفًا، فاحسب بصمته وقارنها بالبصمة المرفقة بذلك الملف قبل فك الضغط. قد يختلف أرشيف GitHub في طريقة تغليف المصدر عند النقطة نفسها. في Windows، اختر مسارًا قصيرًا لفك الضغط لديك صلاحية الكتابة فيه. قد يتجاوز المسار المتداخل حدّ الطول الذي تدعمه أداة فك الضغط. اتبع دليل التشغيل من المجلد المستخرج وراجع سجل التسليم لمعرفة نتائج القبول الخاصة بكل نسخة. [دليل البداية](docs/FIRST-RUN.md) · [أدلة التسليم](docs/DELIVERY-STATUS.md)
+```powershell
+Expand-Archive .\ghayl-fleet-v1.0.0.zip -DestinationPath .
+Set-Location .\ghayl-fleet-v1.0.0
+```
+
+Continue with [first run](docs/FIRST-RUN.md). Docker builds the services from source. You need internet access on the first build. Keep generated secrets and backups outside shared archives.
+
+تابع [التشغيل الأول](docs/FIRST-RUN.md). يبني Docker الخدمات من المصدر، ويتطلب البناء الأول اتصالًا بالإنترنت. أبقِ الأسرار المولّدة والنسخ الاحتياطية خارج الأرشيفات المشتركة.

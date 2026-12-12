@@ -1,15 +1,15 @@
 # Installation, backup and upgrades
 
-## Deployment decision
+## Deployment
 
-The repository remains private during acceptance. Use docs/DELIVERY-STATUS.md for actual evidence. This guide describes the delivered deployment path; each target installation still needs an environment-specific acceptance run.
+For the local Compose installation, follow [first run](FIRST-RUN.md). For a network deployment, configure the target environment before starting the services.
 
-The application consists of API, one-shot DbMigrator, Dashboard and Admin. PostgreSQL stores application and tenant data; Redis supports shared caching and data protection; the included S3-compatible store holds uploads. TLS termination belongs to the operator.
+The application consists of API, one-shot DbMigrator, Dashboard and Admin. PostgreSQL stores application and tenant data; Valkey (service `redis`) supports shared caching and data protection; the included S3-compatible store holds uploads. TLS termination belongs to the operator.
 
 ## Prepare an installation
 
-1. Check out an exact reviewed commit.
-2. Copy deploy/docker/.env.example to a local .env ignored by git.
+1. [Verify and extract the source ZIP](../START-HERE.md#source-zip) or check out the corresponding tag.
+2. On a new installation, prepare a private `deploy/docker/.env` from `deploy/docker/.env.example`. Restrict access to the operator. Retain the original configuration for existing installations.
 3. Supply independent PostgreSQL, Redis, storage, signing, administrator and job-console credentials. Use the target secret manager for deployment.
 4. Set exact API, Dashboard, Admin and storage origins. Configure working SMTP with an allowed sender domain. The bundled Mailpit catches mail locally and does not deliver to users.
 5. Review persistent volumes, network exposure and storage policy. Public upload paths are intentionally public; private operational documents belong in private storage.
@@ -21,7 +21,7 @@ From deploy/docker:
 docker compose config --quiet
 docker compose build
 docker compose up -d
-docker compose ps
+docker compose ps -a
 docker compose logs --tail 100 migrator
 ```
 
@@ -42,17 +42,25 @@ Check /health/live and /health/ready, login, permission denial, vehicle creation
 
 ## Backups
 
-Back up the tenant catalog and every configured tenant database, plus uploads and required data-protection material. For the default single database, run a logical backup from the PostgreSQL container:
+### Local Compose installation
 
-```sh
-docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" pg_dump -U ghaylfleet -d ghaylfleet-db -Fc' > ghaylfleet-db.dump
-```
+1. Record the release, image versions, Compose project name and storage locations. Keep an encrypted copy of `deploy/docker/.env` and any external keys with restricted access.
+2. Schedule downtime. Block new writes and allow active requests and jobs to finish. From `deploy/docker` run `docker compose stop` and check `docker compose ps -a`. Confirm a clean shutdown before taking an offline snapshot.
+3. Use your volume backup tool to copy **all three** project volumes together, preserving ownership and permissions. `pg18_alpine_data` holds PostgreSQL including the catalog and local tenant databases. `redis_data` holds Valkey and Data Protection keys. `rustfs_data` holds uploaded objects. Use `docker volume ls` to check the project prefix. Include external tenant databases and storage in the same recovery window if configured. Encrypt the copies, verify their checksums and store them off the host.
+4. Start the original installation with `docker compose up -d` and check readiness. Keep the configuration and volumes intact. **`docker compose down -v` deletes data.**
+5. Test recovery on an isolated Docker host with empty volumes, matching versions and no connections to live databases, storage or mail. Restore the volume set and configuration while services are stopped. Keep external integrations isolated. Start the services and check the migrator, readiness, sign-in, tenant isolation, record counts, operational history and a private file download. Record the outcome and recovery time. Never test a restore over the live installation.
 
-Keep dumps encrypted and access-controlled outside the application host. Preserve object versions or take a coordinated file backup. Document retention and recovery objectives. A successful dump is not a verified restore.
+For logical backups, include PostgreSQL roles, the catalog and every separate tenant database, alongside matching object storage and key material. A dump of the default database alone omits tenants using dedicated databases. Set retention and point-in-time recovery policies for your environment.
 
-For a drill, restore to an isolated new database/environment. Never overwrite the live database to test a backup. Confirm record counts, tenant boundaries, attachments, login and operational history, then record the date and evidence. The operator must include separate tenant databases when configured; the example command covers only the default database.
+### النسخ الاحتياطي والاستعادة
 
-The disposable **downloaded-installation acceptance** script (`scripts/acceptance-recovery.sh`) is distinct from the production backup procedure. It enumerates and backs up every non-template application database in its dedicated Docker PostgreSQL cluster, creates a **second physical test database with a synthetic marker**, and must recover the marker and full database inventory into fresh volumes. It also restores Valkey/Data Protection material and RustFS files, retests login and data isolation, and repeats the migrator. No data from real users is used. This is an acceptance test, not an unattended production backup service. **Tenant databases hosted on other PostgreSQL servers, point-in-time recovery, retention, previous-version upgrades and real SMTP/TLS/storage providers are separate operational gates** and are not validated by this local test.
+1. سجّل الإصدار وصور الخدمات واسم مشروع Compose ومواقع التخزين. احفظ نسخة مشفّرة من `deploy/docker/.env` والمفاتيح الخارجية وقيّد الوصول إليها.
+2. خصّص فترة صيانة وأوقف الكتابات الجديدة وانتظر اكتمال الطلبات والمهام الجارية. من `deploy/docker` نفّذ `docker compose stop` ثم `docker compose ps -a` وتحقّق من توقف الخدمات بصورة سليمة.
+3. انسخ وحدات تخزين المشروع الثلاث معًا مع حفظ الملكية والصلاحيات. تشمل `pg18_alpine_data` دليل مساحات العمل وقواعد PostgreSQL المحلية، وتشمل `redis_data` مفاتيح حماية البيانات في Valkey، وتحفظ `rustfs_data` الملفات المرفوعة. تحقّق من بادئة المشروع عبر `docker volume ls`. ضمّن قواعد البيانات والتخزين الخارجي في الفترة نفسها عند استخدامهما. شفّر النسخ وتحقّق من بصماتها واحفظها خارج الجهاز.
+4. أعِد التشغيل باستخدام `docker compose up -d` وتحقّق من الجاهزية. **يحذف الأمر `docker compose down -v` البيانات.**
+5. اختبر الاستعادة على مضيف Docker معزول بوحدات فارغة وإصدارات مطابقة. استعد الوحدات والإعدادات قبل التشغيل واعزل اتصالات البيانات والتخزين والبريد والتكاملات عن الإنتاج. تحقّق من نجاح الترحيل والجاهزية والدخول وعزل مساحات العمل وأعداد السجلات وسجل العمليات وتنزيل ملف خاص. سجّل النتيجة وزمن الاستعادة. تجنّب الاستعادة فوق النظام العامل.
+
+عند استخدام النسخ المنطقي احفظ أدوار PostgreSQL والدليل وكل قاعدة بيانات مستقلة مع الملفات والمفاتيح المقابلة. لا تكفي نسخة القاعدة الافتراضية لمساحات العمل ذات القواعد المستقلة.
 
 ## Upgrade and rollback
 
@@ -70,7 +78,3 @@ Rolling back application binaries does not automatically undo a schema change. R
 Track readiness failures, server errors, failed logins, rejected mutations, background-job failures and storage/mail errors. Protect observability data because it can contain operational context. Review overdue maintenance and document expiry from Fleet's action center; these records are distinct from infrastructure monitoring.
 
 Keep platform administration separate from routine operations. Remove unused accounts promptly, review permissions periodically and rotate exposed credentials. Maintain current dependency and container scans for the exact release candidate.
-
-## Public launch
-
-Public visibility, Pages, package/container publication and official release tags require the owner's publication decision. A private repository commit or a polished product page does not by itself establish production readiness.

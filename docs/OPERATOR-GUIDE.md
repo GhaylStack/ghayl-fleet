@@ -6,7 +6,9 @@ Use the workspace identifier and account supplied by your administrator to sign 
 
 Choose Personal, Team or Organization. Confirm currency, time zone and units before importing data. Personal use may omit driver assignment and approvals; shared teams can require them. Organizational units are optional for simple workspaces. Tenant isolation always remains active.
 
-The guided setup extension is being validated alongside this release. Its design saves operational settings through the normal Fleet settings API; its progress/checkpoint is local to this browser and the signed-in tenant/user. It does not provision a tenant or grant permissions. Until its acceptance is recorded, the direct Settings path above remains the documented starting point.
+Guided setup saves operational settings through the Fleet settings API. Progress is local to this browser, workspace and signed-in user. Create your workspace and grant permissions in Admin first.
+
+يحفظ الإعداد الموجّه إعدادات التشغيل عبر واجهة الخادم، ويحتفظ المتصفح بموضع التقدم لكل حساب ومساحة عمل. أنشئ مساحة العمل أولًا واضبط الصلاحيات.
 
 ابدأ من الإعدادات وحدد نمط الاستخدام والعملة والمنطقة الزمنية ووحدة المسافة. أضف مركبة واحدة وجرّب دورة تشغيلها كاملة قبل استيراد بقية البيانات. لا تحتاج إدارة مركبتك الشخصية إلى هيكل إداري كامل.
 
@@ -16,9 +18,9 @@ Use a unique internal code and registration for every vehicle. Ownership, curren
 
 Review CSV rows before import. Fix errors before submitting. The server validates the entire batch before saving. CSV export follows the user's scope and escapes spreadsheet formula prefixes.
 
-The reusable column-mapping extension is also under acceptance. It uses UTF-8 CSV, at most 1 MB and 500 rows, with canonical km/engine-hour values and `YYYY-MM-DD` dates. It preserves the existing preview, server validation and explicit import confirmation. Saved mappings contain column names and field assignments only, stored in this browser for the current tenant/user; they do not save CSV rows or synchronize between devices. Choosing an organizational owner applies it to the imported batch; leaving it empty creates workspace-shared records under the normal permission rules.
+The vehicle importer uses UTF-8 CSV, at most 1 MB and 500 rows, with canonical km/engine-hour values and `YYYY-MM-DD` dates. It preserves the existing preview, server validation and explicit import confirmation. Saved mappings contain column names and field assignments only, stored in this browser for the current tenant/user; they do not save CSV rows or synchronize between devices. Choosing an organizational owner applies it to the imported batch; leaving it empty creates workspace-shared records under the normal permission rules.
 
-راجع المعاينة وأخطاء الصفوف قبل الاستيراد. قوالب ربط الأعمدة الجاري قبولها لهذه النسخة تحفظ أسماء الأعمدة وربطها في المتصفح لحسابك ومساحة عملك، ولا تحفظ الصفوف أو تنقل القالب تلقائيًا إلى جهاز آخر. يبقى التحقق النهائي والحفظ في الخادم.
+راجع المعاينة وأخطاء الصفوف قبل الاستيراد. قوالب ربط الأعمدة تحفظ أسماء الأعمدة وربطها في المتصفح لحسابك ومساحة عملك، ولا تحفظ الصفوف أو تنقل القالب تلقائيًا إلى جهاز آخر. يبقى التحقق النهائي والحفظ في الخادم.
 
 A QR code opens the authenticated vehicle record. It is a shortcut, not a public access token. Grant access through roles; never put credentials in a QR code.
 
@@ -127,4 +129,4 @@ Move a tire, swap two visible mounted positions or remove a tire as needed. The 
 
 An administrator grants Fleet permissions and organizational scope. If a record is absent, check the active workspace and your scope before recreating it. On a revision conflict, reload the record, review the intervening change and reapply the intended edit.
 
-Do not put real records in demo tenants or share account credentials. Report suspected unauthorized access privately as described in [SECURITY.md](../SECURITY.md). [Feature status](marketing/feature-status.md) and [Delivery status](DELIVERY-STATUS.md) distinguish current implementation from completed acceptance evidence.
+Do not put real records in demo tenants or share account credentials. Report suspected unauthorized access privately as described in [SECURITY.md](../SECURITY.md). See [platform and integration limits](../KNOWN-LIMITATIONS.md).

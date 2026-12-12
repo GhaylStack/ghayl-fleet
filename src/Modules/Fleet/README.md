@@ -81,4 +81,4 @@ The original core's earlier acceptance remains a historical baseline. [Delivery 
 
 Builds keep compiler/analyzer checks enabled. Database verification runs the explicit migrations against disposable PostgreSQL and checks that the model matches its snapshot. Browser fixture tests, live authenticated API tests, installed-browser journeys and backup/restore tests establish different parts of the result. A module build alone does not prove a cold source-archive installation or recovery on the target host.
 
-The repository remains private. Any public launch or target production deployment requires the relevant recorded acceptance and the owner's publication decision.
+See [deployment and recovery](../../../docs/OPERATIONS.md) and [platform and integration limits](../../../KNOWN-LIMITATIONS.md).

@@ -53,7 +53,7 @@ jobs:
       COMPOSE_BAKE: 'false'
       AWS_EC2_METADATA_DISABLED: 'true'
     steps:
-      - name: Download the exact private source ZIP
+      - name: Download the exact source ZIP
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -84,7 +84,11 @@ jobs:
                       files += 1
               if len(roots) != 1:
                   raise SystemExit('Expected one source directory')
-              archive.extractall(destination)
+              for entry in entries:
+                  extracted = Path(archive.extract(entry, destination))
+                  # zipfile omits Git mode bits. Keep sources readable to non-root build users.
+                  executable = entry.is_dir() or (entry.external_attr >> 16) & stat.S_IXUSR
+                  extracted.chmod(0o755 if executable else 0o644)
           source = destination / roots.pop()
           evidence = source / '.artifacts/installation-evidence'
           evidence.mkdir(parents=True)

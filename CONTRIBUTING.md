@@ -12,6 +12,6 @@ Review migrations and concurrent operations. Test normal and failure paths, and 
 
 راجع الترحيلات والعمليات المتزامنة. اختبر السلوك الطبيعي وحالات الفشل، وسجّل معرّف النسخة والاختبارات المنفّذة ونتائجها وما بقي للتحقق. حافظ على فاعلية أدوات التحليل وضوابط الصلاحيات وتحققات الاختبارات.
 
-Retain licenses and attribution. Never commit secrets, tokens, generated databases, local runtime tools or production data. Keep changes in the private repository until the owner authorizes public release.
+Retain licenses and attribution. Never commit secrets, tokens, generated databases, local runtime tools or production data. Report vulnerabilities [privately](SECURITY.md).
 
-احتفظ بالتراخيص ونسب الحقوق. أبقِ الأسرار والرموز وقواعد البيانات المولّدة وأدوات التشغيل المحلية وبيانات الإنتاج خارج Git. تظل التغييرات في المستودع الخاص إلى أن يأذن المالك بالنشر العام.
+احتفظ بالتراخيص ونسب الحقوق. أبقِ الأسرار والرموز وقواعد البيانات المولّدة وأدوات التشغيل المحلية وبيانات الإنتاج خارج Git. أبلغ عن الثغرات [بسرية](SECURITY.md).

@@ -1,24 +1,24 @@
-# Feature status / حالة المزايا
+# Ghayl Fleet v1.0.0 · Feature status / حالة المزايا
 
-**Private preview · 0.1.0-preview.** The first table describes the web preview source and the scope still being validated for R3. The planned v1.0.0 target requires acceptance on a combined source revision. Earlier test and installed-system evidence is retained below with its original scope. [Delivery evidence](../DELIVERY-STATUS.md)
+| Web and server | الويب والخادم |
+| --- | --- |
+| Workspace settings, permissions and organizational scope | إعدادات مساحة العمل والصلاحيات والنطاق التنظيمي |
+| Vehicle CSV preview and import, drivers, trips, availability and booking calendar | معاينة المركبات واستيرادها من CSV والسائقون والرحلات والتوفر وتقويم الحجوزات |
+| Inspections, recurring maintenance, work orders, warranties and inventory | الفحوص والصيانة الدورية وأوامر العمل والضمانات والمخزون |
+| Separate fuel and EV charging records and costs | سجلات وتكاليف منفصلة للوقود والشحن الكهربائي |
+| Filtered CSV, XLSX and PDF reports in Arabic and English | تقارير مصفّاة بالعربية والإنجليزية بصيغ CSV وXLSX وPDF |
 
-**معاينة خاصة · 0.1.0-preview.** يصف الجدول الأول وظائف مصدر معاينة الويب والنطاق الذي ما زال قيد التحقق في R3. يتطلب الإصدار المستهدف v1.0.0 قبول نسخة مصدر مجمّعة. تُحفظ أدلة الاختبارات والتثبيت السابقة أدناه بحسب نطاقها الفعلي. [أدلة التسليم](../DELIVERY-STATUS.md)
+[Operator guide · دليل المستخدم](../OPERATOR-GUIDE.md) · [Devices, providers and support limits · حدود الدعم والأجهزة والمزوّدون](../../KNOWN-LIMITATIONS.md)
 
-## Preview and R3 targets / المعاينة وأهداف R3
+---
 
-| Area / المجال | Preview scope / نطاق المعاينة | R3 work and acceptance / العمل والقبول في R3 |
-|---|---|---|
-| Core web operations / تشغيل الويب الأساسي | Vehicle and driver records, ownership and temporary assignments, trips, maintenance readiness and authenticated QR shortcuts. / سجلات المركبات والسائقين والملكية والتخصيص المؤقت والرحلات والجاهزية الفنية وروابط QR المحمية بالمصادقة. | Exact-candidate API, browser and deployment checks. / تحقق من واجهة API والمتصفح والنشر على النسخة المجمّعة نفسها. |
-| Workspace and reporting / مساحة العمل والتقارير | Individual, team and organization profiles, guided setup, mapped vehicle CSV preview/import, scoped exports, Arabic/English, light/dark and recorded costs. / أنماط الفرد والفريق والمؤسسة، والإعداد الموجّه، ومعاينة واستيراد CSV للمركبات بعد ربط الأعمدة، وتصدير بحسب الصلاحيات، وعربية وإنجليزية، ووضعان فاتح وداكن، وتكاليف مسجّلة. | Integrated navigation, accessible views, consistent reporting with filters and matching export, and exact-revision performance evidence. / تنقّل متّسق وواجهات ميسّرة وتقارير تراعي المرشحات وتتطابق مع نتائج التصدير، وقياسات أداء للنسخة المحدّدة. |
-| Maintenance, parts and costs / الصيانة والقطع والتكاليف | Inspections, work orders, recurring maintenance by date/km/hour, stock movements, warranties, expenses and recorded costs. / الفحوص وأوامر العمل والصيانة المتكررة بحسب التاريخ أو المسافة أو الساعات، وحركات المخزون والضمانات والمصروفات والتكاليف المسجّلة. | Revisioned templates, tire and serialized-part histories, purchase and partial receipt, with assumptions shown separately from actual cost. / قوالب ذات إصدارات، وسجل للإطارات والقطع المتسلسلة، والشراء والاستلام الجزئي، وعرض افتراضات التكلفة بمعزل عن التكلفة الفعلية. |
-| Fuel cards / بطاقات الوقود | Manual liquid-fuel entry. Internal evidence-import work is present in the R3 draft source. / تسجيل الوقود السائل يدويًا. يتضمن مصدر مسودة R3 أعمالًا داخلية لاستيراد أدلة العمليات. | Import and human-reviewed reconciliation await privacy, authorization, persistence and UI acceptance before exposure. / ينتظر الاستيراد والتسوية بعد المراجعة البشرية قبول ضوابط الخصوصية والصلاحيات والتخزين والواجهة قبل إتاحتهما. |
-| EV charging / شحن المركبات الكهربائية | Electric vehicle records, trips and maintenance. / سجلات المركبات الكهربائية ورحلاتها وصيانتها. | Separate kWh charging records, energy and cost reporting, and mixed-fleet checks. / سجلات شحن مستقلة بالكيلوواط ساعة وتقارير للطاقة والتكلفة واختبارات للأسطول المختلط. |
-| Native and offline inspections / الجوال والفحوص دون اتصال | Responsive web plus the inherited experimental native foundation. / واجهة ويب متجاوبة وأساس تجريبي موروث لتطبيق الجوال. | Encrypted drafts, retries, conflict handling and authorization on sync require signed or development builds tested on actual devices. / تتطلب المسودات المشفّرة وإعادة المحاولة ومعالجة التعارض والتحقق من الصلاحيات عند المزامنة اختبار نسخ تطوير أو نسخ موقّعة على أجهزة فعلية. |
-| Telemetry, diagnostics and analytics / القياسات عن بُعد والتشخيص والتحليلات | Operator-entered vehicle records. / سجلات مركبات يُدخلها المشغّل. | Optional authorized GPS and read-only diagnostic adapters, with explainable driver metrics from real events, require provider, hardware and location privacy evidence. / تتطلب محوّلات GPS المصرح بها والتشخيص للقراءة فقط ومقاييس السائقين القابلة للتفسير من أحداث فعلية أدلة تخص المزوّد والأجهزة وخصوصية الموقع. |
-| Routing and maps / المسارات والخرائط | Existing trip planning uses entered records. / تستخدم جدولة الرحلات الحالية السجلات المدخلة. | Optional self-hosted route estimates and maps require verified engine and data rights, visible attribution and an accessible fallback. / تتطلب تقديرات المسارات والخرائط الاختيارية ذاتية الاستضافة التحقق من المحرك وحقوق البيانات، وإظهار نسب الحقوق وتوفير بديل ميسّر. |
-| Ghayl AI / غيل للذكاء الاصطناعي | Core operations run independently. / تعمل العمليات الأساسية بصورة مستقلة. | Optional read-only assistance requires source citations, scope and revocation checks. Human reviewers remain responsible for decisions. / تتطلب المساعدة الاختيارية للقراءة فقط إحالات إلى المصادر واختبار نطاق الصلاحيات وسحبها. تبقى القرارات مسؤولية المراجعين. |
+## Historical evidence / الأدلة السابقة
 
-## Historical extension evidence / أدلة التوسعة السابقة
+All sections below describe earlier revisions only. Their capability and publication statements reflect those revisions at the time.
+
+تصف الأقسام التالية مراجع سابقة فقط، وتخص عبارات المزايا والنشر تلك المراجع في وقتها.
+
+### Historical extension evidence / أدلة التوسعة السابقة
 
 - Fleet/contracts/migrations/tests builds retained compiler/analyzer checks and completed with **0 warnings / 0 errors**.
 - The combined Fleet suite recorded **75/75** against explicit migrations in disposable PostgreSQL. This includes **13 finance facts**, recurring-rule cases, and the model/snapshot check for **16 tenant-aware entities**. [Competitive backend evidence](../acceptance/competitive-backend.json)
@@ -28,7 +28,7 @@
 
 سجّلت الاختبارات السابقة 75 اختبارًا للأسطول على PostgreSQL. واجتاز طلب الدمج رقم 1 تثبيت Linux من أرشيف المصدر مع 150 تحققًا بالمتصفح و10 تحققات لاستعادة قاعدة واحدة. وسجّل طلب الدمج رقم 8 عدد 150 تحققًا بالمتصفح و12 تحققًا لاستعادة قاعدتين محليتين وملفات RustFS ومفاتيح الحماية في Valkey. اختُبرت النسخ السابقة كلٌ على حدة. واستُخدمت محاكاة لأداة Docker في اختبار عقد مشغّل Windows. [أدلة التسليم](../DELIVERY-STATUS.md)
 
-## Earlier core baseline evidence
+### Earlier core baseline evidence
 
 These figures describe the earlier core candidates recorded in the linked evidence. They are not substituted for full validation of the additions above.
 
@@ -43,7 +43,7 @@ These figures describe the earlier core candidates recorded in the linked eviden
 
 [Delivery status](../DELIVERY-STATUS.md) records code commits, job URLs and remaining gates. The earlier backend result remained applicable to its catalog-only Admin correction; that does not cover the later backend extension automatically. Browser regression suites use API fixtures; the earlier 33-check actual-browser journey and 27-check HTTP acceptance use the real API and PostgreSQL.
 
-## Earlier preview detail and evidence boundaries / تفاصيل المعاينة السابقة وحدود أدلتها
+### Earlier preview detail and evidence boundaries / تفاصيل المعاينة السابقة وحدود أدلتها
 
 | Area / المجال | Preview scope / نطاق المعاينة | Recorded evidence / remaining acceptance focus |
 |---|---|---|
@@ -67,7 +67,7 @@ These figures describe the earlier core candidates recorded in the linked eviden
 | Web UX / تجربة الويب | Arabic/English, RTL/LTR, light/dark and responsive layouts | Earlier Admin/Dashboard regression and installed-browser results cover their recorded flows. Re-run exact-candidate verification before updating accepted claims. |
 | Product site / الصفحة | Static bilingual landing, illustrative tour and setup guide | 24 layout cases plus 320px checks passed, including local assets and interactions. No public site deployment or accessibility certification is implied. |
 
-## Explicitly separate capabilities
+### Explicitly separate capabilities
 
 | Capability | Status | Public-copy rule |
 |---|---|---|
@@ -80,7 +80,7 @@ These figures describe the earlier core candidates recorded in the linked eviden
 | Ownership-cost assumptions | R3 target separate from current recorded costs | Current reporting totals recorded fuel, completed-work-order cost and expenses. Any accepted ownership-cost estimate needs explicit assumptions. |
 | Routing/traffic/maps/fuel cards | Separate integrations | Do not imply provider agreements, coverage, subscriptions or live data. |
 
-## Truthful demonstration rules
+### Truthful demonstration rules
 
 - The site illustration uses fictional sample data and is labelled in both languages. It is not an application screenshot or live environment.
 - Use real application screenshots only from an isolated sample workspace, with no personal/customer data or secrets visible.
@@ -88,7 +88,7 @@ These figures describe the earlier core candidates recorded in the linked eviden
 - Do not add adoption counts, uptime promises, savings percentages, response-time guarantees, certifications or customer logos without a verifiable basis.
 - When a release is tested, record the commit, environment, results and limitations in the release evidence. Then update this matrix and the landing-page status together.
 
-## Implementation references
+### Implementation references
 
 - [Fleet API contract](../../src/Modules/Fleet/API-CONTRACT.md)
 - [C# contracts](../../src/Modules/Fleet/Modules.Fleet.Contracts/FleetContracts.cs)
