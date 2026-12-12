@@ -12,8 +12,8 @@
 <link href="assets/favicon.svg" rel="icon" type="image/svg+xml"/>
 <link as="font" crossorigin="" href="assets/fonts/tajawal-arabic-700.woff2" rel="preload" type="font/woff2"/>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('ghayl-fleet-site-theme')||(matchMedia('(prefers-color-scheme:light)').matches?'light':'dark')}catch{}</script>
-<link href="styles.css?v=fleet110c" rel="stylesheet"/>
-<script defer="" src="app.js?v=fleet110c"></script>
+<link href="styles.css?v=fleet110d" rel="stylesheet"/>
+<script defer="" src="app.js?v=fleet110d"></script>
 <link href="https://ghaylstack.github.io/ghayl-fleet/index.html" hreflang="ar" rel="alternate"/><link href="https://ghaylstack.github.io/ghayl-fleet/index.en.html" hreflang="en" rel="alternate"/><noscript><style>[data-theme-toggle],[data-menu-toggle],[data-copy],.preview-tabs,.audience-switch{display:none!important}.preview-panel[hidden]{display:block!important;margin-top:2rem}@media(max-width:760px){
   .site-header{position:static;height:auto}
   .header-inner{flex-wrap:wrap;padding-block:.75rem}
@@ -37,7 +37,7 @@
 <div class="header-actions">
 <a aria-label="التبديل إلى العربية" class="language-button" data-language-toggle="" href="index.html" lang="ar">العربية</a>
 <a href="docs/en/?search" class="icon-button handbook-search" aria-keyshortcuts="Control+k Meta+k" aria-label="Search documentation" title="Search documentation (Ctrl K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><kbd dir="ltr">Ctrl K</kbd></a>
-<button aria-label="Switch to light theme" class="icon-button" data-theme-toggle="" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"></path></svg></button>
+<button aria-label="Switch to light theme" class="icon-button" data-theme-toggle="" type="button"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path class="moon" d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g></svg></button>
 <button aria-controls="main-nav" aria-expanded="false" aria-label="Open navigation" class="icon-button menu-toggle" data-menu-toggle="" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button>
 <a class="repo-link" href="https://github.com/GhaylStack/ghayl-fleet"><img src="assets/identity/github.png" alt="GitHub" width="24" height="24"></a>
 </div>
@@ -48,17 +48,15 @@
 <section class="hero container">
 <div class="hero-copy">
 <div class="eyebrow"><span aria-hidden="true" class="status-dot"></span><span>Ghayl Fleet · Open source</span></div>
-<h1><bdi dir="ltr">Ghayl Fleet</bdi><br/><span class="gradient-text">From trip to service</span></h1>
-<p class="hero-description">Check availability, assign a driver and record the return mileage. Track fuel, charging and service costs for each vehicle on your own server.</p>
+<h1>Manage your fleet<br/><span class="gradient-text">from trip to service</span></h1>
+<p class="hero-description">Assign drivers and log return mileage. Track fuel, charging and service costs for each vehicle on your server.</p>
 <div class="button-row">
-<a class="button button-primary" href="docs/en/quickstart/">Run locally →</a>
-<a class="button button-quiet" href="https://github.com/GhaylStack/ghayl-fleet/releases/download/v1.1.0/ghayl-fleet-v1.1.0.zip">Download ZIP ↓</a>
+<a class="button button-primary" href="docs/en/quickstart/">Run locally<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></a>
+<a class="button button-quiet" href="https://github.com/GhaylStack/ghayl-fleet/releases/download/v1.1.0/ghayl-fleet-v1.1.0.zip">Download ZIP<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14m-7-7 7 7 7-7"/></svg></a>
 </div>
 <div class="fleet-links"><a href="#start">Startup commands</a>
 <a href="#workspace">Sample dispatch</a>
-<a href="#product">Features</a>
 <a href="docs/en/">Handbook</a>
-<a href="https://github.com/GhaylStack/ghayl-fleet">View on GitHub</a><a dir="ltr" href="https://github.com/GhaylStack/ghayl-fleet/releases/tag/v1.1.0">v1.1.0</a>
 <button type="button" data-motion hidden></button>
 </div>
 </div>
@@ -253,7 +251,7 @@ docker compose ps -a</code></pre></div></div></section>
 
 <section aria-labelledby="launch-title" class="container launch-section"><div><span class="eyebrow">Start with clarity</span><h2 id="launch-title">Ready for your first vehicle?</h2><p>Requirements, setup instructions, and release boundaries in one guide. Compare the ZIP with its published SHA-256 before extracting it.</p></div><a class="button button-primary" href="docs/en/"><span>Browse documentation</span><svg aria-hidden="true" class="directional-arrow" viewbox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"></path></svg></a></section>
 </main>
-<footer class="site-footer container"><a class="brand" href="index.en.html"><img alt="" height="30" src="assets/ghayl-mark.svg" width="28"/><span class="brand-wordmark" dir="ltr">Ghayl <strong>Fleet</strong></span></a><p>Clarity for every journey. Care for every vehicle.</p><div><a href="docs/en/releases/">Release and downloads</a><a href="docs/en/testing/">Release status</a><a href="docs/en/deployment/">Privacy</a><a href="notices.html#en">Site licenses</a></div></footer>
+<footer class="site-footer container"><a class="brand" href="index.en.html"><img alt="" height="30" src="assets/ghayl-mark.svg" width="28"/><span class="brand-wordmark" dir="ltr">Ghayl <strong>Fleet</strong></span></a><p>Clarity for every journey. Care for every vehicle.</p><div><a href="docs/en/releases/">Release and downloads</a><a href="docs/en/testing/">Release status</a><a href="docs/en/deployment/">Privacy</a><a href="https://github.com/GhaylStack/ghayl-fleet">View on GitHub</a><a dir="ltr" href="https://github.com/GhaylStack/ghayl-fleet/releases/tag/v1.1.0">v1.1.0</a><a href="notices.html#en">Site licenses</a></div></footer>
 <div aria-live="polite" class="toast" data-toast="" hidden="" role="status"></div>
 </body>
 </html>

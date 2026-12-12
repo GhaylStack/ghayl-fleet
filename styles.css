@@ -259,6 +259,53 @@ body[data-page=home] .language-button,body[data-page=home] .icon-button{height:4
   *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
 
+/* GhaylStack homepage contours and controls */
+.hero::before {content:"";position:absolute;inset:0;pointer-events:none;background:url(assets/identity/contours.svg) center/cover;opacity:.13;mask-image:linear-gradient(transparent 12%,black 72%,transparent)}
+.site-header [data-theme-toggle] svg {width:19px;height:19px;stroke-width:1.8;stroke-linecap:round}
+:root[data-theme=light] body:has(.hero) .site-header {background:#f8fcfff2;box-shadow:0 4px 22px #1436550c;border-color:#c6d9e7}
+@media(min-width:1100px){
+  .header-actions {gap:13px}
+  .site-header .header-actions :is(.control,.language-button,.icon-button) {padding-inline:13px;font-size:14px;font-weight:400;min-width:48px}
+  .site-header .header-actions [data-theme-toggle] {width:48px}
+  .site-header .brand img {width:32px;height:38px}
+}
+
+[data-theme=light] .sun,[data-theme=dark] .moon {display:none}
+:root[data-theme=light] body[data-page=home] {
+  --text:#071827;--muted:#365268;--muted-strong:#365268;--surface:#fcfeff;--line:#c6d9e7;--accent:#146b9d;
+  background:radial-gradient(ellipse 80% 580px at 80% 240px,#d5f1f9,transparent),linear-gradient(180deg,#fafdff,#f0f6fb 950px,#f8fbfd 2000px)
+}
+body[data-page=home]::before {display:none}
+@media(min-width:971px){body[data-page=home] .site-header {height:71px}}
+body[data-page=home] .main-nav a {color:var(--text);font-weight:400}
+.hero .status-dot {background:#12b8c4;width:8px;height:8px;box-shadow:0 0 0 4px #12b8c419}
+[dir=rtl] .hero .eyebrow {font-size:12px}
+.hero .eyebrow {display:flex}
+.hero h1 {margin-block:18px}
+.hero-description {margin-block:20px 24px}
+.hero .button-row {margin-top:0}
+.hero .button svg {flex:none}
+.fleet-links {max-width:530px;justify-content:space-between;gap:4px 10px;border:0;padding-top:10px}
+.fleet-links :is(a,button) {min-height:40px}
+.feature-grid .feature-card {border-radius:24px 7px;border-color:var(--line);background:radial-gradient(360px circle at 95% 0,#45dde419,transparent 85%),var(--surface)}
+@media(max-width:540px){
+  .hero .button {font-size:14px;gap:5px}
+  .hero .button svg {width:16px}
+}
+:root[data-theme=dark] body[data-page=home] {
+  --text:#f5fbff;--muted:#b7ccdb;--muted-strong:#b7ccdb;--line:#234059;--surface:#0b2236;
+  background:radial-gradient(ellipse 68% 620px at 80% 330px,#146b9d1c,transparent),var(--bg)
+}
+:root[data-theme=light] .hero .landscape {box-shadow:0 22px 50px -18px #0a456f77,0 0 30px #45dde420}
+@media(prefers-reduced-motion:no-preference){
+  [data-theme-toggle] svg {transition:transform .35s}
+  [data-theme-toggle]:is(:hover,:focus-visible) svg {transform:rotate(40deg)}
+}
+@media(max-width:850px){
+  .hero-description {margin-block:0 20px;font-size:17px}
+  .hero .eyebrow {margin-top:3px}
+}
+
 /* Technology groups follow the GhaylStack cards, with Fleet-specific roles. */
 #technology .section-heading {margin-bottom:16px}
 .tech-hint {color:var(--muted-strong);font-size:17px}
