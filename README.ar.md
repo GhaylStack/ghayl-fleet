@@ -1,16 +1,14 @@
 <p align="center">
-  <a href="https://ghaylstack.github.io/ghayl-fleet/"><img src="branding/showcase/cover.svg" width="100%" alt="غيل فليت لإدارة المركبات والرحلات والصيانة"></a>
+  <a href="https://ghaylstack.github.io/ghayl-fleet/"><img src="branding/showcase/cover-ar.svg" width="100%" alt="غيل فليت لإدارة المركبات والرحلات والصيانة"></a>
 </p>
 
-<p align="center"><strong>تابع المركبة من الحجز الأول حتى آخر أمر صيانة.</strong><br>
-استضف غيل فليت على خادمك لإدارة مركباتك ومواعيد السائقين وتكاليف التشغيل بالعربية والإنجليزية، دون اشتراك مدفوع إلزامي.</p>
+<p align="center"><strong>تابع مركبتك من الحجز حتى الصيانة.</strong><br>
+غيل فليت تطبيق مفتوح المصدر مبني على ‎.NET 11 لإدارة المركبات ومواعيد السائقين وتكاليف التشغيل على خادمك. تدعم واجهات الويب العربية والإنجليزية والكتابة من اليمين إلى اليسار.</p>
 
 <p align="center">
-  <a href="START-HERE.md#source-zip"><strong>التحقق والبدء</strong></a> ·
+  <a href="https://ghaylstack.github.io/ghayl-fleet/docs/ar/quickstart/"><strong>شغّل فليت محليًا</strong></a> ·
   <a href="https://github.com/GhaylStack/ghayl-fleet/releases/download/v1.1.0/ghayl-fleet-v1.1.0.zip"><strong>تنزيل ZIP</strong></a> ·
-  <a href="https://ghaylstack.github.io/ghayl-fleet/docs.html"><strong>الدليل</strong></a> ·
-  <a href="https://ghaylstack.github.io/ghayl-fleet/">الموقع</a> ·
-  <a href="https://github.com/GhaylStack/ghayl-fleet/releases/tag/v1.1.0">v1.1.0</a>
+  <a href="https://ghaylstack.github.io/ghayl-fleet/docs/ar/"><strong>دليل فليت</strong></a>
 </p>
 
 <p align="center">
@@ -18,64 +16,52 @@
   <a href="https://github.com/GhaylStack/ghayl-fleet/actions/workflows/install-acceptance.yml"><img alt="التثبيت والاستعادة" src="https://github.com/GhaylStack/ghayl-fleet/actions/workflows/install-acceptance.yml/badge.svg?branch=main"></a>
 </p>
 
-<p align="center"><strong>العربية</strong> · <a href="README.md">English</a></p>
-
-# غيل فليت
-
-ابدأ بمركبة واحدة أو نظّم أسطولًا موزعًا على وحدات. اختر نمط الفرد أو الفريق أو المؤسسة واضبط العملة والمنطقة الزمنية وسياسة الموافقة حسب مساحة العمل.
+<p align="center"><strong>العربية</strong> · <a href="README.md">English</a> · <a href="https://github.com/GhaylStack/ghayl-fleet/releases/tag/v1.1.0">الإصدار 1.1.0</a> · <a href="https://ghaylstack.github.io/ghayl-fleet/#tour">جولة في تطبيق الويب</a></p>
 
 ## استكشف غيل فليت
 
-استعرض سجل المركبة ولوحة الأسطول بالعربية على الحاسوب ومتصفح الهاتف. تعرض الصورتان نسخة سابقة متصلة بقاعدة PostgreSQL وبيانات اصطناعية، وتظهر قراءة العداد المحفوظة بعد رحلة طولها 25 كم.
+[![سجل المركبة بالعربية بعد حفظ قراءة العدّاد عند العودة من رحلة طولها 25 كم](docs/marketing/previews/real-vehicle-ar-desktop.png)](docs/marketing/previews/real-vehicle-ar-desktop.png)
 
-<p align="center">
-  <a href="docs/marketing/previews/real-vehicle-ar-desktop.png"><img src="docs/marketing/previews/real-vehicle-ar-desktop.png" width="73%" alt="سجل المركبة بالعربية على الحاسوب من نسخة سابقة ببيانات اصطناعية"></a>
-  <a href="docs/marketing/previews/real-overview-ar-mobile.png"><img src="docs/marketing/previews/real-overview-ar-mobile.png" width="23%" alt="لوحة الأسطول بالعربية على متصفح الهاتف من نسخة سابقة"></a>
-</p>
+<p align="center"><a href="docs/marketing/previews/real-overview-ar-mobile.png">لوحة الأسطول في متصفح الهاتف</a> · <a href="site/assets/tour/route-ar.png">تقدير المسار بالعربية</a> · <a href="site/assets/tour/route-en.png">تقدير المسار بالإنجليزية</a></p>
 
-### صور إضافية · تقدير المسار بالعربية
-
-اعرض تقدير مسافة القيادة ومدتها عبر تكامل OSRM الاختياري ضمن الطرق المشمولة في مطرح. هذه لقطة فعلية بالعربية من متصفح الهاتف ببيانات رحلة توضيحية.
-
-<p align="center">
-  <a href="site/assets/tour/route-ar.png"><img src="site/assets/tour/route-ar.png" width="320" alt="تقدير المسار بالعربية في متصفح الهاتف"></a>
-</p>
+تُظهر الصورة قراءة العدّاد المحفوظة بعد رحلة طولها 25 كم. التُقطت صورتا سجل المركبة ولوحة الهاتف من نسخة ويب سابقة ببيانات تجريبية. يتيح [تقدير المسار الاختياري](https://ghaylstack.github.io/ghayl-fleet/docs/ar/routing/) حساب مسافة القيادة ومدتها وفق ترتيب المحطات باستخدام خريطة محلية تغطي جزءًا من مطرح في سلطنة عُمان.
 
 ## ماذا يمكنك إدارته؟
 
+ابدأ بمركبة واحدة أو وزّع أسطولك على فرق العمل. اختر [مساحة عمل](https://ghaylstack.github.io/ghayl-fleet/docs/ar/workspace/) لفرد أو فريق أو مؤسسة، وحدّد متى تتطلب الرحلة موافقة أو تعيين سائق.
+
 | المهمة | ما يمكنك فعله |
 | --- | --- |
-| تجهيز المركبات | استورد CSV بعد ربط الأعمدة ومعاينة الأخطاء، وراجع الوثائق والجاهزية وافتح سجل المركبة برمز QR بعد تسجيل الدخول. |
-| تنظيم الرحلات | راجع التوفر والتقويم، واعتمد الرحلات وجدولها وعالج التعارضات وسجّل قراءتَي الانطلاق والعودة. |
-| متابعة الصيانة | حوّل عيوب الفحص إلى أوامر عمل، وتابع المواعيد والقطع والمخزون والضمانات والإطارات. |
-| ضبط التكاليف | سجّل الوقود باللتر والشحن بالكيلوواط ساعة، وطابق معاملات بطاقات الوقود من CSV مع السجلات القائمة. |
-| إعداد التقارير | حدّد الفترة ونطاق المركبات ثم صدّر التقرير بصيغة CSV أو XLSX أو PDF وفق الصلاحيات. |
+| [المركبات](https://ghaylstack.github.io/ghayl-fleet/docs/ar/vehicles/) | عاين البيانات قبل [استيراد ملف CSV](https://ghaylstack.github.io/ghayl-fleet/docs/ar/import/)، وراجع الوثائق والجاهزية، وافتح سجل المركبة برمز QR بعد تسجيل الدخول. |
+| [الرحلات والحجوزات](https://ghaylstack.github.io/ghayl-fleet/docs/ar/trips/) | تحقّق من توفّر المركبة والسائق، وعالج تعارض المواعيد، وسجّل [الإسناد المؤقت](https://ghaylstack.github.io/ghayl-fleet/docs/ar/assignments/) مع بقاء الملكية للجهة الأصلية. |
+| [الفحص](https://ghaylstack.github.io/ghayl-fleet/docs/ar/inspections/) | حوّل عيوب الفحص إلى أوامر عمل، وجدوِل [الصيانة الدورية](https://ghaylstack.github.io/ghayl-fleet/docs/ar/maintenance/) حسب التاريخ أو المسافة أو ساعات تشغيل المحرك. |
+| [القطع والمشتريات](https://ghaylstack.github.io/ghayl-fleet/docs/ar/parts/) | استلم المخزون واصرف القطع لأمر العمل، وتابع كل إطار في [سجل الإطارات](https://ghaylstack.github.io/ghayl-fleet/docs/ar/tires/) وراجع [الضمانات](https://ghaylstack.github.io/ghayl-fleet/docs/ar/warranties/). |
+| [الوقود والشحن](https://ghaylstack.github.io/ghayl-fleet/docs/ar/charging/) | سجّل الوقود باللتر والشحن بالكيلوواط ساعة، وطابق معاملات [بطاقات الوقود](https://ghaylstack.github.io/ghayl-fleet/docs/ar/fuel-cards/) مع السجلات القائمة لتجنّب احتساب التكلفة مرتين. |
+| [التقارير](https://ghaylstack.github.io/ghayl-fleet/docs/ar/reports/) | راجع تكاليف الإصلاح والوقود والشحن و[المصروفات الأخرى](https://ghaylstack.github.io/ghayl-fleet/docs/ar/expenses/)، ثم صدّر تقرير الفترة بصيغة CSV أو XLSX أو PDF حسب صلاحياتك. |
 
-يعمل الويب والخادم مستقلين. يتطلب تقدير مسافة الرحلة ومدتها إعداد OSRM وبيانات طرق للمنطقة. راجع [التكاملات الاختيارية](docs/integrations/README.md) و[حدود الدعم](KNOWN-LIMITATIONS.md) قبل استخدام التتبع أو التشخيص أو تطبيقات الهاتف.
+### من الحجز إلى تكلفة الكيلومتر
 
-## البنية
+احجز المركبة وسجّل قراءة العدّاد عند الانطلاق **1000 كم** وعند العودة **1025 كم**. عند إتمام الرحلة تُضاف **25 كم** إلى مسافة الرحلات في التقرير. يحسب فليت تكلفة الكيلومتر بقسمة التكاليف المسجّلة على مجموع مسافات الرحلات المكتملة خلال الفترة المحددة.
 
-```mermaid
-flowchart LR
-    admin["لوحة الإدارة"] --> api["واجهة ASP.NET Core API بعد المصادقة"]
-    dashboard["لوحة تشغيل الأسطول"] --> api
-    api --> fleet["وحدة الأسطول · عمليات ضمن نطاق الصلاحية"]
-    fleet --> postgres["PostgreSQL · دليل مساحات العمل وبياناتها"]
-    api --> storage["RustFS · الملفات"]
-    api --> valkey["Valkey · مفاتيح حماية البيانات"]
-```
+![طلب الرحلة واعتمادها عند الحاجة ثم جدولتها وتسجيل قراءتَي العدّاد وإضافة المسافة إلى التقرير](branding/showcase/request-ar.svg)
 
-## التشغيل المحلي
+## بنية النظام
 
-[تحقق من البصمة وفكّ الحزمة](START-HERE.md#source-zip) في مجلد قصير المسار. تحتاج إلى Docker بحاويات Linux وإضافة Compose v2 واتصال بالإنترنت للبناء الأول. [التشغيل الأول](docs/FIRST-RUN.md) · [ترقية تثبيت قائم](docs/FIRST-RUN.md#upgrade)
+![تتصل لوحتا الإدارة والتشغيل وتطبيق الجوال قيد التطوير بخادم فليت الذي يستخدم PostgreSQL وValkey وRustFS](branding/showcase/architecture-ar.svg)
 
-**Windows مع Docker Desktop** — من مجلد الإصدار بعد فك الضغط
+أدر مساحات العمل والحسابات من لوحة الإدارة، وتابع المهام اليومية في لوحة التشغيل. يتحقّق [خادم فليت](https://ghaylstack.github.io/ghayl-fleet/docs/ar/architecture/) من مساحة العمل وصلاحيات المستخدم ونطاقه التنظيمي قبل حفظ الحجز. تحفظ PostgreSQL السجلات، ويُستخدم Valkey للتخزين المؤقت ومفاتيح الحماية، ويخزّن RustFS الملفات المرفوعة.
+
+## ابدأ التشغيل · الإصدار 1.1.0
+
+[تحقّق من بصمة الأرشيف](START-HERE.md#source-zip) وفكّه في مجلد قصير المسار يمكنك الكتابة فيه. تحتاج إلى Docker بحاويات Linux وإضافة Compose v2 واتصال بالإنترنت للبناء الأول. إذا كانت لديك بيانات سابقة، فاتبع [خطوات الترقية](https://ghaylstack.github.io/ghayl-fleet/docs/ar/upgrade/) قبل تشغيل الإعداد.
+
+**Windows مع Docker Desktop** · نفّذ الأمر من مجلد الإصدار بعد فك الضغط.
 
 ```powershell
 .\run-local.cmd
 ```
 
-**Linux / WSL2**
+**Linux أو WSL2** · ابدأ من مجلد الإصدار على نظام ملفات Linux.
 
 ```sh
 cd deploy/docker
@@ -90,11 +76,12 @@ docker compose ps -a
 2. أنشئ مساحة عمل بحساب مسؤول خاص بها وانتظر اكتمال التهيئة.
 3. افتح [لوحة التشغيل](http://localhost:8082) وسجّل الدخول بمعرّف مساحة العمل وحساب مسؤولها. اضبط المنطقة الزمنية والعملة والوحدات قبل إضافة المركبات.
 
-أبقِ ملف `.env` سريًا وعناوين التشغيل المحلية محصورة في جهازك. راجع [دليل التشغيل والنسخ الاحتياطي](docs/OPERATIONS.md) قبل إتاحة النظام عبر الشبكة.
+أبقِ ملف `.env` سريًا وعناوين التشغيل المحلية محصورة في جهازك. راجع [دليل النشر](https://ghaylstack.github.io/ghayl-fleet/docs/ar/deployment/) و[النسخ الاحتياطي والاستعادة](https://ghaylstack.github.io/ghayl-fleet/docs/ar/backup/) قبل إتاحة النظام عبر الشبكة.
 
-## بيئة التطوير
+<details>
+<summary>التطوير باستخدام Aspire واستكشاف ملفات المشروع</summary>
 
-ثبّت SDK المحدد في `global.json` ونسخة Node.js الملائمة لملفات الواجهات، ووفّر PostgreSQL. ينسق Aspire الخدمات المحلية عند توفر Docker.
+ثبّت [إصدار SDK المحدد للمشروع](global.json) وإصدار Node.js المتوافق مع واجهتَي الويب، إلى جانب npm وDocker. نفّذ الأوامر من المجلد الرئيسي للمشروع.
 
 ```sh
 npm ci --prefix clients/admin
@@ -103,11 +90,7 @@ dotnet build src/GhaylFleet.slnx -c Release
 dotnet run --project src/Host/GhaylFleet.AppHost --launch-profile https
 ```
 
-حسابات وبيانات العرض مخصصة لبيئة تطوير معزولة. تُضبط أسرار الإنتاج وعناوين الخدمات من إعدادات النشر.
-
-يغطّي دليل العمليات الترحيلات والنشر والنسخ الاحتياطي والاستعادة والترقية. ويشرح دليل المستخدم إجراءات العمل اليومية، ويحدّد عقد API واجهات التكامل. [دليل العمليات](docs/OPERATIONS.md) · [دليل المستخدم](docs/OPERATOR-GUIDE.md) · [عقد API](src/Modules/Fleet/API-CONTRACT.md) · [دليل التطوير](DEVELOPMENT.md)
-
-## بنية المستودع
+افتح العناوين التي يعرضها [Aspire](https://ghaylstack.github.io/ghayl-fleet/docs/ar/development/). استخدم حسابات التطوير في بيئة معزولة.
 
 | المسار | المحتوى |
 | --- | --- |
@@ -118,6 +101,20 @@ dotnet run --project src/Host/GhaylFleet.AppHost --launch-profile https
 | `site` | موقع المنتج باللغتين |
 | `docs` | أدلة المنتج والعمليات وأدلة القبول |
 
-## التراخيص
+</details>
 
-بُني غيل فليت على غيل ستاك. يضم المصدر الترخيص الأصلي وإشعارات المكونات. يوضح دليل الأمن طريقة الإبلاغ الخاص، ويعرض سجل التغييرات تاريخ الإصدارات. [الترخيص](LICENSE) · [الإشعار](NOTICE) · [إشعارات الأطراف الثالثة](THIRD-PARTY-NOTICES.md) · [مصدر المشروع](UPSTREAM.md) · [الأمن](SECURITY.md) · [سجل التغييرات](CHANGELOG.md)
+## جودة الإصدار والتحقّق
+
+يغطّي [سجل قبول الإصدار 1.1.0](docs/acceptance/v1.1.0.md) تطبيق الويب والخادم. تعرض [GitHub Actions](https://github.com/GhaylStack/ghayl-fleet/actions) نتائج الفحوص الحالية، ومنها التثبيت والاستعادة. يتوفر [مصدر تطبيق الجوال](https://ghaylstack.github.io/ghayl-fleet/docs/ar/mobile/) للتطوير باستخدام Expo. ما زال تشغيله على الهواتف الفعلية واستخدام أجهزة التتبع ومحولات التشخيص يتطلب [تحقّقًا ميدانيًا](KNOWN-LIMITATIONS.md).
+
+## الأدلة والمجتمع
+
+| أريد أن | الدليل المناسب |
+| --- | --- |
+| أُعدّ فليت أو أحل مشكلة في التشغيل | [التنزيل والتحقّق](https://ghaylstack.github.io/ghayl-fleet/docs/ar/releases/) · [التشغيل الأول](docs/FIRST-RUN.md) · [تشخيص المشكلات](https://ghaylstack.github.io/ghayl-fleet/docs/ar/troubleshooting/) |
+| أدير العمل اليومي | [دليل المستخدم](docs/OPERATOR-GUIDE.md) · [الصلاحيات](https://ghaylstack.github.io/ghayl-fleet/docs/ar/permissions/) · [تقدير موعد الصيانة](https://ghaylstack.github.io/ghayl-fleet/docs/ar/outlook/) |
+| أربط فليت بخدمات أخرى | [التكاملات الاختيارية](docs/integrations/README.md) · [الأجهزة](https://ghaylstack.github.io/ghayl-fleet/docs/ar/devices/) · [أمثلة API](https://ghaylstack.github.io/ghayl-fleet/docs/ar/api/) · [عقد API](src/Modules/Fleet/API-CONTRACT.md) |
+| أطوّر التطبيق أو أنشره | [دليل التطوير](DEVELOPMENT.md) · [الاختبارات](https://ghaylstack.github.io/ghayl-fleet/docs/ar/testing/) · [دليل العمليات](docs/OPERATIONS.md) · [سجل التغييرات](CHANGELOG.md) |
+| أقترح ميزة أو أبلّغ عن مشكلة | [المشكلات](https://github.com/GhaylStack/ghayl-fleet/issues) · [إمكانية الوصول](.github/ACCESSIBILITY.md) · [المساهمة](CONTRIBUTING.md) · [الإبلاغ الخاص عن الثغرات](SECURITY.md) |
+
+بُني غيل فليت على [غيل ستاك](UPSTREAM.md) ويخضع [لترخيص MIT](LICENSE). راجع [الإشعار](NOTICE) و[إشعارات الأطراف الثالثة](THIRD-PARTY-NOTICES.md) لمعرفة حقوق المساهمين.

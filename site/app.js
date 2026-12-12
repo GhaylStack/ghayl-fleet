@@ -113,6 +113,40 @@
       !navigation.contains(event.target) && !menuButton?.contains(event.target)) setMenu(false);
   });
 
+  const handbookSearch = document.querySelector(".handbook-search");
+  if (handbookSearch) document.addEventListener("keydown", event => {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      location.assign(handbookSearch.href);
+    }
+  });
+
+  const platforms = document.querySelector("[data-system]");
+  if (platforms) {
+    const buttons = platforms.querySelectorAll("button");
+    function showCommands(selected) {
+      for (const button of buttons) {
+        button.setAttribute("aria-pressed", String(button === selected));
+        document.getElementById(button.getAttribute("aria-controls")).hidden = button !== selected;
+      }
+    }
+    buttons.forEach(button => button.addEventListener("click", () => showCommands(button)));
+    showCommands(buttons[0]);
+    platforms.hidden = false;
+  }
+
+  const sectionLinks = Array.from(document.querySelectorAll('.main-nav a[href^="#"]'));
+  if (sectionLinks.length && "IntersectionObserver" in window) {
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        const link = sectionLinks.find(item => item.hash === "#" + entry.target.id);
+        if (entry.isIntersecting) link.setAttribute("aria-current", "location");
+        else link.removeAttribute("aria-current");
+      }
+    }, { rootMargin: "-20% 0px -60%" });
+    sectionLinks.forEach(link => observer.observe(document.getElementById(link.hash.slice(1))));
+  }
+
   const motion = document.querySelector("[data-motion]");
   if (motion) {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -223,7 +257,7 @@
   });
 
   // Search the rendered guide so results always match this translation.
-  const search = document.querySelector('[role="search"]');
+  const search = document.querySelector('.docs-nav [role="search"]');
   if (search) {
     const input = search.querySelector("input");
     const results = search.querySelector("ul");

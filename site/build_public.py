@@ -10,6 +10,7 @@ from urllib.parse import urljoin, urlsplit
 from tempfile import TemporaryDirectory
 from zipfile import is_zipfile
 
+import handbook
 from stage import AUXILIARY, PAGES, ROOT, Page, validated_assets
 
 
@@ -247,8 +248,8 @@ def product_tour(lang):
                 f'</a><figcaption>{title}</figcaption></figure>')
 
     heading = t("Inside the web app", "جولة داخل التطبيق")
-    description = t("Actual screens from a test workspace with synthetic records. Open any image to enlarge it.",
-                    "لقطات فعلية من مساحة اختبار بسجلات اصطناعية. افتح أي صورة لتكبيرها.")
+    description = t("Web screens with sample data. The vehicle and mobile overview are from an earlier installation. Routing uses the optional Mutrah map.",
+                    "لقطات ويب ببيانات تجريبية. سجل المركبة ولوحة الهاتف من تثبيت سابق. يستخدم تقدير المسار خريطة مطرح الاختيارية.")
     routes = t("Driving estimate", "تقدير القيادة")
     vehicle = t("Arabic workspace", "المركبة والنظرة العامة")
     driving = (figure("route-ar.png", 390, 960, "تقدير المسار بالعربية على متصفح الهاتف") if lang == "ar" else
@@ -295,7 +296,7 @@ def source_page(text, name, lang, base, data):
     if name.startswith("docs"):
         links = "".join(f'<li><a href="{url}">{label[i]}</a></li>' for url, label in SOURCE_LINKS.items())
         return text.replace("<!--operator-links-->", '<ul class="guide-links">' + links + '</ul>')
-    tour = ("Screenshots", "لقطات التطبيق")[i]
+    tour = ("Tour", "جولة")[i]
     repo = ("View on GitHub", "المستودع على GitHub")[i]
     return (text.replace("<!--product-tour-->", product_tour(lang))
             .replace("<!--tour-link-->", f'<a href="#tour">{tour}</a>')
@@ -315,6 +316,9 @@ def render(meta, folder, *, source_digest=None):
     data = validated_assets(base)
     if source_digest:
         tour_images(data)
+        references = handbook.build(data, base, PROJECT, VERSION, {
+            "@zip": DOWNLOAD, "@sums": CHECKSUMS, "@notes": NOTES, "@digest": source_digest,
+        })
     captures = media(meta, folder, data)
     data["robots.txt"] = ("User-agent: *\nAllow: /\nSitemap: " + base + "sitemap.xml\n").encode()
     data[".nojekyll"] = b""
@@ -327,6 +331,8 @@ def render(meta, folder, *, source_digest=None):
         if name in PAGES:
             lang = "en" if ".en." in name else "ar"
             label = ("Release " if lang == "en" else "الإصدار ") + '<bdi dir="ltr">' + meta["version"] + "</bdi>"
+            if source_digest and name.startswith("index"):
+                label = "مفتوح المصدر · صُنع في عُمان" if lang == "ar" else "Open source · Built in Oman"
             text = replace_block(text, "build-label", label)
             if source_digest:
                 text = source_page(text, name, lang, base, data)
@@ -351,6 +357,8 @@ def render(meta, folder, *, source_digest=None):
             for locale, suffix in (("ar", ""), ("en", ".en")):
                 alternate = f'href="{base}{stem}{suffix}.html" hreflang="{locale}" rel="alternate"'
                 require(text.count(alternate) == 1, "Language alternate mismatch")
+        if source_digest:
+            text = handbook.connect(text, name, lang, PROJECT)
         require("127.0.0.1" not in text and "<!--release-assets-->" not in text, "Private preview residue")
         data[name] = text.encode()
         pages[name] = Page(text, private=name == "404.html")
@@ -358,7 +366,10 @@ def render(meta, folder, *, source_digest=None):
     if meta["installer"]:
         external.add(meta["installer"]["url"])
     if source_digest:
-        external.update((PROJECT, NOTES, DOWNLOAD, CHECKSUMS, *SOURCE_LINKS))
+        external.update((PROJECT, NOTES, DOWNLOAD, CHECKSUMS, *SOURCE_LINKS, *references))
+        for path, payload in data.items():
+            if path.startswith("docs/") and path.endswith(".html"):
+                pages[path] = Page(payload.decode(), private=False)
     else:
         require(all(meta["private_archive_sha256"].encode() not in payload for payload in data.values()),
                 "Private archive digest must stay outside public files")
@@ -369,8 +380,10 @@ def render(meta, folder, *, source_digest=None):
             target = urljoin(base + name, link)
             u = urlsplit(target)
             key = u.path.removeprefix(urlsplit(base).path)
+            if key.endswith("/"):
+                key += "index.html"
             require(target.startswith(base) and key in data and
-                    (not u.fragment or (key in pages and u.fragment in pages[key].ids)), "Invalid output link")
+                    (not u.fragment or (key in pages and u.fragment in pages[key].ids)), f"Invalid output link in {name}: {link}")
     return data
 
 
