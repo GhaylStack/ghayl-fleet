@@ -48,7 +48,8 @@ class BuildTests(unittest.TestCase):
             package(b)
         self.assertEqual(a.read_bytes(), b.read_bytes())
         with ZipFile(a) as z:
-            self.assertEqual(len(z.namelist()), 33)
+            self.assertIn("ghayl-fleet-site/assets/identity/contours.svg", z.namelist())
+            self.assertEqual(len(z.namelist()), 34)
             self.assertTrue(all(not n.endswith((".py", ".mp4", ".vtt")) for n in z.namelist()))
             for name in public.PAGES:
                 page = z.read("ghayl-fleet-site/" + name)
