@@ -35,8 +35,12 @@ RUN --mount=type=bind,from=build,source=/publish/.playwright,target=/app/.playwr
     chmod -R a+rX "$PLAYWRIGHT_BROWSERS_PATH"; \
     rm -rf /var/lib/apt/lists/* /etc/apt/apt.conf.d/80-ghayl-build
 COPY --from=build /publish .
+# NuGet may publish its Linux driver with owner-only execute permission.
+RUN chmod 0555 /app/.playwright/node/linux-*/node
 
 USER $APP_UID
+RUN set -eu; case "$(dpkg --print-architecture)" in amd64) nodearch=linux-x64;; arm64) nodearch=linux-arm64;; *) exit 1;; esac; \
+    "/app/.playwright/node/$nodearch/node" --version
 ENV ASPNETCORE_URLS=http://+:8080 \
     DOTNET_ENVIRONMENT=Production
 EXPOSE 8080
