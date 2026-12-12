@@ -6,9 +6,13 @@
 غيل فليت تطبيق مفتوح المصدر مبني على ‎.NET 11 لإدارة المركبات ومواعيد السائقين وتكاليف التشغيل على خادمك. تدعم واجهات الويب العربية والإنجليزية والكتابة من اليمين إلى اليسار.</p>
 
 <p align="center">
-  <a href="https://ghaylstack.github.io/ghayl-fleet/docs/ar/quickstart/"><strong>شغّل فليت محليًا</strong></a> ·
-  <a href="https://github.com/GhaylStack/ghayl-fleet/releases/download/v1.1.0/ghayl-fleet-v1.1.0.zip"><strong>تنزيل ZIP</strong></a> ·
-  <a href="https://ghaylstack.github.io/ghayl-fleet/docs/ar/"><strong>دليل فليت</strong></a>
+  <a href="https://ghaylstack.github.io/ghayl-fleet/#tour"><strong>جولة في تطبيق الويب</strong></a> ·
+  <a href="https://ghaylstack.github.io/ghayl-fleet/docs/ar/quickstart/"><strong>شغّل فليت محليًا</strong></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/GhaylStack/ghayl-fleet/releases/download/v1.1.0/ghayl-fleet-v1.1.0.zip">تنزيل ZIP</a> ·
+  <a href="https://ghaylstack.github.io/ghayl-fleet/docs/ar/">دليل فليت</a>
 </p>
 
 <p align="center">
@@ -16,15 +20,20 @@
   <a href="https://github.com/GhaylStack/ghayl-fleet/actions/workflows/install-acceptance.yml"><img alt="التثبيت والاستعادة" src="https://github.com/GhaylStack/ghayl-fleet/actions/workflows/install-acceptance.yml/badge.svg?branch=main"></a>
 </p>
 
-<p align="center"><strong>العربية</strong> · <a href="README.md">English</a> · <a href="https://github.com/GhaylStack/ghayl-fleet/releases/tag/v1.1.0">الإصدار 1.1.0</a> · <a href="https://ghaylstack.github.io/ghayl-fleet/#tour">جولة في تطبيق الويب</a></p>
+<p align="center"><strong>العربية</strong> · <a href="README.md">English</a> · <a href="https://github.com/GhaylStack/ghayl-fleet/releases/tag/v1.1.0">الإصدار 1.1.0</a></p>
 
 ## استكشف غيل فليت
 
-[![سجل المركبة بالعربية بعد حفظ قراءة العدّاد عند العودة من رحلة طولها 25 كم](docs/marketing/previews/real-vehicle-ar-desktop.png)](docs/marketing/previews/real-vehicle-ar-desktop.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="branding/showcase/fleet-overview-ar-dark.png">
+  <img src="branding/showcase/fleet-overview-ar.png" width="100%" alt="لوحة أسطول تجريبي تعرض 24 مركبة و6 رحلات جارية وتنبيهات الصيانة">
+</picture>
 
-<p align="center"><a href="docs/marketing/previews/real-overview-ar-mobile.png">لوحة الأسطول في متصفح الهاتف</a> · <a href="site/assets/tour/route-ar.png">تقدير المسار بالعربية</a> · <a href="site/assets/tour/route-en.png">تقدير المسار بالإنجليزية</a></p>
+من شاشة واحدة، راجع المركبات المتاحة والرحلات الجارية وأوامر الصيانة المفتوحة. تعرض اللقطة واجهة التطبيق ببيانات تجريبية محاكية.
 
-تُظهر الصورة قراءة العدّاد المحفوظة بعد رحلة طولها 25 كم. التُقطت صورتا سجل المركبة ولوحة الهاتف من نسخة ويب سابقة ببيانات تجريبية. يتيح [تقدير المسار الاختياري](https://ghaylstack.github.io/ghayl-fleet/docs/ar/routing/) حساب مسافة القيادة ومدتها وفق ترتيب المحطات باستخدام خريطة محلية تغطي جزءًا من مطرح في سلطنة عُمان.
+<p align="center"><a href="site/assets/tour/route-ar.png">تقدير مسار الرحلة</a> · <a href="docs/marketing/previews/real-vehicle-ar-desktop.png">سجل المركبة</a> · <a href="docs/marketing/previews/real-overview-ar-mobile.png">عرض الهاتف</a></p>
+
+تعرض صورتا سجل المركبة والهاتف نسخة ويب سابقة. يستخدم [تقدير المسار الاختياري](https://ghaylstack.github.io/ghayl-fleet/docs/ar/routing/) بيانات خرائط محلية لجزء من مطرح في سلطنة عُمان.
 
 ## ماذا يمكنك إدارته؟
 
