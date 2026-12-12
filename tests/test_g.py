@@ -76,6 +76,16 @@ class FleetCli(unittest.TestCase):
             self.assertNotIn("private-value", output)
             launch.assert_not_called()
 
+    def test_windows_setup_prefers_builtin_acl_module_without_changing_parent(self):
+        with patch.object(g, "WINDOWS", True), patch.dict(g.os.environ, {
+            "SYSTEMROOT": "Windows", "PSMODULEPATH": "parent-pwsh-modules", "PATH": "tools"
+        }, clear=True), patch.object(g.shutil, "which", return_value="docker.exe"):
+            env = g.tool_env()
+            entries = env["PSMODULEPATH"].split(g.os.pathsep)
+            self.assertEqual(Path(entries[0]), Path("Windows/System32/WindowsPowerShell/v1.0/Modules"))
+            self.assertEqual(entries[1], "parent-pwsh-modules")
+            self.assertEqual(g.os.environ["PSMODULEPATH"], "parent-pwsh-modules")
+
     def test_failed_probes_do_not_print_diagnostics(self):
         error = subprocess.CalledProcessError(1, ["docker"], stderr=b"secret")
         with patch.object(g.subprocess, "run", side_effect=error):

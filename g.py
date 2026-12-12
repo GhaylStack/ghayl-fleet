@@ -29,7 +29,7 @@ class Problem(Exception):
 def tool_env():
     env = os.environ.copy()
     if WINDOWS and not shutil.which("docker.exe"):
-        for var, folder in (("ProgramFiles", "Docker/Docker"),
+        for var, folder in (("PROGRAMFILES", "Docker/Docker"),
                             ("LOCALAPPDATA", "Programs/DockerDesktop"),
                             ("LOCALAPPDATA", "Programs/Docker/Docker")):
             if var not in env:
@@ -38,6 +38,11 @@ def tool_env():
             if (directory / "docker.exe").is_file():
                 env["PATH"] = str(directory) + os.pathsep + env.get("PATH", "")
                 break
+    # A parent PowerShell 7 session may put incompatible modules before the
+    # Windows PowerShell 5.1 built-ins used by setup.ps1 for private file ACLs.
+    if WINDOWS:
+        modules = Path(os.environ["SYSTEMROOT"]) / "System32/WindowsPowerShell/v1.0/Modules"
+        env["PSMODULEPATH"] = str(modules) + os.pathsep + env.get("PSMODULEPATH", "")
     # cmd.exe can lose the entire search path when it exceeds its length limit.
     if WINDOWS and len(env.get("PATH", "")) >= 7500:
         tools = ("powershell.exe", "docker.exe", "cmd.exe", "wsl.exe")
