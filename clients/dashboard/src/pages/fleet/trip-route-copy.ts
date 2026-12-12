@@ -6,6 +6,20 @@ const labels = {
     "No estimate is available. Check approved routing coverage with your administrator. You can continue planning manually.",
     "لا يتوفر تقدير. تحقّق من نطاق التغطية المعتمد مع المسؤول. يمكنك مواصلة التخطيط يدويًا.",
   ],
+  coverage: [
+    "Mutrah, Oman · Partial street coverage, 9 Dec 2026. No live traffic, navigation or stop optimization.",
+    "مطرح، عُمان · تغطية جزئية للشوارع بتاريخ ٩ ديسمبر ٢٠٢٦. لا يشمل التقدير حركة المرور المباشرة أو الملاحة أو تحسين ترتيب المحطات.",
+  ],
+  bounds: [
+    "Use latitudes 23.607 to 23.632 and longitudes 58.548 to 58.581.",
+    "أدخل خط عرض من 23.607 إلى 23.632 وخط طول من 58.548 إلى 58.581.",
+  ],
+  checking: ["Checking road coverage…", "جارٍ التحقق من تغطية الطرق…"],
+  disabled: [
+    "Routing is optional. Ask your administrator to enable the local routing service for this workspace. You can still plan the trip manually.",
+    "تقدير المسار اختياري. اطلب من المسؤول تفعيل خدمة المسارات المحلية لمساحة العمل هذه. يمكنك مواصلة التخطيط يدويًا.",
+  ],
+  retry: ["Check again", "إعادة التحقق"],
   open: ["Enter stops", "إدخال المحطات"],
   close: ["Close and clear", "إغلاق ومسح"],
   scope: [
@@ -57,6 +71,8 @@ const labels = {
   distance: ["Distance (metres)", "المسافة (متر)"],
   duration: ["Driving time (minutes)", "مدة القيادة (دقيقة)"],
   dataset: ["Road dataset revision", "نسخة بيانات الطرق"],
+  contributors: ["© OpenStreetMap contributors", "© مساهمو OpenStreetMap"],
+  license: ["ODbL 1.0", "ODbL 1.0"],
   credit: ["Map data credit", "نسبة بيانات الخريطة"],
 } as const;
 

@@ -1,5 +1,13 @@
 # Ghayl Fleet changelog
 
+## 1.1.0
+
+- Reconcile local fuel-card CSV transactions against existing entries with review history. Compare spending periods and open the contributing records. Follow alerts directly to the affected resource.
+- Estimate a trip on optional local OSRM road data. Configure location, read-only diagnostics and driving evidence per vehicle, or connect an optional local maintenance evidence selector.
+- Improve mobile trips and inspection retries, keyboard navigation, small screens and bilingual installation guides. See [verification and limits](docs/acceptance/v1.1.0.md).
+- طابق معاملات الوقود المحلية وراجع سجل القرارات وقارن تكاليف الفترات وتتبع مصادرها. افتح السجلات من التنبيهات، وقدّر مسافة الرحلة ومدتها مع التوجيه المحلي الاختياري.
+- تحسّنت رحلات الهاتف ومزامنة الفحوص والتنقل بلوحة المفاتيح وأدلة التشغيل. راجع حدود التتبع والتشخيص وتحليل القيادة ومصادر الصيانة في [دليل التكاملات](docs/integrations/README.md).
+
 ## 1.0.0
 
 - Run the web app and server from a self-hosted Docker Compose installation. Create workspaces and configure policies, time zone, units and currency.

@@ -23,7 +23,8 @@ import { toLocalInput } from "./model";
 import { FleetCosts } from "./costs";
 import { FleetReportExport } from "./report-export";
 export function FleetReports() {
-  const { t } = useTranslation("fleet");
+  const { t, i18n } = useTranslation("fleet");
+  const local = (en: string, ar: string) => i18n.language.startsWith("ar") ? ar : en;
   const { tenant, settings } = useFleet();
   const { user, impersonation } = useAuth();
   const format = useFleetFormat();
@@ -61,7 +62,7 @@ export function FleetReports() {
           className="flex flex-wrap items-end gap-4"
           onSubmit={(event) => {
             event.preventDefault();
-            if (dates.to < dates.from) {
+            if (dates.to < dates.from || Date.parse(dates.to) - Date.parse(dates.from) > 366 * 86_400_000) {
               setInvalid(true);
               return;
             }
@@ -73,6 +74,8 @@ export function FleetReports() {
             <Input
               id="report-from"
               type="date"
+              min="1900-01-01"
+              max="2200-12-31"
               required
               value={dates.from}
               onChange={(event) =>
@@ -87,6 +90,7 @@ export function FleetReports() {
             <Input
               id="report-to"
               type="date"
+              max="2200-12-31"
               required
               min={dates.from}
               value={dates.to}
@@ -107,10 +111,17 @@ export function FleetReports() {
             role="alert"
             className="mt-3 text-sm text-[var(--color-destructive)]"
           >
-            {t("reports.invalidDates")}
+            {t("reports.invalidDates")} {local("Use at most 367 days.", "اختر فترة لا تتجاوز ٣٦٧ يومًا.")}
           </p>
         )}
-        <p className="mt-4 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
+        <p role="status" className="mt-4 text-sm">
+          {local("Applied dates", "التواريخ المطبّقة")} · <bdi>{format.date(range.from)} – {format.date(range.to)}</bdi>
+          {" · "}<bdi>{settings.timeZone}</bdi>
+          {datesUnapplied && <span className="ms-2 font-medium">
+            {local("Apply your changes to update the report and its exports.", "طبّق التغييرات لتحديث التقرير وملفات التصدير.")}
+          </span>}
+        </p>
+        <p className="mt-2 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
           {t("reports.actualOnly")}
         </p>
       </FleetSection>

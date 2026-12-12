@@ -33,6 +33,16 @@ internal static partial class FleetEndpoints
             .WithName("PublishFleetServiceTemplateVersion").RequirePermission(FleetPermissions.Maintain);
 
         var rules = group.MapGroup("/maintenance-rules");
+        rules.MapPost("/{id:guid}/brief", async (Guid id, HttpContext context, FleetService service,
+            Microsoft.Extensions.Configuration.IConfiguration configuration, CancellationToken ct) =>
+            {
+                context.Response.Headers.CacheControl = "no-store";
+                if (context.User.HasClaim(c => c.Type == GhaylFleet.Framework.Shared.Constants.ClaimConstants.ActorSubject))
+                    return Results.Forbid();
+                return Results.Ok(await service.BriefAsync(id, configuration, ct).ConfigureAwait(false));
+            })
+            .WithMetadata(new SensitiveHttpAuditAttribute())
+            .WithName("SummarizeFleetMaintenance").RequirePermission(FleetPermissions.View);
         rules.MapGet("/{id:guid}/outlook", (Guid id, HttpContext context, FleetService service, CancellationToken ct) =>
             {
                 context.Response.Headers.CacheControl = "no-store";

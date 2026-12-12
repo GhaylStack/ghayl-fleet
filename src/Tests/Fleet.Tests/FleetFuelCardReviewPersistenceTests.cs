@@ -71,6 +71,12 @@ public sealed class FleetFuelCardReviewPersistenceTests(FleetDatabaseFixture dat
             RequestId = Guid.NewGuid(), ExpectedSequence = 4, PreviousDecisionId = fourth.Id
         }, Ct);
         (await session.Service.GetFuelCardReviewAsync(match.EvidenceId, Ct)).Latest.ShouldBe(fifth);
+        var page = await session.Service.GetFuelCardHistoryAsync(match.EvidenceId, null, Ct);
+        page.Items.Select(x => x.Sequence).ShouldBe(new[] { 5, 4, 3, 2, 1 });
+        page.Items.Select(x => x.Reason).ShouldBe(new[] { "verified", "reopen", "disputed", "wrong-link", "verified" });
+        page.BeforeSequence.ShouldBeNull();
+        var older = await session.Service.GetFuelCardHistoryAsync(match.EvidenceId, 3, Ct);
+        older.Items.Select(x => x.Sequence).ShouldBe(new[] { 2, 1 });
 
         await using var read = database.Open(tenant);
         var history = await read.Db.FuelCardDecisions.OrderBy(x => x.Sequence).ToArrayAsync(Ct);
@@ -103,6 +109,8 @@ public sealed class FleetFuelCardReviewPersistenceTests(FleetDatabaseFixture dat
         linked.State.ShouldBe("matched");
         linked.Sequence.ShouldBe(1);
         linked.EvidenceId.ShouldBe(match.EvidenceId);
+        await using var anotherTenant = database.Open(Guid.NewGuid().ToString("N"), permissions: [FleetPermissions.Manage]);
+        await Should.ThrowAsync<CustomException>(() => anotherTenant.Service.GetFuelCardHistoryAsync(match.EvidenceId, null, Ct));
         await using var staleAll = database.Open(tenant, permissions: [FleetPermissions.Manage],
             freshPermissions: [FleetPermissions.Manage]);
         (await Should.ThrowAsync<CustomException>(() => staleAll.Service.GetFuelCardReviewAsync(match.EvidenceId, Ct)))

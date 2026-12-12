@@ -12,8 +12,7 @@ namespace GhaylFleet.Modules.Fleet;
 
 internal static partial class FleetEndpoints
 {
-    // Deliberately absent from MapFleetEndpoints. A qualified host must supply its
-    // trusted resolver and verify redaction through every proxy and tracing layer.
+    // Mapped from FleetModule with a host-owned deployment policy.
     internal static void MapApprovedTripRouting(RouteGroupBuilder group, IFleetTripRouteApproval approval)
     {
         ArgumentNullException.ThrowIfNull(approval);
@@ -23,6 +22,7 @@ internal static partial class FleetEndpoints
                 {
                     context.Response.Headers.CacheControl = "no-store";
                     await access.RequireCurrentPermissionAsync(FleetPermissions.Dispatch, ct).ConfigureAwait(false);
+                    if (context.User.HasClaim(c => c.Type == "act_sub")) return Results.Forbid();
                     var request = await ReadRoutePreviewAsync(context.Request, ct).ConfigureAwait(false);
                     if (request is null) return Results.BadRequest();
                     var preview = await service.PreviewTripRouteAsync(id, request, approval, ct).ConfigureAwait(false);

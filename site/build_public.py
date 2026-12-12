@@ -200,7 +200,7 @@ def public_intro(text, lang):
             f'<section class="doc-section" id="quickstart"><h2>{start}</h2><p>{body}</p></section>' + text[end:])
 
 
-VERSION = "v1.0.0"
+VERSION = "v1.1.0"
 PROJECT = "https://github.com/GhaylStack/ghayl-fleet"
 PAGES_BASE = "https://ghaylstack.github.io/ghayl-fleet/"
 ZIP_NAME = f"ghayl-fleet-{VERSION}.zip"
@@ -208,17 +208,100 @@ DOWNLOAD = f"{PROJECT}/releases/download/{VERSION}/{ZIP_NAME}"
 NOTES = f"{PROJECT}/releases/tag/{VERSION}"
 
 
+CHECKSUMS = f"{PROJECT}/releases/download/{VERSION}/SHA256SUMS"
+GUIDES = {
+    "docs/OPERATOR-GUIDE.md": ("Operator guide", "دليل المشغّل"),
+    "docs/integrations/README.md": ("Integrations", "التكاملات"),
+    "docs/integrations/routing.md": ("Route setup and map rights", "إعداد التوجيه وحقوق الخرائط"),
+    "src/Modules/Fleet/API-CONTRACT.md": ("API contract", "عقد API"),
+    "docs/OPERATIONS.md": ("Operations and backups", "التشغيل والنسخ الاحتياطي"),
+    "KNOWN-LIMITATIONS.md": ("Support limits", "حدود الدعم"),
+}
+SOURCE_LINKS = {f"{PROJECT}/blob/{VERSION}/{path}": names for path, names in GUIDES.items()}
+# Only reviewed product screenshots. No directory glob or runtime capture bundle.
+TOUR = {
+    "route-en.png": (ROOT / "assets/tour/route-en.png", "85e95c1048c077ba9e5aa634e61bdbcec9f5efcd326662c8d831d9e184f288e0"),
+    "route-ar.png": (ROOT / "assets/tour/route-ar.png", "7d038e3dcf75dff3c4f3df2565c5d5c0610cfbf74164af7d42945a4af428a5bf"),
+    "vehicle.png": (ROOT.parent / "docs/marketing/previews/real-vehicle-ar-desktop.png", "9523180da790a0b7dcefb2937759f74e1adef8d954a4da34d61081b665229066"),
+    "overview.png": (ROOT.parent / "docs/marketing/previews/real-overview-ar-mobile.png", "543879da7457563eaf20665aa5cb625291551c527c7bc806258f345ce59ef171"),
+}
+
+
+def tour_images(data):
+    for name, (path, checksum) in TOUR.items():
+        require(path.resolve().is_relative_to(ROOT.parent) and not path.is_symlink(), "Unsafe tour image")
+        content = path.read_bytes()
+        require(sha256(content).hexdigest() == checksum, "Unreviewed tour image")
+        data["assets/tour/" + name] = content
+
+
+def product_tour(lang):
+    def t(en, ar):
+        return ar if lang == "ar" else en
+
+    def figure(name, width, height, title):
+        url = "assets/tour/" + name
+        label = t("Enlarge", "تكبير")
+        return (f'<figure><a href="{url}" data-enlarge aria-label="{label} · {title}">'
+                f'<img loading="lazy" decoding="async" width="{width}" height="{height}" src="{url}" alt="{title}"/>'
+                f'</a><figcaption>{title}</figcaption></figure>')
+
+    heading = t("Inside the web app", "جولة داخل التطبيق")
+    description = t("Actual screens from a test workspace with synthetic records. Open any image to enlarge it.",
+                    "لقطات فعلية من مساحة اختبار بسجلات اصطناعية. افتح أي صورة لتكبيرها.")
+    routes = t("Driving estimate", "تقدير القيادة")
+    vehicle = t("Vehicle and overview", "المركبة والنظرة العامة")
+    desktop = figure("route-en.png", 1366, 960, t("Driving time and distance in Mutrah", "زمن القيادة والمسافة في مطرح"))
+    phone = figure("route-ar.png", 390, 960, t("Route estimate in Arabic", "تقدير المسار بالعربية"))
+    history = figure("vehicle.png", 1440, 1100, t("Vehicle record after a 25 km trip", "سجل المركبة بعد رحلة مسافتها ٢٥ كم"))
+    overview = figure("overview.png", 360, 800, t("Quick actions on mobile web", "الإجراءات السريعة على متصفح الهاتف"))
+    close = t("Close image", "إغلاق الصورة")
+    return f"""<section id="tour" class="section container tour" aria-labelledby="tour-title">
+<div class="section-heading"><div><span class="eyebrow">Ghayl Fleet</span><h2 id="tour-title">{heading}</h2></div><p>{description}</p></div>
+<div class="audience-switch" data-tour-controls hidden>
+<button type="button" aria-pressed="true" aria-controls="tour-driving">{routes}</button>
+<button type="button" aria-pressed="false" aria-controls="tour-vehicles">{vehicle}</button>
+</div>
+<div class="tour-pair" id="tour-driving">{desktop}{phone}</div>
+<div class="tour-pair" id="tour-vehicles">{history}{overview}</div>
+<dialog id="zoom" aria-labelledby="zoom-label"><form method="dialog"><button class="button button-quiet" type="submit" autofocus>{close} ×</button></form><div id="zoom-label"></div></dialog>
+</section>"""
+
+
+def source_page(text, name, lang, base, data):
+    i = int(lang == "ar")
+    title = re.search(r"<title>([^<]+)</title>", text)[1]
+    description = re.search(r'<meta content="([^"]+)" name="description"', text)[1]
+    image = base + "assets/tour/route-en.png"
+    require("assets/tour/route-en.png" in data, "Missing product image")
+    social = {"og:type": "website", "og:title": title, "og:description": description, "og:url": base + name,
+              "og:site_name": "Ghayl Fleet", "og:locale": ("en_US", "ar_OM")[i], "og:image": image,
+              "og:image:alt": ("Driving estimate using synthetic trip data", "تقدير قيادة برحلة افتراضية")[i]}
+    tags = "".join(f'<meta property="{key}" content="{escape(value, quote=True)}">' for key, value in social.items())
+    text = text.replace("</head>", tags + '<meta name="twitter:card" content="summary_large_image"></head>')
+    if name.startswith("docs"):
+        links = "".join(f'<li><a href="{url}">{label[i]}</a></li>' for url, label in SOURCE_LINKS.items())
+        return text.replace("<!--operator-links-->", '<ul class="guide-links">' + links + '</ul>')
+    tour = ("Screenshots", "لقطات التطبيق")[i]
+    repo = ("View on GitHub", "المستودع على GitHub")[i]
+    return (text.replace("<!--product-tour-->", product_tour(lang))
+            .replace("<!--tour-link-->", f'<a href="#tour">{tour}</a>')
+            .replace("<!--source-actions-->", f'<div class="source-links"><a href="{PROJECT}">{repo}</a> · <a href="{NOTES}">{VERSION}</a></div>'))
+
+
 def source_links(lang, checksum):
     download, notes, repo = (("تنزيل الحزمة", "ملاحظات الإصدار", "المستودع") if lang == "ar" else
                              ("Download package", "Release notes", "Repository"))
     return (f'<p><a href="{DOWNLOAD}">{download} <bdi dir="ltr">({ZIP_NAME})</bdi></a></p>'
             f'<p style="overflow-wrap:anywhere">SHA-256 <bdi dir="ltr">{checksum}</bdi></p>'
-            f'<p><a href="{NOTES}">{notes}</a> · <a href="{PROJECT}">{repo}</a></p>')
+            f'<p><a href="{CHECKSUMS}">SHA256SUMS</a> · <a href="{NOTES}">{notes}</a> · <a href="{PROJECT}">{repo}</a></p>')
 
 
 def render(meta, folder, *, source_digest=None):
     base = meta["base"]
     data = validated_assets(base)
+    if source_digest:
+        tour_images(data)
     captures = media(meta, folder, data)
     data["robots.txt"] = ("User-agent: *\nAllow: /\nSitemap: " + base + "sitemap.xml\n").encode()
     data[".nojekyll"] = b""
@@ -232,6 +315,8 @@ def render(meta, folder, *, source_digest=None):
             lang = "en" if ".en." in name else "ar"
             label = ("Release " if lang == "en" else "الإصدار ") + '<bdi dir="ltr">' + meta["version"] + "</bdi>"
             text = replace_block(text, "build-label", label)
+            if source_digest:
+                text = source_page(text, name, lang, base, data)
             if name.startswith("docs"):
                 if source_digest:
                     links = source_links(lang, source_digest)
@@ -262,7 +347,7 @@ def render(meta, folder, *, source_digest=None):
     if meta["installer"]:
         external.add(meta["installer"]["url"])
     if source_digest:
-        external.update((PROJECT, NOTES, DOWNLOAD))
+        external.update((PROJECT, NOTES, DOWNLOAD, CHECKSUMS, *SOURCE_LINKS))
     else:
         require(all(meta["private_archive_sha256"].encode() not in payload for payload in data.values()),
                 "Private archive digest must stay outside public files")
@@ -298,7 +383,7 @@ def build_source(archive, destination):
     meta = dict(base=PAGES_BASE, version=VERSION, notes=None, installer=None, captures=[])
     data = render(meta, archive.parent, source_digest=checksum)
     receipt = dict(site_sha=sha, source_sha=sha, version=VERSION, base=PAGES_BASE, captures=0,
-                   release_sha256=checksum)
+                   release_sha256=checksum, screenshots=len(TOUR))
     write_stage(data, destination, receipt)
 
 

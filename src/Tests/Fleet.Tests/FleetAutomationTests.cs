@@ -52,6 +52,7 @@ public sealed class FleetAutomationTests(FleetDatabaseFixture database)
         builder.Services.AddApiVersioning();
         var jobs = Substitute.For<IRecurringJobManager>();
         builder.Services.AddSingleton(jobs);
+        builder.Services.AddSingleton(_ => new GhaylFleet.Modules.Fleet.Services.FleetRouteDeployment(null, null));
         await using var app = builder.Build();
         new FleetModule().MapEndpoints(app);
         jobs.Received(1).AddOrUpdate(FleetMaintenanceAutomationJob.RecurringJobId,

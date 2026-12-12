@@ -1,10 +1,12 @@
 # First run · التشغيل الأول
 
-[Download and verify v1.0.0 · تنزيل الإصدار والتحقق من بصمته](../START-HERE.md#source-zip) · [Support · نطاق الدعم](../KNOWN-LIMITATIONS.md)
+[Download and verify v1.1.0 · تنزيل الإصدار والتحقق من بصمته](../START-HERE.md#source-zip) · [Support · نطاق الدعم](../KNOWN-LIMITATIONS.md)
 
 شغّل الويب والخادم على جهازك باستخدام Docker مع حاويات Linux وCompose v2. تعمل أدوات البناء داخل الحاويات ولا يلزم تثبيت .NET أو Node.js أو Python محليًا. هذه التعليمات مخصصة لعناوين `HTTP localhost`. راجع [دليل العمليات](OPERATIONS.md) قبل إتاحة النظام عبر الشبكة.
 
 Run the web app and server locally using Docker with Linux containers and Compose v2. Containers provide the build tools, so you can skip installing .NET, Node.js and Python on the host. These steps use `HTTP localhost`. Read the [operations guide](OPERATIONS.md) before allowing network access.
+
+**ترقية من إصدار سابق؟** انتقل إلى [الترقية](#upgrade) قبل تشغيل الإعداد. **Already running Fleet?** Follow [Upgrade](#upgrade) before starting.
 
 ## 1. Prepare · التجهيز
 
@@ -97,6 +99,24 @@ docker compose up -d
 ```
 
 إعادة تشغيل سكربت التجهيز تفحص `.env` الموجود ولا تغيّر كلمات مروره. تغيير `SEED_ADMIN_PASSWORD` في الملف بعد إنشاء المستخدم لا يغيّر كلمة مرور حسابه؛ استخدم إعدادات الحساب أو استعادة كلمة المرور. / Rerunning setup validates the existing `.env` without changing its credentials. Changing `SEED_ADMIN_PASSWORD` after the user exists does not change that account's password; use account settings or password recovery.
+
+## Upgrade
+
+### ترقية تثبيت Docker قائم من v1.0.0
+
+1. سجّل اسم مشروع Compose الفعلي وملفات التجاوز وأسماء وحدات التخزين. أوقف الكتابة وخذ [نسخة منسقة](OPERATIONS.md#backups) تشمل قواعد البيانات والملفات ومفاتيح الحماية وملف الإعدادات. اختبر الاستعادة والترقية على نسخة معزولة أولًا.
+2. فكّ v1.1.0 في مجلد جديد. انقل نسخة خاصة من ملف `deploy/docker/.env` الأصلي إلى المسار المقابل، وقارنها بـ `.env.example` الجديد. حافظ على المفاتيح وكلمات المرور واسم المشروع ومسارات التخزين. لا تولّد ملفًا بديلًا ولا تشغّل نسختين على البيانات نفسها.
+3. بعد إيقاف الإصدار السابق بواسطة `docker compose stop` من مجلد `deploy/docker` القديم، استخدم أمر التشغيل أعلاه في المجلد الجديد مع اسم المشروع وخيارات التجاوز نفسها. في التثبيت المخصص استخدم أوامر Compose المطابقة لإعدادك. لا تستخدم `down -v`.
+4. تأكد من نجاح الترحيل والجاهزية. تحقق من ظهور السجلات السابقة والملفات والصلاحيات قبل استئناف الكتابة. إذا لزم الرجوع فاتبع [دليل الاستعادة](OPERATIONS.md#upgrade-and-rollback).
+
+### Existing Docker installations on v1.0.0
+
+1. Record your effective Compose project name, overrides and volume names. Pause writes, then take a [coordinated backup](OPERATIONS.md#backups) of all databases, files, protection keys and configuration. Rehearse recovery and upgrade on an isolated copy.
+2. Extract v1.1.0 into a new folder. Privately copy the original `deploy/docker/.env` to the corresponding path and compare it with the new `.env.example`. Preserve credentials, keys, project name and storage mounts. Never regenerate secrets for an existing database or point two installations at the same data.
+3. Stop the old installation with `docker compose stop` in its `deploy/docker` directory. Start from the new directory using the commands above with the same project name and overrides. For customized deployments use your matching Compose options. Avoid `down -v`, which removes volumes.
+4. Check migration status and readiness, then verify previous records, files and permissions before reopening writes. See [upgrade and rollback](OPERATIONS.md#upgrade-and-rollback) for recovery.
+
+[Optional integrations · التكاملات الاختيارية](integrations/README.md) · [Operator guide · دليل المستخدم](OPERATOR-GUIDE.md) · [API](../src/Modules/Fleet/API-CONTRACT.md)
 
 ## If something fails · عند حدوث مشكلة
 

@@ -27,6 +27,7 @@ export function submission(d: Draft) {
   const meter = d.meter.trim();
   if (
     !/^\d{1,9}(\.\d{1,3})?$/.test(meter) ||
+    Number(meter) > 100000000 ||
     !d.captureGrant ||
     !Number.isSafeInteger(d.expectedVehicleRevision) ||
     d.expectedVehicleRevision < 1 ||
@@ -112,6 +113,13 @@ export function sameScope(
   );
 }
 
+export function canInspect(rights: readonly string[]) {
+  return (
+    rights.includes("Permissions.Fleet.View") &&
+    rights.includes("Permissions.Fleet.Maintain")
+  );
+}
+
 export const schema =
   "CREATE TABLE queue(id TEXT PRIMARY KEY,state TEXT NOT NULL,draft TEXT NOT NULL,payload TEXT)";
 export function operations(
@@ -156,6 +164,15 @@ export function operations(
           "UPDATE queue SET state=? WHERE id=? AND payload IS NOT NULL",
           state,
           id,
+        ),
+      ),
+    // A vehicle can have more than one draft. Remove them atomically when
+    // the server denies this vehicle, including drafts awaiting a retry.
+    revoke: (vehicleId: string) =>
+      withDatabase((db) =>
+        db.runAsync(
+          "DELETE FROM queue WHERE json_extract(draft, '$.vehicleId')=?",
+          vehicleId,
         ),
       ),
     remove: (id: string) =>

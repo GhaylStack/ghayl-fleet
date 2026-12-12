@@ -45,7 +45,15 @@
     location.replace(alternate.href);
     return;
   }
-  let theme = readPreference("ghayl-fleet-site-theme") === "light" ? "light" : "dark";
+  const prefersLight = window.matchMedia("(prefers-color-scheme: light)");
+  let explicitTheme = readPreference("ghayl-fleet-site-theme");
+  let theme = explicitTheme === "light" || explicitTheme === "dark"
+    ? explicitTheme : (prefersLight.matches ? "light" : "dark");
+  prefersLight.addEventListener?.("change", () => {
+    if (explicitTheme) return;
+    theme = prefersLight.matches ? "light" : "dark";
+    applyTheme();
+  });
   let audience = "owner";
   let toastTimeout;
   const themeButton = document.querySelector("[data-theme-toggle]");
@@ -88,6 +96,7 @@
 
   themeButton?.addEventListener("click", () => {
     theme = theme === "dark" ? "light" : "dark";
+    explicitTheme = theme;
     savePreference("ghayl-fleet-site-theme", theme);
     applyTheme();
   });
@@ -136,6 +145,36 @@
     });
   });
 
+  const tour = document.querySelector("[data-tour-controls]");
+  if (tour) {
+    const choices = Array.from(tour.querySelectorAll("button"));
+    function selectPair(selected) {
+      for (const choice of choices) {
+        choice.setAttribute("aria-pressed", String(choice === selected));
+        document.getElementById(choice.getAttribute("aria-controls")).hidden = choice !== selected;
+      }
+    }
+    choices.forEach(choice => choice.addEventListener("click", () => selectPair(choice)));
+    selectPair(choices[0]);
+    tour.hidden = false;
+    const zoom = document.getElementById("zoom");
+    if (zoom?.showModal) {
+      document.querySelectorAll("[data-enlarge]").forEach(link => link.addEventListener("click", event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        const image = link.querySelector("img").cloneNode();
+        image.loading = "eager";
+        document.getElementById("zoom-label").textContent = image.alt;
+        zoom.querySelector("img")?.remove();
+        zoom.append(image);
+        zoom.showModal();
+      }));
+      zoom.addEventListener("click", event => {
+        if (event.target === zoom) zoom.close();
+      });
+    }
+  }
+
   function showToast(message) {
     const toast = document.querySelector("[data-toast]");
     if (!toast) return;
@@ -174,7 +213,7 @@
     const sections = Array.from(document.querySelectorAll(".doc-section"), section => ({
       id: section.id,
       title: section.querySelector("h2").textContent,
-      text: normalize(section.textContent)
+      text: normalize(Array.from(section.children, child => child.textContent).join(" "))
     }));
     function findTopics() {
       const query = normalize(input.value.trim());
@@ -191,6 +230,22 @@
       status.textContent = query ? (language === "ar" ? "عدد النتائج " : "Matching sections ") + matches.length : "";
     }
     input.addEventListener("input", findTopics);
+    input.addEventListener("keydown", event => {
+      if (event.key === "Escape") {
+        input.value = "";
+        findTopics();
+      } else if (event.key === "Enter" && results.firstElementChild) {
+        event.preventDefault();
+        results.querySelector("a").click();
+      }
+    });
+    results.addEventListener("click", event => {
+      const link = event.target.closest("a");
+      if (!link) return;
+      const target = document.getElementById(link.hash.slice(1));
+      target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+    });
     search.hidden = false;
     findTopics();
   }

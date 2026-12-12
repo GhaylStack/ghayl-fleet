@@ -1,19 +1,59 @@
+<p align="center">
+  <a href="https://ghaylstack.github.io/ghayl-fleet/index.en.html"><img src="branding/showcase/cover.svg" width="100%" alt="Ghayl Fleet · Vehicles, trips and maintenance"></a>
+</p>
+
+<p align="center"><strong>Follow each vehicle from booking to service.</strong><br>
+Manage vehicles, driver schedules and operating costs on your own server. Work in English or Arabic without a required paid subscription.</p>
+
+<p align="center">
+  <a href="https://github.com/GhaylStack/ghayl-fleet/releases/download/v1.1.0/ghayl-fleet-v1.1.0.zip"><strong>Download ZIP</strong></a> ·
+  <a href="START-HERE.md#source-zip"><strong>Verify and start</strong></a> ·
+  <a href="https://ghaylstack.github.io/ghayl-fleet/docs.en.html"><strong>Guide</strong></a> ·
+  <a href="https://ghaylstack.github.io/ghayl-fleet/index.en.html">Website</a> ·
+  <a href="https://github.com/GhaylStack/ghayl-fleet/releases/tag/v1.1.0">v1.1.0</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/GhaylStack/ghayl-fleet/actions/workflows/ci.yml"><img alt="Fleet acceptance" src="https://github.com/GhaylStack/ghayl-fleet/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/GhaylStack/ghayl-fleet/actions/workflows/install-acceptance.yml"><img alt="Installation and recovery" src="https://github.com/GhaylStack/ghayl-fleet/actions/workflows/install-acceptance.yml/badge.svg?branch=main"></a>
+</p>
+
+<p align="center"><strong>English</strong> · <a href="README.ar.md">العربية</a></p>
+
 # Ghayl Fleet
 
-[العربية](README.ar.md) · [Website](https://ghaylstack.github.io/ghayl-fleet/) · [Release v1.0.0](https://github.com/GhaylStack/ghayl-fleet/releases/tag/v1.0.0) · [Download ZIP](https://github.com/GhaylStack/ghayl-fleet/releases/download/v1.0.0/ghayl-fleet-v1.0.0.zip) · [First run](docs/FIRST-RUN.md)
+Start with one vehicle or organize multiple units. Choose a personal, team or organization profile, then set the workspace currency, time zone and approval policy.
 
-Manage vehicles, drivers, trips and maintenance in a self-hosted workspace in English or Arabic. The web app and server run without a paid subscription.
+| Task | What you can do |
+| --- | --- |
+| Prepare vehicles | Map CSV columns, preview import errors, check documents and readiness, and open a vehicle record by QR after signing in. |
+| Dispatch | Check availability against the calendar, approve and schedule trips, resolve conflicts and record departure and return readings. |
+| Maintain vehicles | Turn inspection defects into work orders and track service intervals, stock, parts, warranties and tires. |
+| Track costs | Record fuel in litres and charging in kWh. Reconcile fuel-card CSV transactions against existing entries. |
+| Report | Select the date range and vehicle scope, then export CSV, XLSX or PDF with the appropriate permissions. |
 
-- Check the calendar and driver and vehicle availability before booking.
-- Schedule inspections and recurring service, manage work orders and track parts.
-- Record liquid fuel in litres and EV charging in kWh, with separate costs.
-- Preview vehicle CSV imports and export filtered reports to CSV, XLSX and PDF with the appropriate permissions.
+The web app and server run independently. Distance and duration estimates require optional OSRM setup and regional road data. See [optional integrations](docs/integrations/README.md) and [support limits](KNOWN-LIMITATIONS.md) for tracking, diagnostics and native mobile clients.
 
-The stable release covers the web app and server. See [support limits](KNOWN-LIMITATIONS.md) for native mobile apps, tracking, routing and OBD-II.
+## From overview to vehicle history
+
+These screenshots show an earlier web build connected to PostgreSQL with synthetic records. The vehicle page shows the saved odometer after a 25 km trip. The phone image shows a mobile browser.
+
+<p align="center">
+  <a href="docs/marketing/previews/real-overview-ar-mobile.png"><img src="docs/marketing/previews/real-overview-ar-mobile.png" width="23%" alt="Mobile browser overview with synthetic data"></a>
+  <a href="docs/marketing/previews/real-vehicle-ar-desktop.png"><img src="docs/marketing/previews/real-vehicle-ar-desktop.png" width="73%" alt="Synthetic vehicle after reloading its record"></a>
+</p>
 
 ## Start locally
 
-[Verify and extract the archive](START-HERE.md#source-zip). Use Docker with Linux containers, Compose v2 and internet access for the first build. Run these commands from the extracted folder on Linux or WSL2.
+[Verify and extract the ZIP](START-HERE.md#source-zip) into a short path. Use Docker with Linux containers, Compose v2 and an internet connection for the first build. [First run](docs/FIRST-RUN.md) · [Upgrade an existing installation](docs/FIRST-RUN.md#upgrade)
+
+**Windows with Docker Desktop** — from the extracted release folder
+
+```powershell
+.\run-local.cmd
+```
+
+**Linux / WSL2**
 
 ```sh
 cd deploy/docker

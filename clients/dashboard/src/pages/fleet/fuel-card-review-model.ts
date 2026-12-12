@@ -179,6 +179,23 @@ export const decisions = {
   reopen: ["correct", "reopen", "unmatched"],
 } as const;
 export type Choice = keyof typeof decisions;
+export function historyPage(value: unknown, newest: number) {
+  const p = object(value);
+  check(Array.isArray(p.items) && p.items.length === Math.min(newest, limit));
+  const items = p.items.map((x, index) => {
+    const r = object(x);
+    const choice = (Object.keys(decisions) as Choice[]).find(key => {
+      const [action, reason, state] = decisions[key];
+      return r.action === action && r.reason === reason && r.state === state;
+    });
+    check(choice && revision(r.sequence) === newest - index);
+    return { sequence: newest - index, choice, reviewedOnUtc: time(r.reviewedOnUtc) };
+  });
+  const beforeSequence = newest > limit ? newest - limit + 1 : null;
+  check((p.beforeSequence ?? null) === beforeSequence);
+  return { items, beforeSequence };
+}
+
 export function options(r: Review): Choice[] {
   switch (r.latest?.state) {
     case "matched":

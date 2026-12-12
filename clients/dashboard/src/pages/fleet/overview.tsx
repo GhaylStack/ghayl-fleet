@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
+import { useAuth } from "@/auth/use-auth";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
@@ -30,20 +32,24 @@ import { useFleet } from "./context";
 import { fleetKey } from "./model";
 function alertPath(alert: FleetAlert) {
   const entity = alert.entityType.toLowerCase();
+  const filter = "?alertId=" + encodeURIComponent(alert.entityId);
   if (entity === "vehicle") return `/fleet/vehicles/${alert.entityId}`;
-  if (entity === "driver") return "/fleet/drivers";
+  if (entity === "driver") return "/fleet/drivers" + filter;
   if (entity === "trip") return "/fleet/trips?status=pending-approval";
-  if (entity === "part") return "/fleet/parts";
+  if (entity === "part") return "/fleet/parts" + filter;
   if (entity === "service-plan" || entity === "serviceplan")
-    return "/fleet/service-plans";
+    return "/fleet/service-plans" + filter;
   return "/fleet/work-orders";
 }
 export function FleetOverview() {
   const { t, i18n } = useTranslation("fleet");
   const { tenant, can, settings } = useFleet();
   const format = useFleetFormat();
+  const { user, impersonation } = useAuth();
+  const [allAlerts, setAllAlerts] = useState(false);
+  const local = (en: string, ar: string) => i18n.language.startsWith("ar") ? ar : en;
   const query = useQuery({
-    queryKey: ["fleet", tenant, "summary"],
+    queryKey: ["fleet", tenant, "summary", user?.id, impersonation?.actorUserId],
     queryFn: fleetSummary,
     staleTime: 15_000,
   });
@@ -109,7 +115,7 @@ export function FleetOverview() {
           )}
         </section>
       )}
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <div className="fleet-overview-metrics grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Metric
           title={t("metric.totalVehicles")}
           value={format.number(data.totalVehicles, 0)}
@@ -149,7 +155,7 @@ export function FleetOverview() {
       )}
       <div className="grid gap-5 lg:grid-cols-[1.2fr_1fr]">
         <FleetSection title={t("overview.actionCenter")}>
-          <div className="mb-4 grid grid-cols-3 gap-3">
+          <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
             {[
               {
                 key: "overdueServices",
@@ -170,7 +176,8 @@ export function FleetOverview() {
               <Link
                 key={item.key}
                 to={item.to}
-                className="rounded-lg bg-[var(--color-muted)] p-3"
+                className="fleet-action-tile flex items-center justify-between gap-2 rounded-lg p-3 sm:block"
+                data-attention={item.value > 0}
               >
                 <p className="text-lg font-semibold tabular-nums">
                   {format.number(item.value, 0)}
@@ -187,19 +194,23 @@ export function FleetOverview() {
               {t("overview.noAlerts")}
             </div>
           ) : (
+            <div>
             <ul className="divide-y divide-[var(--color-border)]">
-              {data.alerts.slice(0, 10).map((alert, index) => (
+              {data.alerts.slice(0, allAlerts ? undefined : 6).map((alert, index) => (
                 <li key={`${alert.kind}-${alert.entityId}-${index}`}>
                   <Link
                     to={alertPath(alert)}
-                    className="flex items-start gap-3 py-3.5"
+                    className="fleet-alert-link flex items-start gap-3 rounded-md px-2 py-3.5"
                   >
                     <span
                       aria-hidden
                       className={`mt-1.5 size-2 shrink-0 rounded-full ${alert.severity === "critical" || alert.severity === "danger" ? "bg-[var(--color-destructive)]" : "bg-[var(--color-warning)]"}`}
                     />
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium">
+                      <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
+                        <span className={`fleet-badge fleet-badge-${alert.severity === "critical" || alert.severity === "danger" ? "danger" : "warning"}`}>
+                          {alert.severity === "critical" || alert.severity === "danger" ? t("value.critical") : local("Review", "للمراجعة")}
+                        </span>
                         {t(
                           i18n.exists(`alert.${alert.kind}`, { ns: "fleet" })
                             ? fleetKey(`alert.${alert.kind}`)
@@ -215,11 +226,18 @@ export function FleetOverview() {
                         </p>
                       )}
                     </div>
-                    <ArrowUpRight className="mt-1 size-4 shrink-0 text-[var(--color-muted-foreground)] rtl:-scale-x-100" />
+                    <span className="sr-only">{t("common.view")}</span>
+                    <ArrowUpRight aria-hidden className="mt-1 size-4 shrink-0 text-[var(--color-muted-foreground)] rtl:-scale-x-100" />
                   </Link>
                 </li>
               ))}
             </ul>
+            {data.alerts.length > 6 && <Button type="button" variant="outline" aria-expanded={allAlerts}
+              onClick={() => setAllAlerts(!allAlerts)} className="mt-3">
+              {allAlerts ? local("Show fewer alerts", "عرض تنبيهات أقل") :
+                local("Show all alerts", "عرض جميع التنبيهات") + " (" + format.number(data.alerts.length) + ")"}
+            </Button>}
+            </div>
           )}
         </FleetSection>
         <FleetSection title={t("overview.recentActivity")}>

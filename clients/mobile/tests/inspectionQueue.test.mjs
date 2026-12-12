@@ -129,3 +129,34 @@ test("only a matching inspection acknowledgment can remove a submitted item", ()
   ])
     assert.equal(acknowledged(value, draft.vehicleId), false);
 });
+
+test("explicit vehicle revocation erases all affected drafts without deleting another vehicle", async (t) => {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  db.exec(schema);
+  const adapter = {
+    runAsync: async (q, ...p) => db.prepare(q).run(...p),
+    getFirstAsync: async (q, ...p) => db.prepare(q).get(...p),
+    getAllAsync: async (q, ...p) => db.prepare(q).all(...p),
+  };
+  const queue = operations((fn) => fn(adapter));
+  await queue.save(draft);
+  await queue.freeze(draft.operationId);
+  await queue.save({ ...draft, operationId: "second" });
+  await queue.save({ ...draft, operationId: "own", vehicleId: "other" });
+  await queue.revoke(draft.vehicleId);
+  assert.deepEqual(
+    (await queue.list()).map((r) => r.id),
+    ["own"],
+  );
+  await assert.rejects(queue.freeze(draft.operationId));
+});
+test("online inspection access requires both rights and the supported reading range", async () => {
+  const { canInspect } = await import("../src/inspectionQueue.ts");
+  const view = "Permissions.Fleet.View",
+    maintain = "Permissions.Fleet.Maintain";
+  assert.ok(canInspect([view, maintain]));
+  assert.equal(canInspect([view]), false);
+  assert.equal(canInspect([maintain]), false);
+  assert.equal(submission({ ...draft, meter: "100000000.001" }), null);
+});

@@ -34,6 +34,9 @@ internal static partial class FleetEndpoints
         MapAutomation(group);
         MapFinance(group);
         MapCharging(group);
+        MapFuelCards(group);
+        MapDevices(group);
+        MapCostSources(group);
         MapMaintenanceTemplates(group);
         MapPurchasing(group);
         MapTires(group);

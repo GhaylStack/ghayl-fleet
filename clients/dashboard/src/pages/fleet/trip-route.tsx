@@ -17,7 +17,7 @@ import {
   type PreviewFleetTripRouteRequest,
 } from "./trip-route-model";
 
-type Result = Preview | { status: "stale" | "loading" | "ready" };
+type Result = Preview | { status: "stale" | "loading" | "ready" | "bounds" };
 const blank = (key: number) => ({ key, latitude: "", longitude: "" });
 
 function EstimateResult({ result }: { result: Result | null }) {
@@ -96,6 +96,9 @@ function StopEditor({
     const stops = orderedStops(rows);
     if (!vehicleId) return setResult({ status: "ready" });
     if (!stops) return setResult({ status: "invalid-stops" });
+    if (stops.some(({ latitude, longitude }) =>
+      latitude < 23.607 || latitude > 23.632 || longitude < 58.548 || longitude > 58.581,
+    )) return setResult({ status: "bounds" });
     active.current?.abort();
     const controller = new AbortController();
     active.current = controller;
@@ -166,7 +169,7 @@ function StopEditor({
           />
         </>
       )}
-      <p id={id}>{t("limits")}</p>
+      <p id={id}>{t("limits")} {t("bounds")}</p>
       {rows.map((row, index) => (
         <fieldset
           key={row.key}
@@ -259,9 +262,42 @@ function Disclosure({
 }) {
   const t = useRouteCopy();
   const [open, setOpen] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [status, setStatus] = useState<"checking" | "disabled" | "unavailable" | "enabled">("checking");
   const id = useId();
+  useEffect(() => {
+    const controller = new AbortController();
+    void apiFetch<{ enabled: boolean; dataset: string | null }>(
+      "/api/v1/fleet/trips/route-coverage",
+      { signal: controller.signal, cache: "no-store", redirect: "error" },
+    ).then((coverage) => {
+      if (!controller.signal.aborted)
+        setStatus(coverage?.enabled === true && coverage.dataset === "mutrah-20261209"
+          ? "enabled" : "disabled");
+    }).catch(() => {
+      if (!controller.signal.aborted) setStatus("unavailable");
+    });
+    return () => controller.abort();
+  }, [attempt]);
+  if (status !== "enabled") return (
+    <div className="space-y-2">
+      <p role="status">{t(status)}</p>
+      {status !== "checking" && (
+        <Button type="button" variant="outline" onClick={() => {
+          setStatus("checking");
+          setAttempt((value) => value + 1);
+        }}>{t("retry")}</Button>
+      )}
+    </div>
+  );
   return (
     <>
+      <p>{t("coverage")}</p>
+      <p dir="ltr" className="text-xs">
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline">{t("contributors")}</a>
+        {" · "}
+        <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer" className="underline">{t("license")}</a>
+      </p>
       <Button
         type="button"
         variant="outline"
@@ -286,7 +322,7 @@ function Disclosure({
 
 export function TripRoutePanel({ record }: { record: FleetRecord }) {
   const t = useRouteCopy();
-  const { can, tenant, tripRoutePreview } = useFleet();
+  const { can, tenant } = useFleet();
   const { user, impersonation } = useAuth();
   const revision = record.revision;
   const scheduled =
@@ -319,23 +355,19 @@ export function TripRoutePanel({ record }: { record: FleetRecord }) {
       className="min-w-0 space-y-3 rounded-xl border border-[var(--color-border)] p-4 text-sm leading-relaxed [overflow-wrap:anywhere]"
     >
       <h2 className="font-semibold">{t("title")}</h2>
-      {tripRoutePreview === true ? (
-        <Disclosure
-          key={JSON.stringify([
-            tenant,
-            user.id,
-            impersonation?.actorUserId,
-            record.id,
-            revision,
-            scheduled,
-          ])}
-          record={record}
-          revision={revision}
-          scheduled={scheduled}
-        />
-      ) : (
-        <p>{t("unavailable")}</p>
-      )}
+      <Disclosure
+        key={JSON.stringify([
+          tenant,
+          user.id,
+          impersonation?.actorUserId,
+          record.id,
+          revision,
+          scheduled,
+        ])}
+        record={record}
+        revision={revision}
+        scheduled={scheduled}
+      />
     </section>
   );
 }

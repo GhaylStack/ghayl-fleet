@@ -28,3 +28,29 @@ h2[data-i18n],h3[data-i18n]{white-space:pre-line}
 #matches a{display:block;color:var(--accent);text-decoration:underline}
 @media(min-width:821px){.docs-nav{max-height:calc(100vh - 145px);overflow:auto;padding:6px}}
 @media(max-width:360px){.header-inner{gap:4px}.brand-wordmark{font-size:12px}.header-actions{gap:3px}}
+
+/* Source release gallery and links */
+.source-links{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-block:16px;color:var(--muted)}
+.source-links a,.guide-links a{color:var(--accent);font-weight:700;text-underline-offset:4px;text-decoration:underline}
+.tour{scroll-margin-block-start:72px}
+.tour .audience-switch{margin-block-end:24px}
+.tour .audience-switch button{min-height:44px}
+.tour [hidden]{display:none!important}
+.tour-pair{display:grid;grid-template-columns:minmax(0,3.5fr) minmax(0,1fr);gap:clamp(12px,2vw,28px);align-items:stretch}
+.tour-pair+.tour-pair:not([hidden]){margin-block-start:24px}
+.tour-pair figure{margin:0;min-width:0;display:flex;flex-direction:column}
+.tour-pair a{cursor:zoom-in;flex:1;display:grid;align-items:center;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow)}
+.tour-pair img{width:100%;height:auto;display:block}
+.tour-pair figcaption{font-weight:500;font-size:1rem;color:var(--muted-strong);margin-block-start:14px}
+#zoom{box-sizing:border-box;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:18px;padding:14px;max-width:96vw;max-height:96dvh;margin:auto}
+#zoom::backdrop{background:#071827da}
+#zoom form{display:flex;justify-content:flex-end}
+#zoom-label{margin-block:10px}
+#zoom img{display:block;height:auto;width:auto;max-width:88vw;max-height:70dvh;margin-inline:auto;object-fit:contain}
+.guide-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:12px;margin-block:24px;padding:0;list-style:none}
+.guide-links a{display:flex;align-items:center;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:10px 15px;background:var(--surface)}
+.guide-links a:hover{border-color:var(--accent)}
+.docs-nav input{min-height:44px;font-size:16px}
+#matches a{padding-block:6px}
+@media(max-width:760px){.tour-pair{grid-template-columns:minmax(0,1fr);gap:26px}.tour-pair figure:last-child{width:min(100%,245px);margin-inline:auto}.tour-pair figcaption{text-align:center}.tour-pair a{border-radius:12px}}
+@media print{.tour .tour-pair[hidden]{display:grid!important}.tour .audience-switch{display:none}}

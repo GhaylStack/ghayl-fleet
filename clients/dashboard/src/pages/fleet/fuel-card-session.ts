@@ -31,7 +31,7 @@ export function useRequest() {
   async function run<T>(
     operation: (
       post: (
-        path: "validate" | "import" | "pending" | "reviewed" | "review" | "decisions",
+        path: "validate" | "import" | "pending" | "reviewed" | "history" | "review" | "decisions",
         body: string,
       ) => Promise<unknown>,
     ) => Promise<T>,

@@ -12,7 +12,7 @@ function identifier(value: string | undefined) {
 const config: ExpoConfig = {
   name: process.env.MOBILE_APP_NAME || brand,
   slug: slug + "-mobile",
-  version: "1.0.0",
+  version: "1.1.0",
   scheme: slug + "mobile",
   userInterfaceStyle: "automatic",
   icon: "./assets/app-icon-dark-1024.png",
@@ -24,7 +24,7 @@ const config: ExpoConfig = {
     package: identifier(process.env.MOBILE_ANDROID_ID),
     adaptiveIcon: {
       foregroundImage: "./assets/android-adaptive-foreground-432.png",
-      backgroundColor: "#081A31",
+      backgroundColor: "#071827",
     },
     ...(process.env.MOBILE_GOOGLE_SERVICES_FILE
       ? { googleServicesFile: process.env.MOBILE_GOOGLE_SERVICES_FILE }
@@ -48,7 +48,7 @@ const config: ExpoConfig = {
         image: "./assets/brand.png",
         imageWidth: 132,
         backgroundColor: "#F8FAFC",
-        dark: { backgroundColor: "#0F172A" },
+        dark: { backgroundColor: "#071827" },
       },
     ],
     ["expo-localization", { supportedLocales: ["ar", "en", "pt"] }],

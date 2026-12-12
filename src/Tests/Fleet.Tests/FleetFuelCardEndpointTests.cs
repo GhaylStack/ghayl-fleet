@@ -37,7 +37,7 @@ public sealed class FleetFuelCardEndpointTests
         app.DataSources.SelectMany(x => x.Endpoints).OfType<RouteEndpoint>().ToArray();
 
     [Fact]
-    public async Task Ordinary_fleet_composition_has_no_fuel_card_endpoint()
+    public async Task Ordinary_fleet_composition_exposes_the_sensitive_fuel_card_routes()
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.Services.AddScoped<FleetService>(_ => throw new InvalidOperationException());
@@ -47,7 +47,14 @@ public sealed class FleetFuelCardEndpointTests
         app.MapGroup(Prefix).MapFleetEndpoints();
         var routes = Routes(app);
         routes.ShouldNotBeEmpty();
-        routes.Any(x => x.RoutePattern.RawText!.Contains("/fuel-cards", StringComparison.OrdinalIgnoreCase)).ShouldBeFalse();
+        var cards = routes.Where(x => x.RoutePattern.RawText!.Contains("/fuel-cards", StringComparison.OrdinalIgnoreCase)).ToArray();
+        cards.Length.ShouldBe(7);
+        foreach (var route in cards)
+        {
+            route.Metadata.GetMetadata<SensitiveHttpAuditAttribute>().ShouldNotBeNull();
+            route.Metadata.GetMetadata<IRequiredPermissionMetadata>().ShouldNotBeNull().RequiredPermissions.Single()
+                .ShouldBe(FleetPermissions.Manage);
+        }
     }
 
     [Fact]
@@ -70,10 +77,10 @@ public sealed class FleetFuelCardEndpointTests
         builder.Services.AddSingleton(access);
         builder.Services.AddSingleton(service);
         await using var app = builder.Build();
-        FleetEndpoints.MapFuelCardCandidate(app.MapGroup(Prefix));
+        FleetEndpoints.MapFuelCards(app.MapGroup(Prefix));
         var routes = Routes(app);
         routes.Select(x => x.RoutePattern.RawText).Order(StringComparer.Ordinal).ToArray().ShouldBe(
-            new[] { "decisions", "import", "pending", "review", "reviewed", "validate" }.Select(x => Prefix + "/fuel-cards/" + x).ToArray());
+            new[] { "decisions", "history", "import", "pending", "review", "reviewed", "validate" }.Select(x => Prefix + "/fuel-cards/" + x).ToArray());
         foreach (var route in routes)
         {
             route.Metadata.GetMetadata<IHttpMethodMetadata>().ShouldNotBeNull().HttpMethods.Single().ShouldBe("POST");
@@ -100,6 +107,11 @@ public sealed class FleetFuelCardEndpointTests
         await routes[0].RequestDelegate.ShouldNotBeNull()(query);
         query.Response.StatusCode.ShouldBe(StatusCodes.Status400BadRequest);
         query.Response.Headers.CacheControl.ToString().ShouldBe("no-store");
+        var delegated = new DefaultHttpContext { RequestServices = app.Services, RequestAborted = Ct };
+        delegated.User.AddIdentity(new System.Security.Claims.ClaimsIdentity(
+            [new System.Security.Claims.Claim("act_sub", actor.ToString())], "Bearer"));
+        await routes[0].RequestDelegate.ShouldNotBeNull()(delegated);
+        delegated.Response.StatusCode.ShouldBe(StatusCodes.Status403Forbidden);
     }
 
     private static HttpRequest Request(Stream body)
@@ -131,6 +143,21 @@ public sealed class FleetFuelCardEndpointTests
         {
             await using var body = new MemoryStream(Encoding.UTF8.GetBytes(invalid));
             await Should.ThrowAsync<CustomException>(() => FleetFuelCardRequest.ReadPendingAsync(Request(body), Ct));
+        }
+    }
+
+    [Fact]
+    public async Task History_requires_a_strict_bounded_cursor()
+    {
+        string body = $$"""{"evidenceId":"{{Evidence}}","beforeSequence":null}""";
+        await using var valid = new MemoryStream(Encoding.UTF8.GetBytes(body));
+        var query = await FleetFuelCardRequest.ReadHistoryAsync(Request(valid), Ct);
+        query.EvidenceId.ShouldBe(Guid.Parse(Evidence));
+        query.BeforeSequence.ShouldBeNull();
+        foreach (string invalid in new[] { "0", "1", "-5", "1.4", "null,\"extra\":1", "null,\"beforeSequence\":5" })
+        {
+            await using var stream = new MemoryStream(Encoding.UTF8.GetBytes(body.Replace("null", invalid, StringComparison.Ordinal)));
+            await Should.ThrowAsync<CustomException>(() => FleetFuelCardRequest.ReadHistoryAsync(Request(stream), Ct));
         }
     }
 

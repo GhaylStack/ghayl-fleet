@@ -1,6 +1,16 @@
 # Operator diagnostic import
 
-This internal service reads one previously captured observation for a vehicle. It has no registered HTTP route, upload, command, connection setting or automatic import. A trusted server must first resolve the installation, an independent local approval registry and an approved read-only source policy. Never construct those from request fields. See [device mapping decisions](DEVICE-MAPPINGS.md).
+## v1.1.0 · استيراد قراءات التشخيص
+
+عند تحديث بيانات المركبة، يستورد الخادم دفعة قراءات معتمدة محليًا ويعرض مصدر أحدث قراءة ووقتها ووحداتها. يقتصر المسار على القراءة. يبقى توافق المحوّل والمركبة الفعليين بحاجة إلى اختبار ميداني.
+
+With [device access and diagnostic consent](DEVICE-MAPPINGS.md), `POST /api/v1/fleet/devices/{vehicleId}/refresh?bindingId=<id>` reads `<vehicle-guid>.captures.json` on the server. Supply a [DeviceBatch](Modules.Fleet/Services/FleetDeviceFeed.cs) with `mappingId`, `mappingRevision`, `from`, `until`, `complete` and 1–50 `captures` with unique capture IDs. Use a half-open UTC interval inside the approved window, at most one day and with microsecond precision. Only assert completeness for independently confirmed coverage. The caller cannot upload files or send vehicle commands.
+
+Read `ingestion` for import state (`disabled`, `unavailable`, `invalid-capture` or `ok`) and `latest` for the separately authorized stored observation. The feed validates the batch before importing each observation. An interrupted import can leave earlier receipts committed. Retry with identical IDs and content. Only a complete, independently attributed batch can contribute to [driver sample summaries](DRIVER-EVIDENCE.md).
+
+## Internal single-observation adapter
+
+A trusted server resolves the installation, local approval registry and approved read-only source policy. Never construct these from request fields.
 
 ```csharp
 var diagnostics = service.Diagnostics(installation, registry, sources);
@@ -20,4 +30,4 @@ The stored profile digest binds the origin and policy revision. Existing unclass
 
 Run the Fleet test filter `FullyQualifiedName~FleetDiagnosticOperator` with the repository test connection pointed at an isolated disposable PostgreSQL instance. Confirm the database case actually ran. The explicit test-only fixture supplies a synthetic coolant observation, pending code and saved frame. It uses the same mapping, validation, normalization, transaction, replay and purge services as any approved source.
 
-Before enabling an operator surface, supply independently verified policy and retention implementations, a qualified read-only adapter, permission and privacy tests at the installed boundary, visible source labels and approved device evidence for supported vehicles. The synthetic fixture must remain in tests.
+Before enabling a real source, supply independently verified policy and retention implementations, a qualified read-only adapter, permission and privacy tests at the installed boundary, visible source labels and approved device evidence for supported vehicles. The synthetic fixture must remain in tests.

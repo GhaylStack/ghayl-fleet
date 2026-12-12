@@ -1,6 +1,8 @@
 # Fleet API contract
 
-Base: `/api/v1/fleet`. Existing bearer authentication and the resolved tenant are mandatory. Bodies and responses use camelCase JSON. No tenant id is accepted from a body. Dates are ISO `YYYY-MM-DD`; timestamps include UTC offset. Canonical measurements are kilometres, litres and engine hours; currency belongs to the workspace.
+**v1.1.0 · العقد الحالي** — تشمل تكلفة المركبة الوقود والشحن والصيانة والمصروفات الإضافية. تعمل مطابقة ملفات الوقود المحلية دون حساب مزوّد. يتطلب تقدير المسار تفعيل بيانات طرق مطرح. يخضع الوصول إلى القراءات وموجز الصيانة لإعدادات المشغّل وصلاحيات المستخدم. راجع [دليل التكاملات](../../../docs/integrations/README.md).
+
+Base: `/api/v1/fleet`. Existing bearer authentication and the resolved tenant are mandatory. Bodies and responses use camelCase JSON. No tenant id is accepted from a body. Dates are ISO `YYYY-MM-DD`; timestamps include UTC offset. Canonical measurements are kilometres, litres, kilowatt-hours and engine hours; currency belongs to the workspace.
 
 Exact C# DTOs/inputs: [core contracts](Modules.Fleet.Contracts/FleetContracts.cs), [finance and warranty contracts](Modules.Fleet.Contracts/FleetFinanceContracts.cs), and [recurring maintenance contracts](Modules.Fleet.Contracts/FleetAutomationContracts.cs). These files are the source of truth for the UI.
 
@@ -18,6 +20,8 @@ The following collections return `{ items, totalCount, page, pageSize }`; query 
 
 Additional server-side filters: `vehicleId` on trips, work-orders, inspections, fuel-entries, service-plans and assignments; `status` on trips and work-orders; `technicalStatus` on vehicles.
 Driver `status=active|inactive` filters the active flag before pagination. Work-order `status=active` includes both open and in-progress orders for stock/maintenance lookups; other work-order status values are matched exactly.
+
+Follow an alert with an optional `alertId=<record-guid>` on `GET /drivers`, `GET /parts` or `GET /service-plans`. It narrows the authorized query to that record before paging. Other filters still apply.
 
 Vehicle, driver, part and work-order lists also accept `permission=Permissions.Fleet.Dispatch` (or Manage/Maintain/Approve/View) to populate operation-specific lookups. This requires the requested permission and applies its organizational grants before pagination; omission retains the normal View scope. The endpoint still requires Fleet.View. Use `permission=Permissions.Fleet.Maintain` for a warranty's part/vehicle picker and `permission=Permissions.Fleet.Manage` for an expense's vehicle picker.
 
@@ -84,11 +88,27 @@ No API fills a workspace with demo records automatically. Empty states are real 
 
 All business errors use the existing localized ProblemDetails `detail` plus stable `code`. Send `Accept-Language: ar` for Arabic or `en` for English. Important codes: `Fleet.StaleRevision`, `Fleet.ScheduleConflict`, `Fleet.VehicleNotReady`, `Fleet.VehicleSafetyBlocked`, `Fleet.DocumentsExpired`, `Fleet.DriverUnavailable`, `Fleet.InsufficientStock`, `Fleet.OdometerDecrease`, `Fleet.EngineHoursDecrease`, `Fleet.InvalidState`, `Fleet.AssignmentDoesNotCoverTrip`, `Fleet.BlockingDefectRequiresWorkOrder`. The full English/Arabic catalogs live in `Modules.Fleet/Localization/FleetResources*.resx`.
 
-Write permissions: Manage for vehicles, drivers, assignments, imports and additional expenses; Dispatch for trips and fuel; Maintain for work orders, inspections, service plans, recurring maintenance rules, warranties, parts and stock; Approve for trip approval; Settings for workspace settings. All reads require View. Expense creation and correction use the vehicle owner's Manage scope; a temporary assignment does not grant financial-edit authority.
+Manage covers vehicles, drivers, assignments, imports, additional expenses, charging and fuel-card reconciliation. Dispatch covers trips and liquid fuel entries. Maintain covers work orders, inspections, service plans, recurring maintenance rules, warranties, parts and stock. Approve is required for trip approval and Settings for workspace settings. Ordinary list reads require View. Specialized operations below specify their own grants. Expense creation and correction use the vehicle owner's Manage scope; a temporary assignment does not grant financial-edit authority.
 
-Display preferences accept `km`/`mi` and `litre`/`gallon` (US gallon). Inputs remain canonical kilometres/litres and support up to three decimal places. Fuel entries represent liquid fuel; EV charging telemetry is not implemented. A failed inspection that blocks operation must create a work order, whose completion requires a safety check. Currency cannot change after financial records exist. Work-order actual cost is the total supplied on completion, including any parts; inventory movement costs are retained separately and are not added again to reports.
+Display preferences accept `km`/`mi` and `litre`/`gallon` (US gallon). Inputs remain canonical kilometres/litres and support up to three decimal places. Record liquid fuel and electric charging separately. Charging records use kWh and an explicit session cost. A failed inspection that blocks operation must create a work order, whose completion requires a safety check. Currency cannot change after financial records exist. Work-order actual cost is the total supplied on completion, including any parts; inventory movement costs are retained separately and are not added again to reports.
 
 Reports use inclusive dates in the workspace time zone and actual trip/work-order completion timestamps. Readiness combines technical state and document validity; availability separately excludes current reservations and active trips. Alert titles contain record labels; translate `kind` (`registration`, `insurance`, `licence`, `service`, `stock`) in the UI. Activity action/entityType codes are stable; `summary` contains the record label or reference, so the client composes translated action text without server-generated English sentences.
+
+## Electric charging
+
+`GET /charging-events`, `GET /charging-events/{id}` and `GET /charging-events/{id}/revisions` require View. Use Manage for `POST /charging-events` and `PUT /charging-events/{id}`. For an electric or hybrid vehicle send `vehicleId`, a unique `transactionId`, offset-bearing `startedOnUtc` and `endedOnUtc`, `energyKwh`, `totalCost` (zero for free charging), workspace `currency` and optional `location`. Use a positive duration ending no later than the current time. For correction supply `expectedRevision` and `reason` in place of the vehicle and transaction IDs. The original remains in history.
+
+`POST /charging-events/import/validate` and `POST /charging-events/import` take `{rows}` with 1–100 distinct transactions and a 128 KiB body limit. Confirmation rechecks the rows. Reusing a transaction ID with conflicting details fails. See [charging contracts](Modules.Fleet.Contracts/FleetChargingContracts.cs).
+
+## Local fuel-card reconciliation
+
+The registered `/fuel-cards` group accepts POST requests from an authenticated, non-impersonated manager. Use JSON bodies without query strings. Every operation checks current Manage authority and vehicle scope. Responses use `no-store`.
+
+1. Map the local CSV in Fuel entries. Send the mapped rows to `/validate` then confirm with `/import`. Duplicate transaction references are checked within the tenant.
+2. Use `/pending` or `/reviewed` for an authorized vehicle, then `/review` to inspect candidate links and current revisions. An ambiguous match requires a decision.
+3. Submit `/decisions` to match, reject or undo. `/history` preserves the decision sequence. Only the existing fuel entry contributes to costs.
+
+See [payloads, decision rules and aggregate CSV limits](FUEL-CARD-HTTP.md). Local reconciliation is independent of any provider feed. Exclude transaction bodies, secrets and private references from logs.
 
 ## Additional expense ledger
 
@@ -115,13 +135,15 @@ Important error codes include `Fleet.ExpenseCurrencyMismatch`, `Fleet.ExpenseDat
 `GET /cost-summary?from=YYYY-MM-DD&to=YYYY-MM-DD&vehicleId=...&unitId=...` returns `FleetCostSummaryDto`:
 
 - `from`, `to`, `currency`, `completedTrips`, `distanceKm`.
-- `fuelCost`, `maintenanceCost`, `additionalExpenseCost`, `totalCost`, nullable `costPerKm`.
+- `fuelCost`, `chargingCost`, `chargingEnergyKwh`, `maintenanceCost`, `additionalExpenseCost`, `totalCost`, nullable `costPerKm`.
 - `categories`: the seven additional-expense categories with their amounts, including zero amounts.
 - `vehicles`: scoped vehicle identity and owning unit, completed-trip count/distance, the same cost components, total and nullable cost per kilometre.
 
-The default period is the current workspace-local month through today. An explicit interval is inclusive, ordered and at most 367 days. `vehicleId` and `unitId` narrow accessible vehicles; they do not expand access. Fuel uses its recorded fill timestamp, completed work orders use actual completion time, and expenses use `incurredOn`. The unit filter follows current vehicle ownership. Distance comes from completed trips visible within the caller's scope and their recorded start/end odometers.
+The default period is the current workspace-local month through today. An explicit interval is inclusive, ordered and at most 367 days. `vehicleId` and `unitId` narrow accessible vehicles; they do not expand access. Fuel uses its recorded fill timestamp, charging uses `endedOnUtc`, completed work orders use actual completion time, and expenses use `incurredOn`. The unit filter follows current vehicle ownership. Distance comes from completed trips visible within the caller's scope and their recorded start/end odometers.
 
-`totalCost = fuelCost + maintenanceCost + additionalExpenseCost`. Open/cancelled work orders, estimates, stock receipts and stock issues are excluded from that sum. A completed work order's final actual total already includes its parts. `costPerKm` is rounded to three decimal places and is `null` when there is no recorded distance. This is a report of entered costs and recorded journeys, not a complete ownership valuation or all vehicle mileage. A conflicting recorded expense currency returns `Fleet.ExpenseLedgerCurrencyMismatch` instead of silently converting or combining currencies.
+`totalCost = fuelCost + chargingCost + maintenanceCost + additionalExpenseCost`. Open/cancelled work orders, estimates, stock receipts and stock issues are excluded from that sum. A completed work order's final actual total already includes its parts. `costPerKm` is rounded to three decimal places and is `null` when there is no recorded distance. Only recorded costs and journeys count. The calculation excludes estimated depreciation and unrecorded mileage. A conflicting recorded expense currency returns `Fleet.ExpenseLedgerCurrencyMismatch` instead of silently converting or combining currencies.
+
+`POST /cost-summary/sources` traces a total to individual entries. It requires current owner View scope and rejects impersonation. A temporary assignment alone cannot unlock owner history. Send `{vehicleId, from, to, source, page}` using the same inclusive workspace dates, `source` of `fuel`, `charging`, `maintenance` or `expenses` and a one-based page. The response `{items, hasMore}` contains up to 20 entries, newest first. Each carries `id`, `amount`, `currency`, `occurredOnUtc` or `incurredOn`, and applicable `litres`, `energyKwh` or `category`. Responses use `no-store`.
 
 ## Warranty records and warnings
 
@@ -160,12 +182,20 @@ Completing a generated work order advances the next date/km/hour thresholds from
 
 The implementation and current verification boundaries are recorded in [Delivery status](../../../docs/DELIVERY-STATUS.md); this contract does not assert that every deployment or browser journey has already passed acceptance.
 
-## Trip driving estimate candidate
+## Maintenance evidence and optional brief
 
-The host does not register this route or advertise the Dashboard capability. Eligible dispatchers see an unavailable notice and can plan manually. There is no automatic location lookup, external map or routing fallback.
+`GET /maintenance-rules/{id}/outlook` returns [evidence, method, status and a nullable odometer projection](Modules.Fleet.Contracts/FleetMaintenanceOutlookContracts.cs). The projection estimates when a threshold may be reached from visible completed records. It makes no claim about failure probability. Scheduling continues independently.
 
-The isolated mapper defines a possible `POST /trips/{id}/route-preview` with Dispatch permission, sensitive HTTP audit metadata and no-store responses. It accepts JSON bodies up to 8192 bytes with `tripRevision`, `vehicleId`, `vehicleRevision` and 2–20 ordered `stops` containing decimal `latitude` and `longitude`. The Dashboard accepts up to eight decimal places and sends stops only on explicit submission. The service checks current access to both owners, readiness, revisions and regional approval before releasing a result. The trip must still be within its planning window and either approved without a vehicle or scheduled with the selected vehicle.
+`POST /maintenance-rules/{id}/brief` takes no body and rejects impersonation. Both operations require View, recheck source access and revisions, and return `no-store`. The optional local chat-completions adapter requires `FleetAI:Model`, an exact tenant in `FleetAI:Tenants` and `FleetAI:LoopbackPort`. It receives up to 20 observations with index, kind, time and odometer. It may select up to three distinct indices. Fleet resolves each selection to a verified trip or service record. The response `{status, sources}` uses `ok`, `disabled`, `insufficient` or `unavailable`. Only `ok` carries sources. No generated prose is displayed.
 
-Only `ok` supplies a driving estimate with metres, seconds, dataset revision and attribution. Treat `no-route`, `invalid-stops` and `unavailable` as missing estimates. The estimate does not schedule a vehicle, optimize stops, account for live traffic or establish dispatch readiness.
+## Trip driving estimate
 
-Keep the mapper and Dashboard capability inactive until a trusted deployment policy authorizes every stop, the regional data and profile are qualified, attribution and rights are reviewed, and request bodies and provider paths are excluded from logs, traces and session replay. Verify the installed tenant and owner boundaries before enabling either surface.
+`GET /trips/route-coverage` reports `{enabled, dataset}` for the current Dispatch user. This describes deployment policy, independent of provider health. The registered [local OSRM deployment](../../../docs/integrations/routing.md) defaults to disabled. It covers only the reviewed Mutrah extract `mutrah-20261209` for explicitly approved tenants. Manual planning remains available.
+
+`POST /trips/{id}/route-preview` requires current Dispatch, excludes impersonation and accepts a JSON body up to 8192 bytes without query parameters. Supply `tripRevision`, `vehicleId`, `vehicleRevision` and 2–20 ordered `stops` with decimal `latitude` and `longitude`. The dashboard submits only on request. The trip must still be in its planning window and either approved without a vehicle or scheduled with the selected vehicle. The server checks both owners, vehicle readiness, revisions and regional approval before releasing the result.
+
+Only `ok` returns `distanceMetres`, `durationSeconds`, dataset revision and attribution. Treat `no-route`, `invalid-stops` and `unavailable` as missing estimates. Both routes use sensitive audit metadata and `no-store`. Exclude bodies and provider paths from logging and replay. The preview preserves stop order and leaves the booking unchanged. Live traffic and navigation are outside this estimate.
+
+## Operator-approved device access
+
+`POST /devices/{vehicleId}/{operation}` supports `status`, `connect`, `refresh` and `disconnect` for a current owner manager with workspace Settings and unrestricted organization scope. Impersonation is forbidden. The operator supplies the server-side profile and independent position or diagnostics grants. Missing approval disables the corresponding path. See [binding IDs, query bounds and response states](DEVICE-MAPPINGS.md), [read-only imports](DIAGNOSTIC-IMPORT.md) and [driver sample coverage](DRIVER-EVIDENCE.md).

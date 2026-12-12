@@ -1,6 +1,6 @@
 import { parseCsv } from "./csv.ts";
 
-const columns = ["provider", "transactionId", "vehicleCode", "occurredAt", "amount", "currency", "litres", "odometerKm"] as const;
+export const columns = ["provider", "transactionId", "vehicleCode", "occurredAt", "amount", "currency", "litres", "odometerKm"] as const;
 type Column = typeof columns[number];
 type ErrorCode = "size" | "csv" | "headers" | "rows" | "field" | "duplicate";
 
@@ -58,23 +58,40 @@ function decimalField(value: string, row: number, field: Column, maximum: number
   return value;
 }
 
-/** Canonical CSV preview only; does not authorize, reconcile, store or write. */
-export function parseFuelCardCsv(text: string): FuelCardRow[] {
+// Mapping is local and one-to-one. Reject extra columns even when a user
+// could leave them unmapped. Never render cells from an unvalidated file.
+function sourceTable(text: string) {
   if (new TextEncoder().encode(text).length > 1024 * 1024) throw new FuelCardCsvError("size");
   let records: string[][];
   try { records = parseCsv(text); }
   catch { throw new FuelCardCsvError("csv"); }
   const [header, ...rows] = records;
   const headers = header?.map(value => value.trim()) ?? [];
-  if (headers.length !== columns.length || new Set(headers).size !== columns.length || columns.some(column => !headers.includes(column)))
+  if (headers.length !== columns.length ||
+      new Set(headers.map(h => h.toLowerCase())).size !== columns.length ||
+      headers.some(h => !/^[\p{L}][\p{L}\p{M}\p{N}() /._-]{0,63}$/u.test(h) || looksLikeCard(h) ||
+        /card|\bpan\b|\bpin\b|password|secret|token|بطاق|السر|المرور/i.test(h)))
     throw new FuelCardCsvError("headers");
   if (!rows.length || rows.length > 500) throw new FuelCardCsvError("rows");
+  return { headers, rows };
+}
+
+export function fuelCardHeaders(text: string) {
+  return sourceTable(text).headers;
+}
+
+/** Canonical CSV preview only; does not authorize, reconcile, store or write. */
+export function parseFuelCardCsv(text: string, mapping?: readonly string[]): FuelCardRow[] {
+  const { headers, rows } = sourceTable(text);
+  const sources = mapping ?? columns;
+  if (sources.length !== columns.length || new Set(sources).size !== columns.length ||
+      sources.some(name => !headers.includes(name))) throw new FuelCardCsvError("headers");
   const seen = new Set<string>();
   return rows.map((cells, index) => {
     const row = index + 1;
     if (cells.length !== columns.length) throw new FuelCardCsvError("rows", row);
     const read = (field: Column) => {
-      const value = cells[headers.indexOf(field)];
+      const value = cells[headers.indexOf(sources[columns.indexOf(field)])];
       if (value.trim() !== value) throw new FuelCardCsvError("field", row, field);
       return value;
     };

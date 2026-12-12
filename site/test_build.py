@@ -68,11 +68,32 @@ class BuildTests(unittest.TestCase):
             text = (root / name).read_text(encoding="utf8")
             self.assertIn(public.PAGES_BASE + name, text)
             self.assertIn(public.DOWNLOAD, text)
+            self.assertIn(public.VERSION, text)
+            self.assertIn('property="og:url" content="' + public.PAGES_BASE + name + '"', text)
+            self.assertNotIn("v1.0.0", text)
+            self.assertNotIn("Validation in progress", text)
+            if name.startswith("index"):
+                self.assertIn('href="#tour"', text)
+                for asset, (_, digest) in public.TOUR.items():
+                    self.assertIn("assets/tour/" + asset, text)
+                    self.assertEqual(public.digest(root / "assets/tour" / asset), digest)
+            else:
+                for address in (*public.SOURCE_LINKS, public.CHECKSUMS):
+                    self.assertIn(address, text)
+                self.assertIn("OSRM", text)
+                self.assertNotIn("import route is disabled", text)
             self.assertNotIn("noindex", text)
             if name.startswith("docs"):
                 for value in (self.reference, public.NOTES, "sh setup.sh --non-interactive",
                               "docker compose up -d --build", "run-local.cmd", "health/ready"):
                     self.assertIn(value, text)
+
+    def test_gallery_rejects_unreviewed_screenshots(self):
+        replacement = self.root / "replacement.png"
+        replacement.write_bytes(b"unreviewed")
+        with patch.dict(public.TOUR, {"vehicle.png": (replacement, public.TOUR["vehicle.png"][1])}):
+            with self.assertRaises(ValueError):
+                public.tour_images({})
 
     def test_nested_site_has_exact_links_and_no_source_or_media(self):
         self.build()

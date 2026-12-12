@@ -1,5 +1,13 @@
 # Driver speed evidence
 
+## v1.1.0 · ملخص عينات السرعة
+
+أدخل حد السرعة بالكيلومتر في الساعة عند تحديث بيانات المركبة. يتطلب الملخص نسبة العينات إلى سائق بتفويض مستقل واكتمال الفترة. لا تكفي الرحلة المجدولة لإثبات هوية السائق. لا تُستخدم العينات للحكم على سلامة القيادة.
+
+With [device access](DEVICE-MAPPINGS.md), use `POST /api/v1/fleet/devices/{vehicleId}/refresh?bindingId=<id>&threshold=80`. The integer threshold accepts 0–255 km/h. The server selects the driver from the current policy. It needs a successful [diagnostic import](DIAGNOSTIC-IMPORT.md), an independently confirmed complete interval, matching driver revision and valid attribution. Position history alone cannot supply this summary.
+
+Check `speed` separately from ingestion. A skipped evaluation can return null. Only a verified summary supplies `driverId`. Display the source label (`synthetic` or `device`), interval, threshold and sample counts together. Verify attribution, consent, retention and real device behavior independently before field use.
+
 The internal Fleet reader reports observed live speed samples against an explicit threshold. Equal readings do not exceed it. Zero is a valid reported speed. Missing, unsupported and invalid readings stay distinct. The result cannot establish time above threshold, a traffic violation, driver fault or a score. Historical freeze frames never contribute.
 
 ## Trusted inputs
@@ -23,6 +31,6 @@ This local read returns only the source label, UTC bounds, explicit km/h thresho
 
 The Fleet test filter `FullyQualifiedName~FleetDriverOperator` includes an isolated PostgreSQL case. Supply the disposable test connection and check that the database case ran. The synthetic attribution manifest is independent of the stored rows. No hardware or external provider participates.
 
-## Activation remains pending
+## Historical pre-registration state · superseded by v1.1.0
 
 No production attribution registry, completeness source, host registration or route is provided. The optional standalone reader also requires a trusted history implementation that binds each capture to the approved interval and grant. Keep both paths disabled until independent driver confirmation, consent, retention and deletion, correction history, real approved source behavior, migrated PostgreSQL isolation tests, access review and privacy-safe presentation have been verified. Do not assume that retaining a vehicle observation grants permission to report on a driver.

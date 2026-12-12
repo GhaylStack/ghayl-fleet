@@ -10,8 +10,7 @@ using Microsoft.Net.Http.Headers;
 
 namespace GhaylFleet.Modules.Fleet.Services;
 
-// Internal HTTP transport boundary. Do not map a route until upstream body
-// capture, authorization, request limits and real HTTP acceptance are verified.
+// Sensitive HTTP transport boundary. Avoid automatic body binding or buffering.
 internal static class FleetFuelCardRequest
 {
     private const int ReviewLimit = 4096;
@@ -26,6 +25,11 @@ internal static class FleetFuelCardRequest
     };
 
     private readonly record struct Preview(Guid EvidenceId);
+    internal sealed record History(Guid EvidenceId, int? BeforeSequence)
+    {
+        public override string ToString() => nameof(History);
+    }
+
     internal sealed record Pending(Guid VehicleId, int Limit, FuelCardPendingCursor? After)
     {
         public override string ToString() => nameof(Pending);
@@ -39,6 +43,14 @@ internal static class FleetFuelCardRequest
         {
             var preview = Parse<Preview>(body);
             return preview.EvidenceId != Guid.Empty ? preview.EvidenceId : throw InvalidPayload();
+        }, ct);
+
+    internal static Task<History> ReadHistoryAsync(HttpRequest request, CancellationToken ct) =>
+        ReadBoundedAsync(request, ReviewLimit, static body =>
+        {
+            var page = Parse<History>(body);
+            if (page.EvidenceId == Guid.Empty || page.BeforeSequence is <= 1) throw InvalidPayload();
+            return page;
         }, ct);
 
     internal static Task<Pending> ReadPendingAsync(HttpRequest request, CancellationToken ct) =>

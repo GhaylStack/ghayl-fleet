@@ -1,19 +1,59 @@
+<p align="center">
+  <a href="https://ghaylstack.github.io/ghayl-fleet/"><img src="branding/showcase/cover.svg" width="100%" alt="غيل فليت لإدارة المركبات والرحلات والصيانة"></a>
+</p>
+
+<p align="center"><strong>تابع المركبة من الحجز الأول حتى آخر أمر صيانة.</strong><br>
+استضف غيل فليت على خادمك لإدارة مركباتك ومواعيد السائقين وتكاليف التشغيل بالعربية والإنجليزية، دون اشتراك مدفوع إلزامي.</p>
+
+<p align="center">
+  <a href="https://github.com/GhaylStack/ghayl-fleet/releases/download/v1.1.0/ghayl-fleet-v1.1.0.zip"><strong>تنزيل ZIP</strong></a> ·
+  <a href="START-HERE.md#source-zip"><strong>التحقق والبدء</strong></a> ·
+  <a href="https://ghaylstack.github.io/ghayl-fleet/docs.html"><strong>الدليل</strong></a> ·
+  <a href="https://ghaylstack.github.io/ghayl-fleet/">الموقع</a> ·
+  <a href="https://github.com/GhaylStack/ghayl-fleet/releases/tag/v1.1.0">v1.1.0</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/GhaylStack/ghayl-fleet/actions/workflows/ci.yml"><img alt="فحوص التطبيق" src="https://github.com/GhaylStack/ghayl-fleet/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/GhaylStack/ghayl-fleet/actions/workflows/install-acceptance.yml"><img alt="التثبيت والاستعادة" src="https://github.com/GhaylStack/ghayl-fleet/actions/workflows/install-acceptance.yml/badge.svg?branch=main"></a>
+</p>
+
+<p align="center"><strong>العربية</strong> · <a href="README.md">English</a></p>
+
 # غيل فليت
 
-[English](README.md) · [الموقع](https://ghaylstack.github.io/ghayl-fleet/) · [الإصدار v1.0.0](https://github.com/GhaylStack/ghayl-fleet/releases/tag/v1.0.0) · [تنزيل ZIP](https://github.com/GhaylStack/ghayl-fleet/releases/download/v1.0.0/ghayl-fleet-v1.0.0.zip) · [دليل البداية](docs/FIRST-RUN.md)
+ابدأ بمركبة واحدة أو نظّم أسطولًا موزعًا على وحدات. اختر نمط الفرد أو الفريق أو المؤسسة واضبط العملة والمنطقة الزمنية وسياسة الموافقة حسب مساحة العمل.
 
-أدر المركبات والسائقين والرحلات والصيانة من مساحة عمل تستضيفها بنفسك، بالعربية أو الإنجليزية. يعمل الويب والخادم دون اشتراك مدفوع.
+| المهمة | ما يمكنك فعله |
+| --- | --- |
+| تجهيز المركبات | استورد CSV بعد ربط الأعمدة ومعاينة الأخطاء، وراجع الوثائق والجاهزية وافتح سجل المركبة برمز QR بعد تسجيل الدخول. |
+| تنظيم الرحلات | راجع التوفر والتقويم، واعتمد الرحلات وجدولها وعالج التعارضات وسجّل قراءتَي الانطلاق والعودة. |
+| متابعة الصيانة | حوّل عيوب الفحص إلى أوامر عمل، وتابع المواعيد والقطع والمخزون والضمانات والإطارات. |
+| ضبط التكاليف | سجّل الوقود باللتر والشحن بالكيلوواط ساعة، وطابق معاملات بطاقات الوقود من CSV مع السجلات القائمة. |
+| إعداد التقارير | حدّد الفترة ونطاق المركبات ثم صدّر التقرير بصيغة CSV أو XLSX أو PDF وفق الصلاحيات. |
 
-- راجع التقويم وتوفر المركبات والسائقين قبل تأكيد الحجز.
-- نظّم الفحوص والصيانة الدورية وأوامر العمل وقطع الغيار.
-- سجّل الوقود باللتر والشحن الكهربائي بالكيلوواط ساعة، وتتبّع تكلفة كل منهما على حدة.
-- عاين بيانات المركبات المستوردة من CSV وصدّر التقارير المصفّاة بصيغ CSV وXLSX وPDF حسب الصلاحيات.
+يعمل الويب والخادم مستقلين. يتطلب تقدير مسافة الرحلة ومدتها إعداد OSRM وبيانات طرق للمنطقة. راجع [التكاملات الاختيارية](docs/integrations/README.md) و[حدود الدعم](KNOWN-LIMITATIONS.md) قبل استخدام التتبع أو التشخيص أو تطبيقات الهاتف.
 
-يشمل الإصدار المستقر تطبيق الويب والخادم. يوضح [نطاق الدعم](KNOWN-LIMITATIONS.md) حالة تطبيقات الجوال والتتبع والتوجيه وOBD-II.
+## من لوحة التشغيل إلى سجل المركبة
+
+تعرض الصورتان واجهة ويب فعلية من تثبيت سابق متصل بقاعدة PostgreSQL وبيانات اصطناعية. تظهر قراءة العداد المحفوظة بعد رحلة طولها 25 كم. صورة الهاتف من المتصفح.
+
+<p align="center">
+  <a href="docs/marketing/previews/real-overview-ar-mobile.png"><img src="docs/marketing/previews/real-overview-ar-mobile.png" width="23%" alt="لوحة التشغيل على الهاتف ببيانات اصطناعية"></a>
+  <a href="docs/marketing/previews/real-vehicle-ar-desktop.png"><img src="docs/marketing/previews/real-vehicle-ar-desktop.png" width="73%" alt="سجل مركبة تجريبية بعد إعادة التحميل"></a>
+</p>
 
 ## التشغيل المحلي
 
-[تحقّق من بصمة الحزمة وفكّها](START-HERE.md#source-zip). استخدم Docker مع حاويات Linux وCompose v2 واتصال بالإنترنت للبناء الأول. شغّل الأوامر التالية من جذر الحزمة على Linux أو WSL2.
+[تحقق من البصمة وفكّ الحزمة](START-HERE.md#source-zip) في مجلد قصير المسار. تحتاج إلى Docker بحاويات Linux وإضافة Compose v2 واتصال بالإنترنت للبناء الأول. [التشغيل الأول](docs/FIRST-RUN.md) · [ترقية تثبيت قائم](docs/FIRST-RUN.md#upgrade)
+
+**Windows مع Docker Desktop** — من مجلد الإصدار بعد فك الضغط
+
+```powershell
+.\run-local.cmd
+```
+
+**Linux / WSL2**
 
 ```sh
 cd deploy/docker

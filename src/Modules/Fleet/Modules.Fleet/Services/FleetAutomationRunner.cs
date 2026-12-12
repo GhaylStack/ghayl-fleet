@@ -13,6 +13,11 @@ internal sealed class FleetAutomationRunner(FleetDbContext db, TimeProvider cloc
         FleetAutomationEngine.ValidateTenant(db, expectedTenant);
         await using var transaction = await db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
         await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({expectedTenant}, 4104))", ct).ConfigureAwait(false);
+        // Expire diagnostic evidence independently of a device's current consent or ownership.
+        var cutoff = clock.GetUtcNow();
+        var expired = db.StoredDiagnostics.Where(x => x.TenantId == expectedTenant && x.ExpiresUtc <= cutoff);
+        var batch = expired.OrderBy(x => x.ExpiresUtc).ThenBy(x => x.Id).Take(500).Select(x => x.Id);
+        await expired.Where(x => batch.Contains(x.Id)).ExecuteDeleteAsync(ct).ConfigureAwait(false);
         var result = await new FleetAutomationEngine(db, clock)
             .RunAsync(db.Vehicles, db.MaintenanceRules, expectedTenant, "fleet-automation", ct).ConfigureAwait(false);
         await db.SaveChangesAsync(ct).ConfigureAwait(false);

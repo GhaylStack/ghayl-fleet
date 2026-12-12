@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { FuelCardTime } from "./fuel-card-time";
 import { Button } from "@/components/ui/button";
 import { downloadFile } from "./csv";
 import { FleetFields } from "./ui";
@@ -6,6 +7,7 @@ import { failure, useRequest, useText } from "./fuel-card-session";
 import {
   command,
   decisionCountsCsv,
+  historyPage,
   reviewedPage,
   limit,
   options,
@@ -24,7 +26,7 @@ function Facts({ item }: { item: Item }) {
   const t = useText();
   return (
     <div className="flex flex-wrap gap-2">
-      <bdi dir="ltr">{item.occurredOnUtc}</bdi>
+      <FuelCardTime value={item.occurredOnUtc} />
       <bdi dir="ltr">
         {item.amount} {item.currency}
       </bdi>
@@ -47,11 +49,13 @@ function Queue({
   const [list, setList] = useState<Listing | null>(null),
     [item, setItem] = useState<Item | null>(null),
     [detail, setDetail] = useState<ReturnType<typeof review> | null>(null);
+  const [history, setHistory] = useState<ReturnType<typeof historyPage> | null>(null);
   const [choice, setChoice] = useState<Choice | null>(null),
     [confirmed, setConfirmed] = useState(false),
     [retry, setRetry] = useState<Command | null>(null),
     [message, setMessage] = useState("");
   function clear() {
+    setHistory(null);
     setItem(null);
     setDetail(null);
     setChoice(null);
@@ -112,6 +116,18 @@ function Queue({
       failed,
     );
   }
+  function loadHistory(beforeSequence: number | null) {
+    if (!detail?.latest) return;
+    const { evidenceId, latest } = detail;
+    void run(
+      async post => historyPage(
+        await post("history", JSON.stringify({ evidenceId, beforeSequence })),
+        beforeSequence === null ? latest.sequence : beforeSequence - 1,
+      ),
+      setHistory,
+      failed,
+    );
+  }
   function send() {
     if (!detail || !choice || !confirmed) return;
     const sent = retry ?? command(detail, choice, crypto.randomUUID());
@@ -125,6 +141,7 @@ function Queue({
         locked(false);
         setRetry(null);
         setDetail(null);
+        setHistory(null);
         setChoice(null);
         setMessage(
           t("Decision recorded. Sequence ", "حُفظ القرار. رقم التسلسل ") +
@@ -238,6 +255,23 @@ function Queue({
                 detail.latest.sequence
               : t("None", "لا يوجد")}
           </p>
+          {detail.latest && <div className="space-y-2">
+            <Button type="button" variant="outline" disabled={busy || !!retry} onClick={() => loadHistory(null)}>
+              {t("Decision history", "سجل القرارات")}
+            </Button>
+            {history && <>
+              <ol aria-label={t("Decision history", "سجل القرارات")}>
+                {history.items.map(row => <li key={row.sequence} className="border-b py-2">
+                  <span className="font-medium"><bdi>{row.sequence}</bdi> · {labels[row.choice]}</span>
+                  <FuelCardTime value={row.reviewedOnUtc} />
+                </li>)}
+              </ol>
+              {history.beforeSequence && <Button type="button" variant="outline" disabled={busy || !!retry}
+                onClick={() => loadHistory(history.beforeSequence)}>
+                {t("Earlier decisions", "قرارات أقدم")}
+              </Button>}
+            </>}
+          </div>}
           <p>
             {detail.status === "ambiguous"
               ? t(

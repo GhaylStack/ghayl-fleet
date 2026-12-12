@@ -27,6 +27,8 @@ import * as Store from "expo-secure-store";
 import { HubConnectionBuilder, LogLevel } from "@microsoft/signalr";
 import { router } from "expo-router";
 import { api, call } from "./native";
+import { canInspect } from "./inspectionQueue";
+import { hasLocalInspections, purgeInspections } from "./inspectionStore";
 import { ApiError } from "./session";
 import { label, type Label, type Language } from "./labels";
 type Mode = "system" | "dark" | "light";
@@ -110,6 +112,15 @@ function useStateModel() {
         if (signal.aborted) return;
         setProfile(person);
         setPermissions(rights);
+        // Only an authoritative permissions response can revoke offline access.
+        // A failed request must never erase unsent work.
+        if (
+          !canInspect(rights) &&
+          (await hasLocalInspections()) &&
+          !signal.aborted
+        ) {
+          await purgeInspections();
+        }
         if (rights.includes("Permissions.Tenants.ViewTheme")) {
           const theme = await call<Branding>("tenants/theme");
           if (!signal.aborted) setBrand(theme);
@@ -251,9 +262,9 @@ function useStateModel() {
     t,
     logo,
     can: (p: string) => permissions.includes("Permissions." + p),
-    bg: color(chosen?.background, dark ? "#0F172A" : "#F8FAFC"),
+    bg: color(chosen?.background, dark ? "#071827" : "#F8FAFC"),
     card: color(chosen?.surface, dark ? "#182438" : "#FFFFFF"),
-    accent: color(chosen?.primary, dark ? "#82ADFF" : "#2563EB"),
+    accent: color(chosen?.primary, dark ? "#45DDE4" : "#146B9D"),
     ink: dark ? "#F3F6FA" : "#17243A",
     muted: dark ? "#B6C2D3" : "#475569",
   };
@@ -378,7 +389,7 @@ export function Button({
                 parseInt(u.accent.slice(3, 5), 16) * 587 +
                 parseInt(u.accent.slice(5), 16) * 114 >
               150000
-              ? "#101827"
+              ? "#071827"
               : "#FFFFFF"
             : u.ink,
         }}
@@ -441,7 +452,7 @@ export function Card({ children }: { children: React.ReactNode }) {
         padding: 16,
         gap: 8,
         borderWidth: 1,
-        borderColor: u.dark ? "#334155" : "#DEE5EF",
+        borderColor: u.dark ? "#334155" : "#DCE8EE",
       }}
     >
       {children}
