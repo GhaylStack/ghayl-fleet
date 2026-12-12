@@ -17,7 +17,7 @@ FILES += [f"assets/fonts/tajawal-{lang}-{weight}.woff2"
 
 
 IDENTITY = (
-    "Devicon.txt", "aspire.svg", "docker.png", "net.svg", "pg-small.png",
+    "contours.svg", "Devicon.txt", "aspire.svg", "docker.png", "net.svg", "pg-small.png",
     "react.svg", "tailwindcss.svg", "typescript.svg", "vitejs.svg",
     "wadi-480.webp", "wadi-800.webp", "wadi-1200.webp",
 )
