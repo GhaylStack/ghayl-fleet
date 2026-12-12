@@ -11,8 +11,9 @@
 <title>Ghayl Fleet · غيل فليت · إدارة الأسطول والصيانة باستضافة ذاتية</title>
 <link href="assets/favicon.svg" rel="icon" type="image/svg+xml"/>
 <link as="font" crossorigin="" href="assets/fonts/tajawal-arabic-700.woff2" rel="preload" type="font/woff2"/>
-<link href="styles.css?v=wadi1" rel="stylesheet"/>
-<script defer="" src="app.js?v=wadi1"></script>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('ghayl-fleet-site-theme')||(matchMedia('(prefers-color-scheme:light)').matches?'light':'dark')}catch{}</script>
+<link href="styles.css?v=fleet110c" rel="stylesheet"/>
+<script defer="" src="app.js?v=fleet110c"></script>
 <link href="https://ghaylstack.github.io/ghayl-fleet/index.html" hreflang="ar" rel="alternate"/><link href="https://ghaylstack.github.io/ghayl-fleet/index.en.html" hreflang="en" rel="alternate"/><noscript><style>[data-theme-toggle],[data-menu-toggle],[data-copy],.preview-tabs,.audience-switch{display:none!important}.preview-panel[hidden]{display:block!important;margin-top:2rem}@media(max-width:760px){
   .site-header{position:static;height:auto}
   .header-inner{flex-wrap:wrap;padding-block:.75rem}
@@ -27,14 +28,18 @@
 <span class="brand-wordmark" dir="ltr">Ghayl <strong>Fleet</strong></span>
 </a>
 <nav aria-label="التنقل الرئيسي" class="main-nav" id="main-nav">
-<a href="#product">المنتج</a>
-<a href="#tour">لقطات التطبيق</a><a href="#workflow">كيف يعمل</a>
-<a href="docs.html">دليل التشغيل</a>
+<a href="#tour">جولة</a><a href="#product">المزايا</a>
+<a href="#workflow">سير العمل</a>
+<a href="#architecture">البنية</a>
+<a href="#technology">التقنيات</a>
+<a href="docs/ar/">التوثيق</a>
 </nav>
 <div class="header-actions">
-<a aria-label="Switch to English" class="language-button" data-language-toggle="" href="index.en.html" lang="en">EN</a>
+<a aria-label="Switch to English" class="language-button" data-language-toggle="" href="index.en.html" lang="en">English</a>
+<a href="docs/ar/?search" class="icon-button handbook-search" aria-keyshortcuts="Control+k Meta+k" aria-label="البحث في التوثيق" title="البحث في التوثيق (Ctrl K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><kbd dir="ltr">Ctrl K</kbd></a>
 <button aria-label="التبديل إلى السمة الفاتحة" class="icon-button" data-theme-toggle="" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"></path></svg></button>
 <button aria-controls="main-nav" aria-expanded="false" aria-label="فتح القائمة" class="icon-button menu-toggle" data-menu-toggle="" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button>
+<a class="repo-link" href="https://github.com/GhaylStack/ghayl-fleet"><img src="assets/identity/github.png" alt="GitHub" width="24" height="24"></a>
 </div>
 </div>
 </header>
@@ -42,25 +47,26 @@
 
 <section class="hero container">
 <div class="hero-copy">
-<div class="eyebrow"><span aria-hidden="true" class="status-dot"></span><span>الإصدار <bdi dir="ltr">v1.1.0</bdi></span></div>
+<div class="eyebrow"><span aria-hidden="true" class="status-dot"></span><span>مفتوح المصدر · صُنع في عُمان</span></div>
 <h1><bdi dir="ltr">Ghayl Fleet</bdi><br/><span class="gradient-text">من الرحلة إلى الصيانة</span></h1>
 <p class="hero-description">تحقّق من توفر المركبة، وعيّن السائق، وسجّل قراءة العدّاد عند العودة. تابع تكلفة الوقود والشحن والصيانة لكل مركبة على خادمك.</p>
 <div class="button-row">
-<a class="button button-primary" href="docs.html#quickstart">شغّل فليت محليًا ←</a>
+<a class="button button-primary" href="docs/ar/quickstart/">شغّل فليت محليًا ←</a>
 <a class="button button-quiet" href="https://github.com/GhaylStack/ghayl-fleet/releases/download/v1.1.0/ghayl-fleet-v1.1.0.zip">تنزيل الحزمة ↓</a>
 </div>
-<div class="fleet-links">
-<a href="#workspace">جولة توضيحية</a>
+<div class="fleet-links"><a href="#start">أوامر التشغيل</a>
+<a href="#workspace">مثال رحلة</a>
 <a href="#product">المزايا</a>
-<a href="docs.html">دليل التشغيل</a>
+<a href="docs/ar/">التوثيق</a>
 <a href="https://github.com/GhaylStack/ghayl-fleet">المستودع على GitHub</a><a dir="ltr" href="https://github.com/GhaylStack/ghayl-fleet/releases/tag/v1.1.0">v1.1.0</a>
 <button type="button" data-motion hidden></button>
 </div>
 </div>
-<img class="wadi" width="800" height="800" fetchpriority="high" src="assets/identity/wadi-800.webp"
+<svg class="current" viewBox="0 0 1200 500" preserveAspectRatio="none" aria-hidden="true"><path class="ribbon" d="M-40 270 C250 480 370 70 615 205 S980 345 1240 90"/><path class="ribbon" d="M-40 275 C250 476 370 81 615 210 S980 334 1240 96"/><path class="ribbon" d="M-40 280 C250 472 370 92 615 215 S980 323 1240 102"/><path class="glint" style="animation-delay:-0.86s" d="M-40 280 C250 472 370 92 615 215 S980 323 1240 102"/><path class="ribbon" d="M-40 285 C250 468 370 103 615 220 S980 312 1240 108"/><path class="ribbon" d="M-40 290 C250 464 370 114 615 225 S980 301 1240 114"/><path class="ribbon" d="M-40 295 C250 460 370 125 615 230 S980 290 1240 120"/><path class="ribbon" d="M-40 300 C250 456 370 136 615 235 S980 279 1240 126"/><path class="ribbon" d="M-40 305 C250 452 370 147 615 240 S980 268 1240 132"/><path class="ribbon" d="M-40 310 C250 448 370 158 615 245 S980 257 1240 138"/><path class="ribbon" d="M-40 315 C250 444 370 169 615 250 S980 246 1240 144"/><path class="ribbon" d="M-40 320 C250 440 370 180 615 255 S980 235 1240 150"/><path class="glint" style="animation-delay:-4.3s" d="M-40 320 C250 440 370 180 615 255 S980 235 1240 150"/><path class="ribbon" d="M-40 325 C250 436 370 191 615 260 S980 224 1240 156"/><path class="ribbon" d="M-40 330 C250 432 370 202 615 265 S980 213 1240 162"/><path class="ribbon" d="M-40 335 C250 428 370 213 615 270 S980 202 1240 168"/><path class="ribbon" d="M-40 340 C250 424 370 224 615 275 S980 191 1240 174"/><path class="ribbon" d="M-40 345 C250 420 370 235 615 280 S980 180 1240 180"/><path class="ribbon" d="M-40 350 C250 416 370 246 615 285 S980 169 1240 186"/><path class="ribbon" d="M-40 355 C250 412 370 257 615 290 S980 158 1240 192"/><path class="ribbon" d="M-40 360 C250 408 370 268 615 295 S980 147 1240 198"/><path class="ribbon" d="M-40 365 C250 404 370 279 615 300 S980 136 1240 204"/><path class="glint" style="animation-delay:-8.17s" d="M-40 365 C250 404 370 279 615 300 S980 136 1240 204"/><path class="ribbon" d="M-40 370 C250 400 370 290 615 305 S980 125 1240 210"/><path class="ribbon" d="M-40 375 C250 396 370 301 615 310 S980 114 1240 216"/><path class="ribbon" d="M-40 380 C250 392 370 312 615 315 S980 103 1240 222"/></svg>
+<div class="landscape"><img class="wadi" width="800" height="800" fetchpriority="high" src="assets/identity/wadi-800.webp"
  srcset="assets/identity/wadi-480.webp 480w, assets/identity/wadi-800.webp 800w, assets/identity/wadi-1200.webp 1200w"
  sizes="(max-width: 510px) 91vw, (max-width: 850px) 460px, (max-width: 1275px) 43vw, 545px"
- alt="شعار غيل فليت بالتركواز والفضي فوق وادٍ صخري ومياه مضيئة"/>
+ alt="شعار غيل فليت بالتركواز والفضي فوق وادٍ صخري ومياه مضيئة"/><svg class="water" viewBox="0 0 420 420" aria-hidden="true"><path pathLength="100" d="M207 313 C194 316 184 319 201 321 S244 324 235 329 S161 340 178 345 S275 351 245 361 S145 375 183 384 S259 397 198 418"/><path pathLength="100" d="M210 314 C190 318 196 320 216 322 S254 327 230 332 S166 340 188 346 S273 350 252 361 S155 377 194 385 S269 399 221 420"/></svg></div>
 </section>
 <div class="tech-strip container" dir="ltr">
 <span><img src="assets/identity/net.svg" width="32" height="32" alt=""/>.NET</span>
@@ -74,8 +80,23 @@
 </div>
 
 
+<section class="container local-start" id="start" aria-labelledby="start-heading">
+<div><span class="eyebrow" dir="ltr">01 / GHAYL FLEET</span><h2 id="start-heading">شغّل غيل فليت على جهازك</h2>
+<p>جهّز Docker مع Compose، وتحقّق من الحزمة وفكّ ضغطها. افتح الطرفية في مجلد المشروع واختر نظام التشغيل.</p><div class="feature-links"><a href="docs/ar/releases/">تحقّق من الحزمة</a><a href="docs/ar/quickstart/#part-4">افحص الجاهزية وأنشئ مساحة العمل</a></div></div>
+<div class="start-shell">
+<div role="group" aria-label="نظام التشغيل" hidden data-system>
+<button type="button" dir="ltr" aria-controls="start-win" aria-pressed="true">Windows</button>
+<button type="button" dir="ltr" aria-controls="start-linux" aria-pressed="false">Linux / WSL2</button>
+</div><div id="start-win" class="start-command">
+<div class="start-bar"><span dir="ltr">PowerShell</span><button type="button" data-copy="cmd-win"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 5V3H3v14h2"/></svg>نسخ</button></div>
+<pre tabindex="0" dir="ltr"><code id="cmd-win">.\run-local.cmd</code></pre></div><div id="start-linux" class="start-command">
+<div class="start-bar"><span dir="ltr">Linux / WSL2</span><button type="button" data-copy="cmd-linux"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 5V3H3v14h2"/></svg>نسخ</button></div>
+<pre tabindex="0" dir="ltr"><code id="cmd-linux">cd deploy/docker
+sh setup.sh --non-interactive
+docker compose up -d --build
+docker compose ps -a</code></pre></div></div></section>
 <section id="tour" class="section container tour" aria-labelledby="tour-title">
-<div class="section-heading"><div><span class="eyebrow">Ghayl Fleet</span><h2 id="tour-title">جولة داخل التطبيق</h2></div><p>لقطات فعلية من مساحة اختبار بسجلات اصطناعية. افتح أي صورة لتكبيرها.</p></div>
+<div class="section-heading"><div><span class="eyebrow">Ghayl Fleet</span><h2 id="tour-title">جولة داخل التطبيق</h2></div><p>لقطات ويب ببيانات تجريبية. سجل المركبة ولوحة الهاتف من تثبيت سابق. يستخدم تقدير المسار خريطة مطرح الاختيارية.</p></div>
 <div class="audience-switch" data-tour-controls hidden>
 <button type="button" aria-pressed="true" aria-controls="tour-vehicles">المركبة والنظرة العامة</button><button type="button" aria-pressed="false" aria-controls="tour-driving">تقدير القيادة</button>
 </div>
@@ -83,7 +104,7 @@
 <dialog id="zoom" aria-labelledby="zoom-label"><form method="dialog"><button class="button button-quiet" type="submit" autofocus>إغلاق الصورة ×</button></form><div id="zoom-label"></div></dialog>
 </section>
 <section aria-labelledby="audience-title" class="audiences container">
-<div class="section-heading compact"><span class="eyebrow">ينمو مع طريقة عملك</span><h2 id="audience-title">ابدأ بحجمك. نظّم بطريقتك.</h2></div>
+<div class="section-heading compact"><span class="eyebrow">ينمو مع طريقة عملك</span><h2 id="audience-title">اختر نمط التشغيل المناسب</h2></div>
 <div aria-label="اختر أسلوب العمل" class="audience-switch" role="group">
 <button aria-pressed="true" data-audience="owner" type="button">أفراد وفرق صغيرة</button>
 <button aria-pressed="false" data-audience="team" type="button">شركات وتشغيل</button>
@@ -93,25 +114,25 @@
 </section>
 
 <section aria-labelledby="product-title" class="section container" id="product">
-<div class="section-heading"><div><span class="eyebrow">مساحة واحدة للتشغيل</span><h2 id="product-title">تفاصيل مترابطة.<br/>قرارات أوضح.</h2></div><p>تجمع وحدات غيل فليت العمل اليومي حول المركبة، مع صلاحيات وقواعد يمكن تهيئتها.</p></div>
+<div class="section-heading"><div><span class="eyebrow">مساحة واحدة للتشغيل</span><h2 id="product-title">ماذا تدير في فليت؟</h2></div><p>تجمع وحدات غيل فليت العمل اليومي حول المركبة، مع صلاحيات وقواعد يمكن تهيئتها.</p></div>
 <div class="feature-grid">
-<article class="feature-card feature-card-wide"><span aria-hidden="true" class="feature-number">01</span><div class="feature-icon"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="m5 11 2-5h10l2 5M4 11h16v7H4zM7 18v2m10-2v2M7 14h2m6 0h2"></path></svg></div><h3>سجل واحد لكل مركبة</h3><p>البيانات والجهة المالكة والتخصيصات والعداد والحالة الفنية. افهم أين تُستخدم المركبة وما الذي حدث لها.</p><div aria-hidden="true" class="vehicle-chips"><span>البيانات</span><span>التخصيصات</span><span>السجل</span><span>الصيانة</span></div></article>
-<article class="feature-card"><span aria-hidden="true" class="feature-number">02</span><div class="feature-icon"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M6 3v4m12-4v4M3 10h18M4 5h16v16H4zM7 14h3m4 0h3m-10 4h3"></path></svg></div><h3>المهام والتخصيص</h3><p>تحقّق من الحجوزات وتوافر السائقين. يمكنك تفعيل تقدير مسافة القيادة ومدّتها محليًا ضمن الشوارع المشمولة في مطرح بعُمان.</p></article>
-<article class="feature-card"><span aria-hidden="true" class="feature-number">03</span><div class="feature-icon"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M14 5a5 5 0 0 0-6 6L3 16v5h5l5-5a5 5 0 0 0 6-6l-3 3-5-5z"></path></svg></div><h3>الصيانة الوقائية والضمانات</h3><p>قواعد متكررة تنشئ أوامر العمل المستحقة وتحدّث موعد الخدمة بعد الإنجاز، مع الفحوص ومتابعة ضمانات المركبات والقطع.</p></article>
-<article class="feature-card"><span aria-hidden="true" class="feature-number">04</span><div class="feature-icon"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M4 21V4h10v17M3 21h12M6 7h6v5H6zM14 10h2v7a2 2 0 0 0 4 0V9l-3-4m1 1v4h2"></path></svg></div><h3>الوقود والقطع والمصروفات</h3><p>طابق معاملات البطاقة بسجلات الوقود دون مضاعفة التكلفة، وراجع تكاليف الشحن والصيانة والقطع كلًا على حدة.</p></article>
-<article class="feature-card"><span aria-hidden="true" class="feature-number">05</span><div class="feature-icon"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M4 4v16h16M8 16v-4m5 4V8m5 8V5"></path></svg></div><h3>متابعة قابلة للفهم</h3><p>تابع التكاليف المسجلة لكل مركبة والتكلفة لكل كيلومتر، والنشاط والمواعيد القادمة، وافتح السجلات التي تكوّن هذه الأرقام.</p></article>
-<article class="feature-card feature-card-wide feature-platform"><span aria-hidden="true" class="feature-number">06</span><div class="feature-icon"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="m12 3 9 4v5c0 5-9 9-9 9S3 17 3 12V7zM8 12l3 3 5-6"></path></svg></div><h3>قواعد تناسب فريقك</h3><p>ابدأ بإعداد موجّه واستيراد CSV مع ربط الأعمدة، واضبط الموافقات والأدوار والهيكل التنظيمي والوحدات والعملة.</p><a class="text-link" href="docs.html#configuration"><span>تعرّف على إعدادات التشغيل</span><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"></path></svg></a></article>
+<article class="feature-card feature-card-wide"><span aria-hidden="true" class="feature-number">01</span><div class="feature-icon"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="m5 11 2-5h10l2 5M4 11h16v7H4zM7 18v2m10-2v2M7 14h2m6 0h2"></path></svg></div><h3>سجل واحد لكل مركبة</h3><p>البيانات والجهة المالكة والتخصيصات والعداد والحالة الفنية. افهم أين تُستخدم المركبة وما الذي حدث لها.</p><div aria-hidden="true" class="vehicle-chips"><span>البيانات</span><span>التخصيصات</span><span>السجل</span><span>الصيانة</span></div><div class="feature-links"><a href="docs/ar/vehicles/">المركبات والسائقون</a><a href="docs/ar/import/">استيراد المركبات</a></div></article>
+<article class="feature-card"><span aria-hidden="true" class="feature-number">02</span><div class="feature-icon"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M6 3v4m12-4v4M3 10h18M4 5h16v16H4zM7 14h3m4 0h3m-10 4h3"></path></svg></div><h3>الرحلات والتوفر</h3><p>تحقّق من الحجوزات وتوافر السائقين. يمكنك تفعيل تقدير مسافة القيادة ومدّتها محليًا ضمن الشوارع المشمولة في مطرح بعُمان.</p><div class="feature-links"><a href="docs/ar/trips/">تقويم الحجوزات</a><a href="docs/ar/routing/">تقدير المسار</a></div></article>
+<article class="feature-card"><span aria-hidden="true" class="feature-number">03</span><div class="feature-icon"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M14 5a5 5 0 0 0-6 6L3 16v5h5l5-5a5 5 0 0 0 6-6l-3 3-5-5z"></path></svg></div><h3>الصيانة الوقائية والضمانات</h3><p>قواعد متكررة تنشئ أوامر العمل المستحقة وتحدّث موعد الخدمة بعد الإنجاز، مع الفحوص ومتابعة ضمانات المركبات والقطع.</p><div class="feature-links"><a href="docs/ar/maintenance/">الصيانة الدورية</a><a href="docs/ar/parts/">المخزون والمشتريات</a></div></article>
+<article class="feature-card"><span aria-hidden="true" class="feature-number">04</span><div class="feature-icon"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M4 21V4h10v17M3 21h12M6 7h6v5H6zM14 10h2v7a2 2 0 0 0 4 0V9l-3-4m1 1v4h2"></path></svg></div><h3>بطاقات الوقود والشحن</h3><p>طابق معاملات البطاقة بسجلات الوقود دون مضاعفة التكلفة، وراجع تكاليف الشحن والصيانة والقطع كلًا على حدة.</p><div class="feature-links"><a href="docs/ar/fuel-cards/">بطاقات الوقود</a><a href="docs/ar/charging/">الشحن الكهربائي</a></div></article>
+<article class="feature-card"><span aria-hidden="true" class="feature-number">05</span><div class="feature-icon"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M4 4v16h16M8 16v-4m5 4V8m5 8V5"></path></svg></div><h3>تتبّع تكلفة الكيلومتر</h3><p>تابع التكاليف المسجلة لكل مركبة والتكلفة لكل كيلومتر، والنشاط والمواعيد القادمة، وافتح السجلات التي تكوّن هذه الأرقام.</p><div class="feature-links"><a href="docs/ar/reports/">تكلفة الكيلومتر</a><a href="docs/ar/expenses/">المصروفات الإضافية</a></div></article>
+<article class="feature-card feature-card-wide feature-platform"><span aria-hidden="true" class="feature-number">06</span><div class="feature-icon"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="m12 3 9 4v5c0 5-9 9-9 9S3 17 3 12V7zM8 12l3 3 5-6"></path></svg></div><h3>قواعد تناسب فريقك</h3><p>ابدأ بإعداد موجّه واستيراد CSV مع ربط الأعمدة، واضبط الموافقات والأدوار والهيكل التنظيمي والوحدات والعملة.</p><a class="text-link" href="docs/ar/workspace/"><span>تعرّف على إعدادات التشغيل</span><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"></path></svg></a></article>
 </div>
 </section>
 
 <section aria-labelledby="workflow-title" class="workflow-section" id="workflow">
-<div class="container workflow-layout"><div class="workflow-intro"><span class="eyebrow">دورة عمل لها بداية ونتيجة</span><h2 id="workflow-title">من طلب بسيط<br/>إلى سجل مكتمل.</h2><p>تبقى المهمة والمركبة والسائق والتغييرات مرتبطة. كل خطوة لها حالة واضحة، وكل فريق يرى ما يدخل في نطاقه.</p><a class="text-link" href="docs.html#workflows"><span>اقرأ دليل سير العمل</span><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"></path></svg></a></div><ol class="workflow-steps"><li><span aria-hidden="true" class="step-index">01</span><div><h3>خطّط</h3><p>أدخل المهمة والمواعيد والحاجة الفعلية.</p></div></li><li><span aria-hidden="true" class="step-index">02</span><div><h3>خصّص</h3><p>راجع التوافر والأهلية وسياسة الموافقة.</p></div></li><li><span aria-hidden="true" class="step-index">03</span><div><h3>نفّذ</h3><p>سجّل الانطلاق والعودة والقراءات اللازمة.</p></div></li><li><span aria-hidden="true" class="step-index">04</span><div><h3>راجع</h3><p>أغلق المهمة وتابع السجل والملاحظات.</p></div></li></ol></div>
+<div class="container workflow-layout"><div class="workflow-intro"><span class="eyebrow">دورة عمل لها بداية ونتيجة</span><h2 id="workflow-title">من حجز الرحلة إلى تكلفة الكيلومتر</h2><p>انطلقت مركبة عند قراءة 1000 كم وعادت عند 1025 كم. تتبّع هذه المسافة من التقويم إلى تقرير التكلفة.</p><a class="text-link" href="docs/ar/trips/"><span>اقرأ دليل سير العمل</span><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"></path></svg></a></div><ol class="workflow-steps"><li><span aria-hidden="true" class="step-index">01</span><div><h3>احجز الموعد</h3><p>راجع توفر المركبة والسائق في التقويم.</p></div></li><li><span aria-hidden="true" class="step-index">02</span><div><h3>اعتمد وخصّص</h3><p>طبّق سياسة الاعتماد وراجع الجاهزية قبل الانطلاق.</p></div></li><li><span aria-hidden="true" class="step-index">03</span><div><h3>سجّل القراءتين</h3><p>ابدأ عند 1000 كم وأكمل الرحلة عند 1025 كم.</p></div></li><li><span aria-hidden="true" class="step-index">04</span><div><h3>راجع التقرير</h3><p>تضاف 25 كم إلى مسافة الرحلات المكتملة التي تُستخدم لحساب تكلفة الكيلومتر.</p></div></li></ol></div>
 </section>
 
 <section class="sample container">
 <div><span class="eyebrow">Ghayl Fleet</span><h2>يوم في إدارة الأسطول</h2>
 <p>استعرض إسناد مهمة وتذكيرًا بالصيانة وقائمة المتابعة. تستخدم الجولة سجلات توضيحية.</p>
-<a class="text-link" href="docs.html#workflows">اقرأ دليل سير العمل</a></div>
+<a class="text-link" href="docs/ar/trips/">اقرأ دليل سير العمل</a></div>
 <div class="hero-product" id="workspace">
 <div class="preview-caption"><span class="preview-label">جولة تفاعلية</span><span>تصوّر للواجهة · بيانات توضيحية</span></div>
 <div class="product-window">
@@ -150,11 +171,89 @@
 <div aria-hidden="true" class="product-glow"></div>
 </div>
 </section>
-<section aria-labelledby="foundation-title" class="section container"><div class="foundation-grid"><article class="foundation-card"><span class="eyebrow">الاستضافة الذاتية</span><h2 id="foundation-title">بياناتك تحت إدارتك.</h2><p>شغّل غيل للأسطول باستخدام Docker. عيّن الأدوار داخل كل مساحة عمل وحدد من يمكنه عرض السجلات أو تعديلها.</p></article><article class="ai-card"><div class="ai-card-top"><span class="pill">التقارير</span></div><h3>من السجلات إلى التقارير.</h3><p>حدّد الفترة الزمنية للتقرير وراجع المجاميع قبل تنزيل جدول البيانات أو مشاركة ملف PDF.</p><a class="text-link" href="docs.html#status"><span>اطّلع على حالة المزايا</span><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"></path></svg></a></article></div></section>
+<section id="architecture" class="section container">
+<div class="section-heading"><div><span class="eyebrow">البنية</span><h2>كيف يُحفظ الحجز؟</h2></div>
+<p>يُظهر التقويم موعدًا متاحًا. عند الحفظ يعيد الخادم فحصه حتى لا يحجز مسؤولان المركبة نفسها للفترة ذاتها.</p></div>
+<ol class="system-flow">
+<li><bdi>Dashboard</bdi><strong>الطلب</strong><p>إرسال المركبة والسائق والفترة المطلوبة.</p></li>
+<li><bdi>ASP.NET Core</bdi><strong>الوصول</strong><p>تحديد مساحة العمل وصلاحية التوجيه.</p></li>
+<li><bdi>Fleet</bdi><strong>التوفر</strong><p>فحص الجاهزية والعهدة وتداخل الرحلات.</p></li>
+<li><bdi>PostgreSQL</bdi><strong>الحجز المحفوظ</strong><p>حفظ الحجز المقبول وتحديث التقويم.</p></li>
+</ol>
+</section>
+<section class="container" id="technology" aria-labelledby="technology-title">
+  <div class="section-heading">
+    <div><span class="eyebrow">التقنيات</span><h2 id="technology-title">تقنيات غيل فليت</h2></div>
+    <a class="text-link" href="docs/ar/architecture/">اقرأ دليل البنية</a>
+  </div>
+  <p class="tech-hint" hidden>اختر شعارًا لتعرف دور التقنية في فليت وتطّلع على توثيقها الرسمي.</p>
+  <div class="tech-cards">
+    <article class="tech-group" aria-labelledby="tech-services">
+      <div class="tech-heading"><h3 id="tech-services">الخادم والتخزين</h3><span dir="ltr" aria-hidden="true">01</span></div>
+      <div class="tech-list">
+        <div class="tech-item">
+          <span class="tech-name"><img loading="lazy" decoding="async" src="assets/identity/net.svg" width="51" height="51" alt=""><bdi dir="ltr">.NET 11</bdi></span>
+          <p>تتحقّق واجهة فليت البرمجية من التوافر والصلاحيات قبل حفظ الحجز.</p>
+          <a href="https://learn.microsoft.com/dotnet/">توثيق <bdi dir="ltr">.NET 11</bdi></a>
+        </div>
+        <div class="tech-item">
+          <span class="tech-name"><img loading="lazy" decoding="async" src="assets/identity/pg-small.png" width="51" height="51" alt=""><bdi dir="ltr">PostgreSQL</bdi></span>
+          <p>يحفظ سجلات المركبات وقراءات العدّاد والرحلات وأوامر العمل.</p>
+          <a href="https://www.postgresql.org/docs/">توثيق <bdi dir="ltr">PostgreSQL</bdi></a>
+        </div>
+        <div class="tech-item">
+          <span class="tech-name"><img loading="lazy" decoding="async" src="assets/identity/docker.png" width="51" height="51" alt=""><bdi dir="ltr">Docker Compose</bdi></span>
+          <p>يشغّل تطبيقات الويب والواجهة البرمجية وخدمات التخزين معًا على خادمك.</p>
+          <a href="https://docs.docker.com/compose/">توثيق <bdi dir="ltr">Docker Compose</bdi></a>
+        </div>
+        <div class="tech-item">
+          <span class="tech-name"><img loading="lazy" decoding="async" src="assets/identity/aspire.svg" width="51" height="51" alt=""><bdi dir="ltr">Aspire</bdi></span>
+          <p>ينسّق الخدمات أثناء التطوير لتشغيلها ومتابعتها من مكان واحد.</p>
+          <a href="https://aspire.dev/get-started/first-app/">توثيق <bdi dir="ltr">Aspire</bdi></a>
+        </div>
+      </div>
+    </article>
+    <article class="tech-group" aria-labelledby="tech-web">
+      <div class="tech-heading"><h3 id="tech-web">تطبيقات الويب</h3><span dir="ltr" aria-hidden="true">02</span></div>
+      <div class="tech-list">
+        <div class="tech-item">
+          <span class="tech-name"><img loading="lazy" decoding="async" src="assets/identity/react.svg" width="51" height="51" alt=""><bdi dir="ltr">React</bdi></span>
+          <p>يبني تقويم الحجوزات التفاعلي وصفحات المركبات والتقارير.</p>
+          <a href="https://react.dev/learn">توثيق <bdi dir="ltr">React</bdi></a>
+        </div>
+        <div class="tech-item">
+          <span class="tech-name"><img loading="lazy" decoding="async" src="assets/identity/typescript.svg" width="51" height="51" alt=""><bdi dir="ltr">TypeScript</bdi></span>
+          <p>يحدّد أنواع بيانات الرحلات والمركبات والاستيراد في تطبيقات الويب.</p>
+          <a href="https://www.typescriptlang.org/docs/">توثيق <bdi dir="ltr">TypeScript</bdi></a>
+        </div>
+        <div class="tech-item">
+          <span class="tech-name"><img loading="lazy" decoding="async" src="assets/identity/vitejs.svg" width="51" height="51" alt=""><bdi dir="ltr">Vite</bdi></span>
+          <p>يشغّل خوادم التطوير ويبني تطبيقَي الإدارة ولوحة التشغيل للويب.</p>
+          <a href="https://vite.dev/guide/">توثيق <bdi dir="ltr">Vite</bdi></a>
+        </div>
+        <div class="tech-item">
+          <span class="tech-name"><img loading="lazy" decoding="async" src="assets/identity/tailwindcss.svg" width="51" height="51" alt=""><bdi dir="ltr">Tailwind CSS</bdi></span>
+          <p>ينسّق الصفحات وعناصر التحكّم لتناسب شاشات الهاتف والحاسوب.</p>
+          <a href="https://tailwindcss.com/docs">توثيق <bdi dir="ltr">Tailwind CSS</bdi></a>
+        </div>
+      </div>
+    </article>
+  </div>
+</section>
+<section class="section container" id="docs">
+<div class="section-heading"><div><span class="eyebrow">التوثيق</span><h2>اختر دليلًا من فليت</h2></div>
+<form class="guide-search" action="docs/ar/" role="search"><input name="q" type="search" aria-label="ابحث في أدلة فليت" placeholder="مثل بطاقات الوقود أو أوامر العمل"><button class="button button-primary" type="submit">بحث</button></form></div>
+<div class="topic-grid"><a href="docs/ar/quickstart/">التشغيل المحلي <span aria-hidden="true">↗</span></a>
+<a href="docs/ar/workspace/">أول مساحة عمل <span aria-hidden="true">↗</span></a>
+<a href="docs/ar/permissions/">الأدوار والصلاحيات <span aria-hidden="true">↗</span></a>
+<a href="docs/ar/devices/">ربط الأجهزة <span aria-hidden="true">↗</span></a>
+<a href="docs/ar/development/">بيئة التطوير <span aria-hidden="true">↗</span></a>
+<a href="docs/ar/backup/">النسخ والاستعادة <span aria-hidden="true">↗</span></a></div>
+</section>
 
-<section aria-labelledby="launch-title" class="container launch-section"><div><span class="eyebrow">ابدأ بفهم واضح</span><h2 id="launch-title">الخطوة الأولى،<br/>موثّقة.</h2><p>متطلبات التشغيل وخطوات الإعداد وحدود النسخة في دليل واحد. قارن بصمة الحزمة بالبصمة المنشورة قبل فك الضغط.</p></div><a class="button button-primary" href="docs.html"><span>افتح دليل التشغيل</span><svg aria-hidden="true" class="directional-arrow" viewbox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"></path></svg></a></section>
+<section aria-labelledby="launch-title" class="container launch-section"><div><span class="eyebrow">ابدأ بفهم واضح</span><h2 id="launch-title">ابدأ بمركبتك الأولى</h2><p>متطلبات التشغيل وخطوات الإعداد وحدود النسخة في دليل واحد. قارن بصمة الحزمة بالبصمة المنشورة قبل فك الضغط.</p></div><a class="button button-primary" href="docs/ar/"><span>تصفّح التوثيق</span><svg aria-hidden="true" class="directional-arrow" viewbox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"></path></svg></a></section>
 </main>
-<footer class="site-footer container"><a class="brand" href="index.html"><img alt="" height="30" src="assets/ghayl-mark.svg" width="28"/><span class="brand-wordmark" dir="ltr">Ghayl <strong>Fleet</strong></span></a><p>وضوح للحركة. عناية بكل مركبة.</p><div><a href="docs.html#release">الإصدار والتنزيل</a><a href="docs.html#status">حالة النسخة</a><a href="docs.html#privacy">الخصوصية</a><a href="notices.html#ar">تراخيص الموقع</a></div></footer>
+<footer class="site-footer container"><a class="brand" href="index.html"><img alt="" height="30" src="assets/ghayl-mark.svg" width="28"/><span class="brand-wordmark" dir="ltr">Ghayl <strong>Fleet</strong></span></a><p>وضوح للحركة. عناية بكل مركبة.</p><div><a href="docs/ar/releases/">الإصدار والتنزيل</a><a href="docs/ar/testing/">حالة النسخة</a><a href="docs/ar/deployment/">الخصوصية</a><a href="notices.html#ar">تراخيص الموقع</a></div></footer>
 <div aria-live="polite" class="toast" data-toast="" hidden="" role="status"></div>
 </body>
 </html>
