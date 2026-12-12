@@ -630,4 +630,73 @@
   <data name="FleetField.TirePosition" xml:space="preserve">
     <value>موضع الإطار</value>
   </data>
+  <data name="Fleet.FuelCardMissingRow" xml:space="preserve">
+    <value>أحد صفوف بيانات بطاقة الوقود مفقود.</value>
+  </data>
+  <data name="Fleet.FuelCardInvalidField" xml:space="preserve">
+    <value>قيمة أحد حقول بطاقة الوقود غير صالحة.</value>
+  </data>
+  <data name="Fleet.FuelCardReferenceDuplicate" xml:space="preserve">
+    <value>مرجع بطاقة الوقود مكرّر في هذه الدفعة.</value>
+  </data>
+  <data name="Fleet.FuelCardReviewInvalid" xml:space="preserve">
+    <value>مراجعة بطاقة الوقود غير صالحة.</value>
+  </data>
+  <data name="Fleet.FuelCardReviewTransitionInvalid" xml:space="preserve">
+    <value>لا يمكن تغيير حالة مراجعة بطاقة الوقود إلى الحالة المطلوبة.</value>
+  </data>
+  <data name="Fleet.FuelCardReviewConflict" xml:space="preserve">
+    <value>تتعارض المراجعة مع سجل بطاقة الوقود الحالي.</value>
+  </data>
+  <data name="Fleet.FuelCardEvidenceMismatch" xml:space="preserve">
+    <value>تختلف بيانات إثبات بطاقة الوقود عن السجل المحدد.</value>
+  </data>
+  <data name="Fleet.ChargingImportVehicleIneligible" xml:space="preserve">
+    <value>يتطلب استيراد جلسات الشحن مركبات كهربائية أو هجينة نشطة.</value>
+  </data>
+  <data name="Fleet.ChargingImportDuplicate" xml:space="preserve">
+    <value>يجب أن تظهر كل معاملة شحن مرة واحدة فقط في ملف الاستيراد.</value>
+  </data>
+  <data name="Fleet.ChargingImportRowsInvalid" xml:space="preserve">
+    <value>أدخل من صف واحد إلى 100 صف مكتمل لبيانات الشحن، مع معرّفات المركبات والمعاملات.</value>
+  </data>
+  <data name="Fleet.ChargingLocationInvalid" xml:space="preserve">
+    <value>يحتوي موقع الشحن على محرف غير مدعوم.</value>
+  </data>
+  <data name="Fleet.CalendarIntervalInvalid" xml:space="preserve">
+    <value>أدخل فترة لا تتجاوز 31 يومًا، مرتبة من تاريخ البداية إلى تاريخ النهاية.</value>
+  </data>
+  <data name="Fleet.AvailabilityTargetInvalid" xml:space="preserve">
+    <value>حدّد مركبة واحدة أو سائقًا واحدًا فقط.</value>
+  </data>
+  <data name="Fleet.DiagnosticCaptureInvalid" xml:space="preserve">
+    <value>بيانات التشخيص المسجّلة غير صالحة.</value>
+  </data>
+  <data name="Fleet.DiagnosticCaptureConflict" xml:space="preserve">
+    <value>تتعارض قراءة التشخيص مع البيانات المحفوظة.</value>
+  </data>
+  <data name="Fleet.MaintenanceDefinitionRequired" xml:space="preserve">
+    <value>أدخل تعريف قاعدة الصيانة.</value>
+  </data>
+  <data name="Fleet.ServiceTemplateDetachRequiresLink" xml:space="preserve">
+    <value>لا يمكن فصل قاعدة صيانة عن قالب خدمة إلا إذا كانت مرتبطة به.</value>
+  </data>
+  <data name="Fleet.ServiceTemplateAdvanceRequiresLink" xml:space="preserve">
+    <value>لا يمكن تحديث إصدار قالب الخدمة إلا لقاعدة مرتبطة به.</value>
+  </data>
+  <data name="Fleet.ServiceTemplateDefinitionLocked" xml:space="preserve">
+    <value>لتغيير تعريف القاعدة، حدّث إصدار قالب الخدمة المرتبط بها أو افصلها عنه.</value>
+  </data>
+  <data name="Fleet.ServiceTemplateNewerVersionRequired" xml:space="preserve">
+    <value>اختر إصدارًا منشورًا أحدث من قالب الخدمة نفسه.</value>
+  </data>
+  <data name="Fleet.ServiceTemplateSelectionLocked" xml:space="preserve">
+    <value>حدّث إصدار قالب الخدمة المرتبط بالقاعدة أو افصلها عنه قبل اختيار تعريف آخر.</value>
+  </data>
+  <data name="Fleet.ServiceTemplatePublishedVersionRequired" xml:space="preserve">
+    <value>اختر إصدارًا منشورًا من قالب الخدمة.</value>
+  </data>
+  <data name="Fleet.ServiceTemplateOpenOrder" xml:space="preserve">
+    <value>أغلق أمر العمل الحالي قبل تطبيق إصدار قالب الخدمة.</value>
+  </data>
 </root>

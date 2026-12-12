@@ -28,7 +28,19 @@ public class DomainEntityTests
 
             foreach (var eventType in eventTypes)
             {
-                if (!typeof(IDomainEvent).IsAssignableFrom(eventType))
+                // An audited aggregate can record a real-world event (a charge or tire change).
+                // It owns identity and raises domain events. It must never be dispatched as one.
+                if (IsSubclassOfGeneric(eventType, typeof(AggregateRoot<>)))
+                {
+                    if (!eventType.IsSealed || !typeof(IAuditableEntity).IsAssignableFrom(eventType)
+                        || !typeof(IHasDomainEvents).IsAssignableFrom(eventType)
+                        || typeof(IDomainEvent).IsAssignableFrom(eventType)
+                        || eventType.Name.EndsWith("DomainEvent", StringComparison.Ordinal))
+                    {
+                        failures.Add($"{eventType.FullName} must be a sealed audited aggregate distinct from domain notifications");
+                    }
+                }
+                else if (!typeof(IDomainEvent).IsAssignableFrom(eventType))
                 {
                     failures.Add($"{eventType.FullName} should implement IDomainEvent");
                 }

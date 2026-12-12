@@ -630,4 +630,73 @@
   <data name="FleetField.TirePosition" xml:space="preserve">
     <value>tire position</value>
   </data>
+  <data name="Fleet.FuelCardMissingRow" xml:space="preserve">
+    <value>Missing fuel-card row.</value>
+  </data>
+  <data name="Fleet.FuelCardInvalidField" xml:space="preserve">
+    <value>Invalid fuel-card field.</value>
+  </data>
+  <data name="Fleet.FuelCardReferenceDuplicate" xml:space="preserve">
+    <value>Duplicate fuel-card reference in this batch.</value>
+  </data>
+  <data name="Fleet.FuelCardReviewInvalid" xml:space="preserve">
+    <value>Invalid fuel-card review.</value>
+  </data>
+  <data name="Fleet.FuelCardReviewTransitionInvalid" xml:space="preserve">
+    <value>Invalid fuel-card review transition.</value>
+  </data>
+  <data name="Fleet.FuelCardReviewConflict" xml:space="preserve">
+    <value>Fuel-card review conflicts with existing history.</value>
+  </data>
+  <data name="Fleet.FuelCardEvidenceMismatch" xml:space="preserve">
+    <value>Fuel-card evidence differs from the selected entry.</value>
+  </data>
+  <data name="Fleet.ChargingImportVehicleIneligible" xml:space="preserve">
+    <value>Charging import requires active electric or hybrid vehicles.</value>
+  </data>
+  <data name="Fleet.ChargingImportDuplicate" xml:space="preserve">
+    <value>Each charging transaction must appear only once in the import.</value>
+  </data>
+  <data name="Fleet.ChargingImportRowsInvalid" xml:space="preserve">
+    <value>Enter between 1 and 100 complete charging rows with vehicle and transaction identifiers.</value>
+  </data>
+  <data name="Fleet.ChargingLocationInvalid" xml:space="preserve">
+    <value>Charging location contains an unsupported character.</value>
+  </data>
+  <data name="Fleet.CalendarIntervalInvalid" xml:space="preserve">
+    <value>Enter an ordered calendar interval of at most 31 days.</value>
+  </data>
+  <data name="Fleet.AvailabilityTargetInvalid" xml:space="preserve">
+    <value>Specify exactly one vehicle or driver.</value>
+  </data>
+  <data name="Fleet.DiagnosticCaptureInvalid" xml:space="preserve">
+    <value>Invalid diagnostic capture.</value>
+  </data>
+  <data name="Fleet.DiagnosticCaptureConflict" xml:space="preserve">
+    <value>Diagnostic capture conflicts with stored evidence.</value>
+  </data>
+  <data name="Fleet.MaintenanceDefinitionRequired" xml:space="preserve">
+    <value>A maintenance rule definition is required.</value>
+  </data>
+  <data name="Fleet.ServiceTemplateDetachRequiresLink" xml:space="preserve">
+    <value>Only a rule following a service template can detach from it.</value>
+  </data>
+  <data name="Fleet.ServiceTemplateAdvanceRequiresLink" xml:space="preserve">
+    <value>Only a rule following a service template can advance its version.</value>
+  </data>
+  <data name="Fleet.ServiceTemplateDefinitionLocked" xml:space="preserve">
+    <value>Advance or detach the followed service template to change the rule definition.</value>
+  </data>
+  <data name="Fleet.ServiceTemplateNewerVersionRequired" xml:space="preserve">
+    <value>Advance to a newer published version of the same service template.</value>
+  </data>
+  <data name="Fleet.ServiceTemplateSelectionLocked" xml:space="preserve">
+    <value>Advance or detach the followed service template before choosing another definition.</value>
+  </data>
+  <data name="Fleet.ServiceTemplatePublishedVersionRequired" xml:space="preserve">
+    <value>Choose a published service template version.</value>
+  </data>
+  <data name="Fleet.ServiceTemplateOpenOrder" xml:space="preserve">
+    <value>Close the current work order before applying a service template version.</value>
+  </data>
 </root>
