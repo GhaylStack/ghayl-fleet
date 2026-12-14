@@ -287,6 +287,20 @@ def product_tour(lang):
 </section>"""
 
 
+def hero_actions(lang):
+    """Match the GhaylStack demo, local setup and source actions on public builds."""
+    i = int(lang == "ar")
+    docs = ("docs.en.html", "docs.html")[i]
+    demo = ("Try the demo", "جرّب فليت الآن")[i]
+    setup = ("Run locally", "شغّل محليًا")[i]
+    source = ("Source ZIP", "تنزيل المصدر")[i]
+    arrow = '<svg class="route-next" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18m-8-8 8 8-8 8"/></svg>'
+    download = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>'
+    return (f'<a class="button button-primary" href="{DEMO[lang]}">{demo}{arrow}</a>\n'
+            f'<a class="button button-quiet" href="{docs}#quickstart">{setup}{arrow}</a>\n'
+            f'<a class="source-link" href="{DOWNLOAD}">{download}{source} <bdi>{VERSION}</bdi></a>')
+
+
 def source_page(text, name, lang, base, data):
     i = int(lang == "ar")
     title = re.search(r"<title>([^<]+)</title>", text)[1]
@@ -304,8 +318,10 @@ def source_page(text, name, lang, base, data):
         return text.replace("<!--operator-links-->", '<ul class="guide-links">' + links + '</ul>')
     tour = ("Tour", "جولة")[i]
     repo = ("View on GitHub", "المستودع على GitHub")[i]
+    verify = ("Verify ZIP", "تحقّق من الحزمة")[i]
     return (text.replace("<!--product-tour-->", product_tour(lang))
-            .replace("<!--tour-link-->", f'<a href="#tour">{tour}</a>')
+            .replace("<!--tour-link-->", f'<a href="#start">{("Start","التشغيل")[i]}</a><a href="#tour">{tour}</a>')
+            .replace('<!--verify-zip-->', f'<a class="verify-zip" href="docs/{lang}/releases/">{verify}</a>')
             .replace("<!--source-actions-->", f'<a href="{PROJECT}">{repo}</a><a dir="ltr" href="{NOTES}">{VERSION}</a>'))
 
 
@@ -338,7 +354,7 @@ def render(meta, folder, *, source_digest=None):
             lang = "en" if ".en." in name else "ar"
             label = ("Release " if lang == "en" else "الإصدار ") + '<bdi dir="ltr">' + meta["version"] + "</bdi>"
             if source_digest and name.startswith("index"):
-                label = "غيل فليت · مفتوح المصدر" if lang == "ar" else "Ghayl Fleet · Open source"
+                label = "مفتوح المصدر · استضافة ذاتية" if lang == "ar" else "Open source · Self-hosted"
             text = replace_block(text, "build-label", label)
             if source_digest:
                 text = source_page(text, name, lang, base, data)
@@ -350,19 +366,7 @@ def render(meta, folder, *, source_digest=None):
                     links = release(meta, lang) + captures[lang]
                 text = replace_block(text, "release-assets", "<p>" + label + "</p>" + links)
             elif source_digest:
-                suffix = ".en" if lang == "en" else ""
-                target = f'class="button button-quiet" href="docs{suffix}.html#release"'
-                require(text.count(target) == 1, "Expected one package action")
-                # The full interactive demo and ZIP are available for the public source release.
-                # Keep the local setup guide reachable without scripts, even in offline exports.
-                demo = "جرّب فليت" if lang == "ar" else "Try the demo"
-                source = "تنزيل المصدر" if lang == "ar" else "Source ZIP"
-                text = text.replace('class="button button-primary" href="docs' + suffix + '.html#quickstart"',
-                                    f'class="button button-primary" href="{DEMO[lang]}">{demo}</a>\n'
-                                    f'<a class="button button-quiet" href="docs{suffix}.html#quickstart"')
-                text = re.sub(f'<a {re.escape(target)}>.*?</a>', '', text, count=1)
-                text = text.replace('<div class="fleet-links">', '<div class="fleet-links">'
-                                    f'<a href="{DOWNLOAD}">{source} · <bdi>{VERSION}</bdi></a>')
+                text = replace_block(text, "hero-actions", hero_actions(lang))
             for target in PAGES:
                 relative = f'href="{target}" hreflang='
                 text = text.replace(relative, f'href="{base}{target}" hreflang=')

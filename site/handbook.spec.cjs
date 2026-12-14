@@ -115,6 +115,18 @@ for (const lang of ["ar","en"]) {
         await page.goto(slug === "home" ? home : slug === "directory" ? docs : docs + slug + "/");
         await page.evaluate(() => document.fonts.ready);
         await expect(page.locator("h1")).toBeVisible();
+        if (slug === "home") {
+          await expect(page.locator(".main-nav a")).toHaveCount(7);
+          await expect(page.locator(".hero .status-dot")).toBeVisible();
+          await expect(page.locator(".hero .button")).toHaveCount(2);
+          await expect(page.locator(".hero .source-link")).toHaveAttribute("href", /\/releases\/download\/v1\.1\.0\/ghayl-fleet-v1\.1\.0\.zip$/);
+          await expect(page.locator(".tech-strip img")).toHaveCount(8);
+          await expect(page.locator(".verify-zip")).toHaveAttribute("href", "docs/" + lang + "/releases/");
+          const actions = await page.locator(".hero .button-row").boundingBox();
+          const resources = await page.locator(".hero .fleet-links").boundingBox();
+          expect(resources.y).toBeGreaterThanOrEqual(actions.y + actions.height);
+          if (width < 620) expect(resources.y).toBeLessThan((await page.locator(".trip-cost").boundingBox()).y);
+        }
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
         expect.soft(overflow,slug).toBeLessThanOrEqual(1);
         if (["home","directory","reports","quickstart"].includes(slug) && [360,390,1440].includes(width))

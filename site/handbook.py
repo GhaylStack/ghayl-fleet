@@ -295,8 +295,7 @@ def connect(text, name, lang, project):
     for fragment, slug in LEGACY.items():
         text = text.replace(f'href="{old}#{fragment}"', f'href="{root}{slug}/"')
     text = text.replace(f'href="{old}">', f'href="{root}">')
-    jump = "أوامر التشغيل" if lang == "ar" else "Startup commands"
-    text = text.replace('<div class="fleet-links">', f'<div class="fleet-links"><a href="#start">{jump}</a>')
+    # The start link is the first entry in the homepage navigation.
     text = text.replace('<section id="tour"', startup(lang, root) + '\n<section id="tour"')
     label = "البحث في التوثيق" if lang == "ar" else "Search documentation"
     search = (f'<a href="{root}?search" class="icon-button handbook-search" aria-keyshortcuts="Control+k Meta+k" '
