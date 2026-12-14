@@ -38,7 +38,7 @@
  <rect x="822" y="151" width="318" height="117" rx="18" fill="url(#panel)" stroke="#30576C" stroke-width="1.6"/>
  <rect x="823" y="152" width="316" height="4" rx="2" fill="#2D7085"/>
  <text x="981" y="209" text-anchor="middle" font-family="'Segoe UI', Tahoma, Arial, sans-serif" font-size="28" font-weight="700" fill="#EFFAFF">Mobile</text>
- <text x="981" y="244" text-anchor="middle" font-family="'Segoe UI', Tahoma, Arial, sans-serif" font-size="17" fill="#B6CCD9">Expo · development source</text>
+ <text x="981" y="244" text-anchor="middle" font-family="'Segoe UI', Tahoma, Arial, sans-serif" font-size="17" fill="#B6CCD9">Expo · mobile source</text>
  </g>
 <rect x="330" y="341" width="540" height="125" rx="19" fill="url(#api)" stroke="#33B7C2" stroke-width="1.6"/>
 <rect x="502" y="355" width="196" height="26" rx="13" fill="#093C4B" stroke="#208B97"/>
