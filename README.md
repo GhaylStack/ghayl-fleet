@@ -63,7 +63,7 @@ Schedule a trip and record **1,000 km** at departure and **1,025 km** on return.
 
 ## Architecture
 
-![Admin, Dashboard and the Expo development client use the Fleet API with PostgreSQL, Valkey and RustFS](branding/showcase/system.svg)
+![Admin, Dashboard and the Expo mobile client use the Fleet API with PostgreSQL, Valkey and RustFS](branding/showcase/system.svg)
 
 Admin manages workspaces and accounts. Dashboard handles daily operations. The [ASP.NET Core API](https://ghaylstack.github.io/ghayl-fleet/docs/en/architecture/) checks each request against workspace, role and organizational scope before saving a booking. PostgreSQL stores records, Valkey supports caching and key storage, and RustFS holds uploaded files.
 

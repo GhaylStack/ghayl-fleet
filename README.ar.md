@@ -65,7 +65,7 @@
 
 ## بنية النظام
 
-![تتصل لوحتا الإدارة والتشغيل وتطبيق الجوال قيد التطوير بخادم فليت الذي يستخدم PostgreSQL وValkey وRustFS](branding/showcase/architecture-ar.svg)
+![تتصل لوحتا الإدارة والتشغيل وتطبيق الجوال المبني باستخدام Expo بخادم فليت الذي يستخدم PostgreSQL وValkey وRustFS](branding/showcase/architecture-ar.svg)
 
 أدر مساحات العمل والحسابات من لوحة الإدارة، وتابع المهام اليومية في لوحة التشغيل. يتحقّق [خادم فليت](https://ghaylstack.github.io/ghayl-fleet/docs/ar/architecture/) من مساحة العمل وصلاحيات المستخدم ونطاقه التنظيمي قبل حفظ الحجز. تحفظ PostgreSQL السجلات، ويُستخدم Valkey للتخزين المؤقت ومفاتيح الحماية، ويخزّن RustFS الملفات المرفوعة.
 
