@@ -1,4 +1,10 @@
 <p align="center">
+  <a href="https://ghaylstack.github.io/fleet-demo/?lang=en"><strong>Try booking a trip →</strong></a> &nbsp;·&nbsp;
+  <a href="https://github.com/GhaylStack/ghayl-fleet/releases/download/v1.1.0/ghayl-fleet-v1.1.0.zip"><strong>Download source ZIP · v1.1.0</strong></a> &nbsp;·&nbsp;
+  <a href="#run-locally"><strong>Run locally</strong></a>
+</p>
+
+<p align="center">
   <a href="https://ghaylstack.github.io/ghayl-fleet/index.en.html"><img src="branding/showcase/cover.svg" width="100%" alt="Ghayl Fleet · Vehicles, trips and maintenance"></a>
 </p>
 
@@ -6,15 +12,9 @@
 Ghayl Fleet is an open-source .NET 11 application for managing vehicles, driver schedules and operating costs on your own server. Work in English or Arabic, with support for right-to-left layouts.</p>
 
 <p align="center">
-  <a href="https://ghaylstack.github.io/fleet-demo/?lang=en"><strong>Try without installing</strong></a> ·
-  <a href="https://ghaylstack.github.io/easy/?app=fleet&amp;lang=en#install"><strong>Setup options</strong></a> ·
-  <a href="docs/CLI.md">CLI on main only</a> ·
-  <a href="docs/COST-REVIEW.md">Review costs without distance (source build)</a>
-</p>
-
-<p align="center">
-  <a href="https://github.com/GhaylStack/ghayl-fleet/releases/download/v1.1.0/ghayl-fleet-v1.1.0.zip">Download ZIP</a> ·
-  <a href="https://ghaylstack.github.io/ghayl-fleet/docs/en/">Fleet handbook</a>
+  <a href="https://ghaylstack.github.io/easy/?app=fleet&amp;lang=en#install">Setup options</a> ·
+  <a href="https://ghaylstack.github.io/ghayl-fleet/docs/en/">Fleet handbook</a> ·
+  <a href="START-HERE.md#source-zip">Verify the ZIP</a>
 </p>
 
 <p align="center">
@@ -61,6 +61,8 @@ Schedule a trip and record **1,000 km** at departure and **1,025 km** on return.
 ![Admin, Dashboard and the Expo development client use the Fleet API with PostgreSQL, Valkey and RustFS](branding/showcase/system.svg)
 
 Admin manages workspaces and accounts. Dashboard handles daily operations. The [ASP.NET Core API](https://ghaylstack.github.io/ghayl-fleet/docs/en/architecture/) checks each request against workspace, role and organizational scope before saving a booking. PostgreSQL stores records, Valkey supports caching and key storage, and RustFS holds uploaded files.
+
+<a id="run-locally"></a>
 
 ## Get started · v1.1.0
 
@@ -113,6 +115,8 @@ Open the endpoints shown in [Aspire](https://ghaylstack.github.io/ghayl-fleet/do
 | `docs` | Product, operations and acceptance documentation |
 
 </details>
+
+**Development features outside v1.1.0** · [Command line](docs/CLI.md) · [Review costs without distance](docs/COST-REVIEW.md)
 
 ## Release quality
 

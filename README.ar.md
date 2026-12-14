@@ -1,20 +1,20 @@
+<p align="center" dir="rtl">
+  <a href="https://ghaylstack.github.io/fleet-demo/?lang=ar"><strong>جرّب حجز رحلة ←</strong></a> &nbsp;·&nbsp;
+  <a href="https://github.com/GhaylStack/ghayl-fleet/releases/download/v1.1.0/ghayl-fleet-v1.1.0.zip"><strong>تنزيل المصدر <bdi>ZIP · v1.1.0</bdi></strong></a> &nbsp;·&nbsp;
+  <a href="#run-locally"><strong>التشغيل المحلي</strong></a>
+</p>
+
 <p align="center">
   <a href="https://ghaylstack.github.io/ghayl-fleet/"><img src="branding/showcase/cover-ar.svg" width="100%" alt="غيل فليت لإدارة المركبات والرحلات والصيانة"></a>
 </p>
 
-<p align="center"><strong>تابع مركبتك من الحجز حتى الصيانة.</strong><br>
+<p align="center" dir="rtl"><strong>تابع مركبتك من الحجز حتى الصيانة.</strong><br>
 غيل فليت تطبيق مفتوح المصدر مبني على ‎.NET 11 لإدارة المركبات ومواعيد السائقين وتكاليف التشغيل على خادمك. تدعم واجهات الويب العربية والإنجليزية والكتابة من اليمين إلى اليسار.</p>
 
-<p align="center">
-  <a href="https://ghaylstack.github.io/fleet-demo/?lang=ar"><strong>جرّب بدون تثبيت</strong></a> ·
-  <a href="https://ghaylstack.github.io/easy/?app=fleet&amp;lang=ar#install"><strong>خيارات التثبيت</strong></a> ·
-  <a href="docs/CLI.md">أداة الأوامر في فرع main فقط</a> ·
-  <a href="docs/COST-REVIEW.md#ar">مراجعة التكاليف بلا مسافة عند البناء من المصدر</a>
-</p>
-
-<p align="center">
-  <a href="https://github.com/GhaylStack/ghayl-fleet/releases/download/v1.1.0/ghayl-fleet-v1.1.0.zip">تنزيل ZIP</a> ·
-  <a href="https://ghaylstack.github.io/ghayl-fleet/docs/ar/">دليل فليت</a>
+<p align="center" dir="rtl">
+  <a href="https://ghaylstack.github.io/easy/?app=fleet&amp;lang=ar#install">خيارات التثبيت</a> ·
+  <a href="https://ghaylstack.github.io/ghayl-fleet/docs/ar/">دليل فليت</a> ·
+  <a href="START-HERE.md#source-zip">تحقّق من الحزمة</a>
 </p>
 
 <p align="center">
@@ -61,6 +61,8 @@
 ![تتصل لوحتا الإدارة والتشغيل وتطبيق الجوال قيد التطوير بخادم فليت الذي يستخدم PostgreSQL وValkey وRustFS](branding/showcase/architecture-ar.svg)
 
 أدر مساحات العمل والحسابات من لوحة الإدارة، وتابع المهام اليومية في لوحة التشغيل. يتحقّق [خادم فليت](https://ghaylstack.github.io/ghayl-fleet/docs/ar/architecture/) من مساحة العمل وصلاحيات المستخدم ونطاقه التنظيمي قبل حفظ الحجز. تحفظ PostgreSQL السجلات، ويُستخدم Valkey للتخزين المؤقت ومفاتيح الحماية، ويخزّن RustFS الملفات المرفوعة.
+
+<a id="run-locally"></a>
 
 ## ابدأ التشغيل · الإصدار 1.1.0
 
@@ -113,6 +115,8 @@ dotnet run --project src/Host/GhaylFleet.AppHost --launch-profile https
 | `docs` | أدلة المنتج والعمليات وأدلة القبول |
 
 </details>
+
+**ميزات في نسخة التطوير خارج الإصدار 1.1.0** · [سطر الأوامر](docs/CLI.md) · [مراجعة التكاليف بلا مسافة](docs/COST-REVIEW.md#ar)
 
 ## جودة الإصدار والتحقّق
 
