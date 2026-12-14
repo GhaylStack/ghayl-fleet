@@ -12,12 +12,12 @@ const vehicle = {
   additionalExpenseCost: 0, totalCost: 4.125, costPerKm: null,
 };
 
-async function openReport(page: Page, locale: "ar-OM" | "en-US", summary: object) {
+async function openReport(page: Page, locale: "ar-OM" | "en-US", summary: object, report: object = {}) {
   // A stale workspace currency must never relabel the server's report amounts.
   await setupFleet(page, { locale, settings: { currency: "USD", distanceUnit: "mi" },
     additionalPermissions: ["Permissions.Reporting.View", "Permissions.Reporting.Export"] });
   await page.route("**/api/v1/fleet/reports?*", route =>
-    route.fulfill({ json: { ...EMPTY_COST_SUMMARY, fuelLitres: 18 } }));
+    route.fulfill({ json: { ...EMPTY_COST_SUMMARY, fuelLitres: 18, ...report } }));
   await page.route("**/api/v1/fleet/cost-summary?*", route => {
     const params = new URL(route.request().url()).searchParams;
     return route.fulfill({ json: {
@@ -29,6 +29,39 @@ async function openReport(page: Page, locale: "ar-OM" | "en-US", summary: object
   await page.locator("#report-from").fill(from);
   await page.locator("#report-to").fill(to);
   await page.getByRole("button", { name: locale === "ar-OM" ? "تحديث التقرير" : "Update report" }).click();
+}
+
+for (const locale of ["en-US", "ar-OM"] as const) {
+  test(`review costs without distance in the applied report currency · ${locale}`, async ({ page }) => {
+    const ar = locale === "ar-OM";
+    if (ar) await page.setViewportSize({ width: 375, height: 800 });
+    await openReport(page, locale, {
+      fuelCost: 12.375, totalCost: 12.375, distanceKm: 50, costPerKm: 0.248,
+      vehicles: [
+        { ...vehicle, code: "Parked" },
+        { ...vehicle, vehicleId: "other", code: "Check readings", completedTrips: 1 },
+        { ...vehicle, vehicleId: "active", code: "Moving", completedTrips: 1, distanceKm: 50, costPerKm: 0.083 },
+        { ...vehicle, vehicleId: "idle", code: "Idle", totalCost: 0, fuelCost: 0 },
+      ],
+    }, { vehicles: [{ ...vehicle, fuelLitres: 18 }] });
+    const trigger = page.locator("summary").filter({ hasText: ar
+      ? "مركبات لها تكاليف بلا مسافة مسجّلة" : "Vehicles with costs but no distance" });
+    await expect(trigger).toContainText("8.250");
+    if (!ar) {
+      const summary = page.getByRole("table", { name: "By vehicle", exact: true });
+      await expect(summary).toContainText("OMR 4.125");
+      await expect(summary).not.toContainText("USD");
+    }
+    await trigger.press("Enter");
+    const review = page.getByRole("list", { name: ar ? /مركبات لها تكاليف/ : /Vehicles with costs/ });
+    await expect(review.getByRole("listitem")).toHaveCount(2);
+    await expect(review).toContainText("Parked");
+    await expect(review).toContainText("Check readings");
+    await expect(review).toContainText(ar ? "لا توجد رحلات مكتملة" : "No completed trips");
+    await expect(review).toContainText(ar ? "راجع قراءتي العدّاد" : "Check departure");
+    await page.locator("#report-to").fill("2026-01-18");
+    await expect(trigger).toHaveCount(0);
+  });
 }
 
 async function download(page: Page, info: TestInfo) {

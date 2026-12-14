@@ -1,3 +1,4 @@
+import { matchVehicles } from "../../src/pages/fleet/cost-pairs";
 import { expect, test } from "@playwright/test";
 import { EMPTY_COST_SUMMARY, EMPTY_SUMMARY, setupFleet, VEHICLE } from "../helpers/fleet-mocks";
 
@@ -65,3 +66,71 @@ test("alerts open the scoped record and clear the filter without the driver name
   await page.getByRole("button", { name: "Show all records" }).click();
   await expect(page).toHaveURL(/\/fleet\/drivers$/);
 });
+
+const sample = (id: string, cost: number, unitId: string | null = null) => ({
+  vehicleId: id, code: id, registration: "Test", unitId, totalCost: cost, fuelCost: cost,
+  completedTrips: 0, distanceKm: 0, costPerKm: null, maintenanceCost: 0, additionalExpenseCost: 0,
+});
+
+test("vehicle comparison refuses duplicates, missing vehicles and unit moves", () => {
+  const a = sample("a", 4.124);
+  const b = sample("b", 1);
+  for (const [previous, current] of [
+    [[a, b], [a]], [[a, b], [b, b]], [[a, a], [a, b]], [[a], [sample("a", 2, "other")]],
+    [[a], [b]], [[sample("", 1)], [sample("", 2)]],
+  ]) expect(matchVehicles(previous, current)).toBeNull();
+  expect(matchVehicles([a, b], [sample("b", 0), sample("a", 4.125)])?.map(p => p.change)).toEqual([-1, 0.001]);
+});
+
+for (const locale of ["en-US", "ar-OM"] as const) {
+  test("rank vehicle changes by amount and reject stale scope " + locale, async ({ page }) => {
+    const ar = locale === "ar-OM";
+    await page.setViewportSize({ width: ar ? 360 : 1280, height: 850 });
+    await setupFleet(page, { locale, settings: { currency: "USD" }, grants: ["View"] });
+    const current = [sample("A", 5.001), sample("B", 0), sample("C", 7), ...["D", "E", "F"].map(id => sample(id, 0))];
+    const previous = [sample("B", 7), sample("A", 5), ...current.slice(2)];
+    let changed = false;
+    await page.route("**/api/v1/fleet/reports?*", route =>
+      route.fulfill({ json: { ...EMPTY_COST_SUMMARY, fuelLitres: 18 } }));
+    await page.route("**/api/v1/fleet/cost-summary?*", route => {
+      const params = new URL(route.request().url()).searchParams;
+      const prior = params.get("from") === "2024-02-28";
+      const vehicles = prior ? (changed ? [sample("private", 1)] : previous) : current;
+      const totalCost = vehicles.reduce((sum, row) => sum + row.totalCost, 0);
+      return route.fulfill({ json: { ...EMPTY_COST_SUMMARY, vehicles, totalCost, fuelCost: totalCost,
+        from: params.get("from"), to: params.get("to") } });
+    });
+    await page.goto("/fleet/reports?culture=" + locale, { waitUntil: "domcontentloaded" });
+    await page.locator("#report-from").fill("2024-03-01");
+    await page.locator("#report-to").fill("2024-03-02");
+    await page.getByRole("button", { name: ar ? "تحديث التقرير" : "Update report" }).click();
+    const compare = page.getByRole("button", { name: ar ? "المقارنة بالفترة السابقة" : "Compare with the previous period" });
+    await compare.click();
+    const panel = page.getByRole("region", { name: ar ? "ما الذي تغيّر لكل مركبة؟" : "What changed by vehicle?" });
+    const summaries = panel.locator("summary");
+    await expect(summaries).toHaveCount(5);
+    await expect(summaries.first()).toContainText("B");
+    await expect(summaries.first()).toContainText("−");
+    await expect(summaries.first()).toContainText("7.000");
+    await panel.getByRole("button").click();
+    await expect(summaries).toHaveCount(6);
+    const filter = panel.getByRole("combobox");
+    await filter.selectOption("up");
+    await expect(summaries).toHaveCount(1);
+    await expect(summaries).toContainText("0.001");
+    await summaries.press("Enter");
+    await expect(panel.getByRole("table")).toContainText(ar ? /غير متاح/ : /Unavailable/);
+    await expect(panel).not.toContainText("USD");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await filter.selectOption("same");
+    await expect(summaries).toHaveCount(4);
+    await filter.selectOption("down");
+    await expect(summaries).toHaveCount(1);
+    await page.getByRole("button", { name: ar ? "إخفاء المقارنة" : "Hide comparison" }).click();
+    changed = true;
+    await compare.click();
+    await expect(page.getByText(ar ? /تغيّرت المركبات المتاحة/ : /The visible vehicles/)).toBeVisible();
+    await expect(panel).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText("private");
+  });
+}

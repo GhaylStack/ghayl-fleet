@@ -10,6 +10,8 @@ import { useFleet } from "./context";
 import { useFleetFormat } from "./hooks";
 import { FleetError, FleetLoading, FleetSection, FleetTable, Metric } from "./ui";
 import { fleetKey } from "./model";
+import { matchVehicles } from "./cost-pairs";
+import { VehicleChanges } from "./vehicle-changes";
 import { FleetReportExport } from "./report-export";
 
 export function FleetCosts({ from, to, vehicleId, exportDisabled }: { from: string; to: string; vehicleId?: string; exportDisabled: boolean }) {
@@ -49,6 +51,7 @@ export function FleetCosts({ from, to, vehicleId, exportDisabled }: { from: stri
       {showCharging && <Metric title={t("field.chargingEnergyKwh")}
         value={<span className="text-xl">{energy(data.chargingEnergyKwh)}</span>} />}
     </div>
+    {!exportDisabled && !query.isFetching && <DistanceReview key={"distance:" + reportKey} data={data} />}
     <CostComparison key={"comparison:" + reportKey} current={data} vehicleId={vehicleId} disabled={exportDisabled || query.isFetching} />
     <p className="mt-3 text-xs leading-relaxed text-[var(--color-muted-foreground)]">{t("costs.method")}{showCharging && ` ${t("costs.chargingMethod")}`}</p>
     <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -78,6 +81,37 @@ export function FleetCosts({ from, to, vehicleId, exportDisabled }: { from: stri
     {data.vehicles.length > 0 && !impersonation && !exportDisabled && <SourcePanel key={"sources:" + reportKey} data={data} />}
     <DepreciationPanel key={reportKey} data={data} />
   </FleetSection>;
+}
+
+// Surface the vehicles whose spending contributes to the numerator only.
+// Keep the server's fleet totals and rate intact, including for parked vehicles.
+function DistanceReview({ data }: { data: FleetCostSummary }) {
+  const { t } = useTranslation("fleet");
+  const fmt = useFleetFormat();
+  const rows = data.vehicles.filter(row => row.totalCost > 0 && row.distanceKm === 0);
+  if (!rows.length) return null;
+  const total = rows.reduce((sum, row) => sum + row.totalCost, 0);
+  return (
+    <details className="mt-4 rounded-lg border border-[var(--color-border)] p-3 text-sm">
+      <summary className="cursor-pointer break-words py-2 font-semibold">
+        {t("costs.reviewDistance")} ({fmt.number(rows.length)}) · <bdi>{fmt.money(total, data.currency)}</bdi>
+      </summary>
+      <p className="my-2 text-[var(--color-muted-foreground)]">{t("costs.distanceExplanation")}</p>
+      <ul className="divide-y divide-[var(--color-border)]" aria-label={t("costs.reviewDistance")}>
+        {rows.map(row => (
+          <li className="flex flex-wrap items-center justify-between gap-2 py-3" key={row.vehicleId}>
+            <div className="min-w-0">
+              <p className="break-words font-medium"><bdi>{row.code}</bdi> · <bdi>{row.registration}</bdi></p>
+              <p className="text-[var(--color-muted-foreground)]">
+                {row.completedTrips ? t("costs.reviewReadings") : t("costs.noCompletedTrips")}
+              </p>
+            </div>
+            <bdi className="tabular-nums">{fmt.money(row.totalCost, data.currency)}</bdi>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
 }
 
 // ISO dates identify workspace calendar days. UTC arithmetic avoids losing or
@@ -114,9 +148,8 @@ function CostComparison({ current, vehicleId, disabled }: {
   if (!period || !current.vehicles.length) return null;
 
   const previous = comparison.data;
-  const sameScope = previous && previous.currency === current.currency && previous.from === period.from &&
-    previous.to === period.to && previous.vehicles.length === current.vehicles.length &&
-    previous.vehicles.every((row, index) => row.vehicleId === current.vehicles[index].vehicleId);
+  const pairs = previous && previous.currency === current.currency && previous.from === period.from &&
+    previous.to === period.to ? matchVehicles(previous.vehicles, current.vehicles) : null;
   const money = (value: number) => fmt.money(value, current.currency);
   const unit = t(fleetKey(`unit.${settings.distanceUnit}`));
   const rate = (value: number) => money(value * (settings.distanceUnit === "mi" ? 1.609344 : 1));
@@ -149,7 +182,7 @@ function CostComparison({ current, vehicleId, disabled }: {
     {visible && (comparison.isError
       ? <FleetError error={comparison.error} retry={() => void comparison.refetch()} />
       : comparison.isFetching || !previous ? <FleetLoading />
-      : !sameScope ? <p role="status">{local(
+      : !pairs ? <p role="status">{local(
         "The visible vehicles, dates or currency changed. Refresh both periods before comparing.",
         "تغيّرت المركبات المتاحة أو التواريخ أو العملة. حدّث الفترتين قبل المقارنة.")}</p>
       : <>
@@ -159,6 +192,7 @@ function CostComparison({ current, vehicleId, disabled }: {
           {fmt.number(current.vehicles.length)}. {local(
           "This indicates recorded use, not available operating hours. Exports cover the selected period.",
           "يقيس المؤشر الاستخدام المسجّل دون تقدير ساعات التشغيل المتاحة. يقتصر التصدير على الفترة المختارة.")}</p>
+        <VehicleChanges pairs={pairs} currency={current.currency} />
         <div className="fleet-table-wrap" role="region" aria-label={title}>
           <table className="fleet-table">
             <caption className="sr-only">{title}</caption>

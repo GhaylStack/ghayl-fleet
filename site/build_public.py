@@ -58,12 +58,15 @@ def git(*args):
     return subprocess.check_output(["git", "-C", str(ROOT), *args], text=True).strip()
 
 
-def git_archive_digest(revision, prefix=""):
+def git_archive_digest(revision, *, release_prefix=""):
+    # Reproduce the published LF archive on Windows without changing the checkout
+    # or normalizing any supplied bytes. Private QA retains its native Git settings.
+    settings = ["-c", "core.autocrlf=false", "-c", "core.eol=lf"] if release_prefix else []
     # Run at the repository root so the reference includes the whole tree.
     with TemporaryDirectory() as tmp:
         path = Path(tmp) / "reference.zip"
-        subprocess.run(["git", "-C", str(ROOT.parent), "archive", "--format=zip",
-                        "--prefix=" + prefix, "-o", str(path), revision], check=True)
+        subprocess.run(["git", "-C", str(ROOT.parent), *settings, "archive", "--format=zip",
+                        "--prefix=" + release_prefix, "-o", str(path), revision], check=True)
         return digest(path)
 
 
@@ -202,8 +205,11 @@ def public_intro(text, lang):
 
 
 VERSION = "v1.1.0"
+# Update only after independent verification of the release asset and its tag.
+RELEASE_SHA256 = "e070aa8d06a56f0cd3d2b9f833a78028b0ef4fe204aa4b68ffa7ebe3b78b33cc"
 PROJECT = "https://github.com/GhaylStack/ghayl-fleet"
 PAGES_BASE = "https://ghaylstack.github.io/ghayl-fleet/"
+DEMO = {lang: "https://ghaylstack.github.io/fleet-demo/?lang=" + lang for lang in ("ar", "en")}
 ZIP_NAME = f"ghayl-fleet-{VERSION}.zip"
 DOWNLOAD = f"{PROJECT}/releases/download/{VERSION}/{ZIP_NAME}"
 NOTES = f"{PROJECT}/releases/tag/{VERSION}"
@@ -281,6 +287,20 @@ def product_tour(lang):
 </section>"""
 
 
+def hero_actions(lang):
+    """Match the GhaylStack demo, local setup and source actions on public builds."""
+    i = int(lang == "ar")
+    docs = ("docs.en.html", "docs.html")[i]
+    demo = ("Try the demo", "جرّب فليت الآن")[i]
+    setup = ("Run locally", "شغّل محليًا")[i]
+    source = ("Source ZIP", "تنزيل المصدر")[i]
+    arrow = '<svg class="route-next" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18m-8-8 8 8-8 8"/></svg>'
+    download = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>'
+    return (f'<a class="button button-primary" href="{DEMO[lang]}">{demo}{arrow}</a>\n'
+            f'<a class="button button-quiet" href="{docs}#quickstart">{setup}{arrow}</a>\n'
+            f'<a class="source-link" href="{DOWNLOAD}">{download}{source} <bdi>{VERSION}</bdi></a>')
+
+
 def source_page(text, name, lang, base, data):
     i = int(lang == "ar")
     title = re.search(r"<title>([^<]+)</title>", text)[1]
@@ -298,8 +318,10 @@ def source_page(text, name, lang, base, data):
         return text.replace("<!--operator-links-->", '<ul class="guide-links">' + links + '</ul>')
     tour = ("Tour", "جولة")[i]
     repo = ("View on GitHub", "المستودع على GitHub")[i]
+    verify = ("Verify ZIP", "تحقّق من الحزمة")[i]
     return (text.replace("<!--product-tour-->", product_tour(lang))
-            .replace("<!--tour-link-->", f'<a href="#tour">{tour}</a>')
+            .replace("<!--tour-link-->", f'<a href="#start">{("Start","التشغيل")[i]}</a><a href="#tour">{tour}</a>')
+            .replace('<!--verify-zip-->', f'<a class="verify-zip" href="docs/{lang}/releases/">{verify}</a>')
             .replace("<!--source-actions-->", f'<a href="{PROJECT}">{repo}</a><a dir="ltr" href="{NOTES}">{VERSION}</a>'))
 
 
@@ -332,7 +354,7 @@ def render(meta, folder, *, source_digest=None):
             lang = "en" if ".en." in name else "ar"
             label = ("Release " if lang == "en" else "الإصدار ") + '<bdi dir="ltr">' + meta["version"] + "</bdi>"
             if source_digest and name.startswith("index"):
-                label = "غيل فليت · مفتوح المصدر" if lang == "ar" else "Ghayl Fleet · Open source"
+                label = "مفتوح المصدر · استضافة ذاتية" if lang == "ar" else "Open source · Self-hosted"
             text = replace_block(text, "build-label", label)
             if source_digest:
                 text = source_page(text, name, lang, base, data)
@@ -344,10 +366,7 @@ def render(meta, folder, *, source_digest=None):
                     links = release(meta, lang) + captures[lang]
                 text = replace_block(text, "release-assets", "<p>" + label + "</p>" + links)
             elif source_digest:
-                suffix = ".en" if lang == "en" else ""
-                target = f'class="button button-quiet" href="docs{suffix}.html#release"'
-                require(text.count(target) == 1, "Expected one package action")
-                text = text.replace(target, f'class="button button-quiet" href="{DOWNLOAD}"')
+                text = replace_block(text, "hero-actions", hero_actions(lang))
             for target in PAGES:
                 relative = f'href="{target}" hreflang='
                 text = text.replace(relative, f'href="{base}{target}" hreflang=')
@@ -366,7 +385,7 @@ def render(meta, folder, *, source_digest=None):
     if meta["installer"]:
         external.add(meta["installer"]["url"])
     if source_digest:
-        external.update((PROJECT, NOTES, DOWNLOAD, CHECKSUMS, *SOURCE_LINKS, *references))
+        external.update((PROJECT, NOTES, DOWNLOAD, CHECKSUMS, *SOURCE_LINKS, *references, *DEMO.values()))
         for path, payload in data.items():
             if path.startswith("docs/") and path.endswith(".html"):
                 pages[path] = Page(payload.decode(), private=False)
@@ -404,7 +423,9 @@ def build_source(archive, destination):
     require(archive.name == ZIP_NAME, "Unexpected release asset name")
     checksum = digest(archive)
     source = git("rev-parse", "--verify", "refs/tags/" + VERSION + "^{commit}")
-    require(checksum == git_archive_digest(source, archive.stem + "/"), "Release ZIP does not match " + VERSION)
+    require(checksum == RELEASE_SHA256, "Release ZIP does not match the published SHA-256")
+    require(checksum == git_archive_digest(source, release_prefix=archive.stem + "/"),
+            "Release ZIP does not match the tagged source " + VERSION)
     meta = dict(base=PAGES_BASE, version=VERSION, notes=None, installer=None, captures=[])
     data = render(meta, archive.parent, source_digest=checksum)
     receipt = dict(site_sha=sha, source_sha=source, version=VERSION, base=PAGES_BASE, captures=0,

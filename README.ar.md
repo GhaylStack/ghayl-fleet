@@ -2,18 +2,20 @@
   <a href="https://ghaylstack.github.io/ghayl-fleet/"><img src="branding/showcase/cover-ar.svg" width="100%" alt="غيل فليت لإدارة المركبات والرحلات والصيانة"></a>
 </p>
 
-<p align="center"><strong>تابع مركبتك من الحجز حتى الصيانة.</strong><br>
+<p align="center" dir="rtl"><strong>تابع مركبتك من الحجز حتى الصيانة.</strong><br>
 غيل فليت تطبيق مفتوح المصدر مبني على ‎.NET 11 لإدارة المركبات ومواعيد السائقين وتكاليف التشغيل على خادمك. تدعم واجهات الويب العربية والإنجليزية والكتابة من اليمين إلى اليسار.</p>
 
-<p align="center">
-  <a href="https://ghaylstack.github.io/fleet-demo/?lang=ar"><strong>جرّب بدون تثبيت</strong></a> ·
-  <a href="https://ghaylstack.github.io/easy/?app=fleet&amp;lang=ar#install"><strong>خيارات التثبيت</strong></a> ·
-  <a href="docs/CLI.md">أداة الأوامر في فرع main فقط</a>
+<p align="center" dir="rtl">
+  <a href="https://ghaylstack.github.io/fleet-demo/?lang=ar"><strong>جرّب حجز رحلة ←</strong></a> ·
+  <a href="https://github.com/GhaylStack/ghayl-fleet/releases/download/v1.1.0/ghayl-fleet-v1.1.0.zip"><strong>تنزيل المصدر <bdi>ZIP · v1.1.0</bdi></strong></a> ·
+  <a href="#run-locally"><strong>شغّل محليًا ←</strong></a>
 </p>
 
-<p align="center">
-  <a href="https://github.com/GhaylStack/ghayl-fleet/releases/download/v1.1.0/ghayl-fleet-v1.1.0.zip">تنزيل ZIP</a> ·
-  <a href="https://ghaylstack.github.io/ghayl-fleet/docs/ar/">دليل فليت</a>
+<p align="center" dir="rtl">
+  <a href="https://ghaylstack.github.io/easy/?app=fleet&amp;lang=ar#install">خيارات التثبيت</a> ·
+  <a href="https://ghaylstack.github.io/ghayl-fleet/#tour">جولة في المنتج</a> ·
+  <a href="https://ghaylstack.github.io/ghayl-fleet/docs/ar/">دليل فليت</a> ·
+  <a href="START-HERE.md#source-zip">تحقّق من الحزمة</a>
 </p>
 
 <p align="center">
@@ -22,6 +24,8 @@
 </p>
 
 <p align="center"><strong>العربية</strong> · <a href="README.md">English</a> · <a href="https://github.com/GhaylStack/ghayl-fleet/releases/tag/v1.1.0">الإصدار 1.1.0</a></p>
+
+<div dir="rtl" lang="ar">
 
 ## استكشف غيل فليت
 
@@ -32,9 +36,13 @@
 
 من شاشة واحدة، راجع المركبات المتاحة والرحلات الجارية وأوامر الصيانة المفتوحة. تعرض اللقطة واجهة التطبيق ببيانات تجريبية محاكية.
 
-<p align="center"><a href="site/assets/tour/route-ar.png">تقدير مسار الرحلة</a> · <a href="docs/marketing/previews/real-vehicle-ar-desktop.png">سجل المركبة</a> · <a href="docs/marketing/previews/real-overview-ar-mobile.png">عرض الهاتف</a></p>
+<p align="center"><a href="branding/showcase/fleet-overview-ar.png">المظهر الفاتح</a> · <a href="branding/showcase/fleet-overview-ar-dark.png">المظهر الداكن</a> · <a href="site/assets/tour/route-ar.png">تقدير مسار الرحلة</a> · <a href="docs/marketing/previews/real-vehicle-ar-desktop.png">سجل المركبة</a> · <a href="docs/marketing/previews/real-overview-ar-mobile.png">عرض الهاتف</a></p>
 
 تعرض صورتا سجل المركبة والهاتف نسخة ويب سابقة. يستخدم [تقدير المسار الاختياري](https://ghaylstack.github.io/ghayl-fleet/docs/ar/routing/) بيانات خرائط محلية لجزء من مطرح في سلطنة عُمان.
+
+### جرّب غيل فليت في المتصفح
+
+[احجز مركبة تجريبية](https://ghaylstack.github.io/fleet-demo/?lang=ar)، ثم غيّر قراءة العدّاد عند إعادتها وقارن المسافة الفعلية بالتقدير. في [مثال تكاليف الأسطول](https://ghaylstack.github.io/ghayl-fleet/#fleet-example)، استبعد المركبة المتوقفة. تنخفض تكلفة الكيلومتر من 0.167 إلى 0.117 ريال عُماني لأنك استبعدت فاتورة الصيانة وبقيت المسافة ثابتة.
 
 ## ماذا يمكنك إدارته؟
 
@@ -61,17 +69,25 @@
 
 أدر مساحات العمل والحسابات من لوحة الإدارة، وتابع المهام اليومية في لوحة التشغيل. يتحقّق [خادم فليت](https://ghaylstack.github.io/ghayl-fleet/docs/ar/architecture/) من مساحة العمل وصلاحيات المستخدم ونطاقه التنظيمي قبل حفظ الحجز. تحفظ PostgreSQL السجلات، ويُستخدم Valkey للتخزين المؤقت ومفاتيح الحماية، ويخزّن RustFS الملفات المرفوعة.
 
+<a id="run-locally"></a>
+
 ## ابدأ التشغيل · الإصدار 1.1.0
 
 [تحقّق من بصمة الأرشيف](START-HERE.md#source-zip) وفكّه في مجلد قصير المسار يمكنك الكتابة فيه. تحتاج إلى Docker بحاويات Linux وإضافة Compose v2 واتصال بالإنترنت للبناء الأول. إذا كانت لديك بيانات سابقة، فاتبع [خطوات الترقية](https://ghaylstack.github.io/ghayl-fleet/docs/ar/upgrade/) قبل تشغيل الإعداد.
 
 **Windows مع Docker Desktop** · نفّذ الأمر من مجلد الإصدار بعد فك الضغط.
 
+<div dir="ltr">
+
 ```powershell
 .\run-local.cmd
 ```
 
+</div>
+
 **Linux أو WSL2** · ابدأ من مجلد الإصدار على نظام ملفات Linux.
+
+<div dir="ltr">
 
 ```sh
 cd deploy/docker
@@ -79,6 +95,8 @@ sh setup.sh --non-interactive
 docker compose up -d --build
 docker compose ps -a
 ```
+
+</div>
 
 انتظر انتهاء `migrator` و`rustfs-init` بالرمز `0`، ثم افحص [جاهزية الخادم](http://localhost:8080/health/ready).
 
@@ -93,12 +111,16 @@ docker compose ps -a
 
 ثبّت [إصدار SDK المحدد للمشروع](global.json) وإصدار Node.js المتوافق مع واجهتَي الويب، إلى جانب npm وDocker. نفّذ الأوامر من المجلد الرئيسي للمشروع.
 
+<div dir="ltr">
+
 ```sh
 npm ci --prefix clients/admin
 npm ci --prefix clients/dashboard
 dotnet build src/GhaylFleet.slnx -c Release
 dotnet run --project src/Host/GhaylFleet.AppHost --launch-profile https
 ```
+
+</div>
 
 افتح العناوين التي يعرضها [Aspire](https://ghaylstack.github.io/ghayl-fleet/docs/ar/development/). استخدم حسابات التطوير في بيئة معزولة.
 
@@ -112,6 +134,8 @@ dotnet run --project src/Host/GhaylFleet.AppHost --launch-profile https
 | `docs` | أدلة المنتج والعمليات وأدلة القبول |
 
 </details>
+
+**ميزات في نسخة التطوير خارج الإصدار 1.1.0** · [سطر الأوامر](docs/CLI.md) · [مراجعة التكاليف بلا مسافة](docs/COST-REVIEW.md#ar)
 
 ## جودة الإصدار والتحقّق
 
@@ -128,3 +152,5 @@ dotnet run --project src/Host/GhaylFleet.AppHost --launch-profile https
 | أقترح ميزة أو أبلّغ عن مشكلة | [المشكلات](https://github.com/GhaylStack/ghayl-fleet/issues) · [إمكانية الوصول](.github/ACCESSIBILITY.md) · [المساهمة](CONTRIBUTING.md) · [الإبلاغ الخاص عن الثغرات](SECURITY.md) |
 
 بُني غيل فليت على [غيل ستاك](UPSTREAM.md) ويخضع [لترخيص MIT](LICENSE). راجع [الإشعار](NOTICE) و[إشعارات الأطراف الثالثة](THIRD-PARTY-NOTICES.md) لمعرفة حقوق المساهمين.
+
+</div>

@@ -1,4 +1,8 @@
 {
+  "costs.reviewDistance": "مركبات لها تكاليف بلا مسافة مسجّلة",
+  "costs.distanceExplanation": "تدخل هذه التكاليف في إجمالي الأسطول. قد تتحمّل المركبة المتوقفة مصاريف. راجع التواريخ وقراءات الرحلات المكتملة قبل مقارنة تكلفة المسافة.",
+  "costs.reviewReadings": "مسافة الرحلات المكتملة صفر. راجع قراءتي العدّاد عند المغادرة والعودة.",
+  "costs.noCompletedTrips": "لا توجد رحلات مكتملة في هذه الفترة.",
   "app.title": "فليت",
   "app.description": "رؤية واضحة لمركباتك وأفرادك وأعمالك اليومية.",
   "overview.title": "أسطولك في لمحة",
@@ -503,5 +507,17 @@
   "expenseCategory.other": "أخرى",
   "expenseCategory.fuel": "الوقود",
   "expenseCategory.charging": "الشحن",
-  "expenseCategory.maintenance": "الصيانة"
+  "expenseCategory.maintenance": "الصيانة",
+  "costs.vehicleChange": "ما الذي تغيّر لكل مركبة؟",
+  "costs.vehicleHelp": "تظهر أكبر فروق التكلفة أولًا. افتح المركبة لمقارنة مصادر تكلفتها.",
+  "costs.movement": "عرض المركبات",
+  "costs.increases": "ارتفعت التكلفة",
+  "costs.decreases": "انخفضت التكلفة",
+  "costs.stable": "لم يتغير الإجمالي",
+  "costs.allVehicles": "كل المركبات",
+  "costs.noMatch": "لا توجد مركبات تطابق هذا المرشح.",
+  "costs.earlier": "السابق",
+  "costs.applied": "المحدّد",
+  "costs.difference": "الفرق",
+  "costs.moreVehicles": "عرض خمس مركبات أخرى"
 }
