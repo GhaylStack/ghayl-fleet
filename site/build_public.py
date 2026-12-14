@@ -58,12 +58,15 @@ def git(*args):
     return subprocess.check_output(["git", "-C", str(ROOT), *args], text=True).strip()
 
 
-def git_archive_digest(revision, prefix=""):
+def git_archive_digest(revision, *, release_prefix=""):
+    # Reproduce the published LF archive on Windows without changing the checkout
+    # or normalizing any supplied bytes. Private QA retains its native Git settings.
+    settings = ["-c", "core.autocrlf=false", "-c", "core.eol=lf"] if release_prefix else []
     # Run at the repository root so the reference includes the whole tree.
     with TemporaryDirectory() as tmp:
         path = Path(tmp) / "reference.zip"
-        subprocess.run(["git", "-C", str(ROOT.parent), "archive", "--format=zip",
-                        "--prefix=" + prefix, "-o", str(path), revision], check=True)
+        subprocess.run(["git", "-C", str(ROOT.parent), *settings, "archive", "--format=zip",
+                        "--prefix=" + release_prefix, "-o", str(path), revision], check=True)
         return digest(path)
 
 
@@ -202,6 +205,8 @@ def public_intro(text, lang):
 
 
 VERSION = "v1.1.0"
+# Update only after independent verification of the release asset and its tag.
+RELEASE_SHA256 = "e070aa8d06a56f0cd3d2b9f833a78028b0ef4fe204aa4b68ffa7ebe3b78b33cc"
 PROJECT = "https://github.com/GhaylStack/ghayl-fleet"
 PAGES_BASE = "https://ghaylstack.github.io/ghayl-fleet/"
 DEMO = {lang: "https://ghaylstack.github.io/fleet-demo/?lang=" + lang for lang in ("ar", "en")}
@@ -414,7 +419,9 @@ def build_source(archive, destination):
     require(archive.name == ZIP_NAME, "Unexpected release asset name")
     checksum = digest(archive)
     source = git("rev-parse", "--verify", "refs/tags/" + VERSION + "^{commit}")
-    require(checksum == git_archive_digest(source, archive.stem + "/"), "Release ZIP does not match " + VERSION)
+    require(checksum == RELEASE_SHA256, "Release ZIP does not match the published SHA-256")
+    require(checksum == git_archive_digest(source, release_prefix=archive.stem + "/"),
+            "Release ZIP does not match the tagged source " + VERSION)
     meta = dict(base=PAGES_BASE, version=VERSION, notes=None, installer=None, captures=[])
     data = render(meta, archive.parent, source_digest=checksum)
     receipt = dict(site_sha=sha, source_sha=source, version=VERSION, base=PAGES_BASE, captures=0,

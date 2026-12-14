@@ -5,6 +5,7 @@ from html import escape
 from io import StringIO
 import json
 from pathlib import Path
+import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -57,10 +58,50 @@ class BuildTests(unittest.TestCase):
                 self.assertIn(b"http://127.0.0.1:8787/ghayl-fleet-site/", page)
                 self.assertNotIn(b"049d47e", page)
 
+    def test_release_rejects_tampering_even_when_reference_matches(self):
+        archive = self.root / public.ZIP_NAME
+        archive.write_bytes(self.zip.read_bytes() + b"unreviewed")
+        with patch.object(public, "git", side_effect=["b" * 40, "", "a" * 40]), \
+                patch.object(public, "RELEASE_SHA256", self.reference), \
+                patch.object(public, "git_archive_digest", return_value=public.digest(archive)):
+            with self.assertRaisesRegex(ValueError, "published SHA-256"):
+                public.build_source(archive, self.out)
+        self.assertFalse(self.out.exists())
+
+    def test_release_reference_forces_lf_without_changing_private_qa(self):
+        repo = self.root / "source"
+        repo.mkdir()
+
+        def run(*args):
+            subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True)
+
+        run("init", "-q")
+        run("config", "--local", "core.autocrlf", "true")
+        (repo / ".gitattributes").write_bytes(b"* text=auto\n*.dat -text\n")
+        (repo / "readme").write_bytes(b"one\ntwo\n")
+        (repo / "sample.dat").write_bytes(b"\x00\r\n")
+        run("add", ".")
+        run("-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+            "-c", "commit.gpgsign=false", "commit", "-qm", "fixture")
+        prefix = "release/"
+        published = self.root / "published.zip"
+        native = self.root / "native.zip"
+        run("-c", "core.autocrlf=false", "-c", "core.eol=lf", "archive",
+            "--format=zip", "--prefix=" + prefix, "-o", str(published), "HEAD")
+        run("archive", "--format=zip", "-o", str(native), "HEAD")
+        with ZipFile(published) as z, ZipFile(native) as qa:
+            self.assertEqual(z.read("release/readme"), b"one\ntwo\n")
+            self.assertEqual(z.read("release/sample.dat"), b"\x00\r\n")
+            self.assertEqual(qa.read("readme"), b"one\r\ntwo\r\n")
+        with patch.object(public, "ROOT", repo / "site"):
+            self.assertEqual(public.git_archive_digest("HEAD", release_prefix=prefix), public.digest(published))
+            self.assertEqual(public.git_archive_digest("HEAD"), public.digest(native))
+
     def test_fleet_release_keeps_setup_and_binds_only_the_official_zip(self):
         archive = self.root / public.ZIP_NAME
         archive.write_bytes(self.zip.read_bytes())
         with patch.object(public, "git", side_effect=["b" * 40, "", "a" * 40] * 2), \
+                patch.object(public, "RELEASE_SHA256", self.reference), \
                 patch.object(public, "git_archive_digest", side_effect=["f" * 64, self.reference]):
             with self.assertRaises(ValueError):
                 public.build_source(archive, self.out)
