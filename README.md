@@ -8,7 +8,8 @@ Ghayl Fleet is an open-source .NET 11 application for managing vehicles, driver 
 <p align="center">
   <a href="https://ghaylstack.github.io/fleet-demo/?lang=en"><strong>Try without installing</strong></a> ·
   <a href="https://ghaylstack.github.io/easy/?app=fleet&amp;lang=en#install"><strong>Setup options</strong></a> ·
-  <a href="docs/CLI.md">CLI on main only</a>
+  <a href="docs/CLI.md">CLI on main only</a> ·
+  <a href="docs/COST-REVIEW.md">Review costs without distance (source build)</a>
 </p>
 
 <p align="center">

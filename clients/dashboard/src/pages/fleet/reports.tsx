@@ -175,14 +175,16 @@ export function FleetReports() {
                   data.vehicles.map((vehicle) => ({
                     id: vehicle.vehicleId,
                     ...vehicle,
+                    fuelCost: format.money(vehicle.fuelCost, data.currency),
+                    maintenanceCost: format.money(vehicle.maintenanceCost, data.currency),
                   })) as FleetRecord[]
                 }
                 columns={[
                   { name: "vehicleId", type: "vehicle" },
                   { name: "distanceKm", type: "distance" },
                   { name: "fuelLitres", type: "volume" },
-                  { name: "fuelCost", type: "money" },
-                  { name: "maintenanceCost", type: "money" },
+                  { name: "fuelCost" },
+                  { name: "maintenanceCost" },
                 ]}
               />
             ) : (

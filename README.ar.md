@@ -8,7 +8,8 @@
 <p align="center">
   <a href="https://ghaylstack.github.io/fleet-demo/?lang=ar"><strong>جرّب بدون تثبيت</strong></a> ·
   <a href="https://ghaylstack.github.io/easy/?app=fleet&amp;lang=ar#install"><strong>خيارات التثبيت</strong></a> ·
-  <a href="docs/CLI.md">أداة الأوامر في فرع main فقط</a>
+  <a href="docs/CLI.md">أداة الأوامر في فرع main فقط</a> ·
+  <a href="docs/COST-REVIEW.md#ar">مراجعة التكاليف بلا مسافة عند البناء من المصدر</a>
 </p>
 
 <p align="center">

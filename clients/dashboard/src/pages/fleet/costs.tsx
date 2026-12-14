@@ -49,6 +49,7 @@ export function FleetCosts({ from, to, vehicleId, exportDisabled }: { from: stri
       {showCharging && <Metric title={t("field.chargingEnergyKwh")}
         value={<span className="text-xl">{energy(data.chargingEnergyKwh)}</span>} />}
     </div>
+    {!exportDisabled && !query.isFetching && <DistanceReview key={"distance:" + reportKey} data={data} />}
     <CostComparison key={"comparison:" + reportKey} current={data} vehicleId={vehicleId} disabled={exportDisabled || query.isFetching} />
     <p className="mt-3 text-xs leading-relaxed text-[var(--color-muted-foreground)]">{t("costs.method")}{showCharging && ` ${t("costs.chargingMethod")}`}</p>
     <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -78,6 +79,37 @@ export function FleetCosts({ from, to, vehicleId, exportDisabled }: { from: stri
     {data.vehicles.length > 0 && !impersonation && !exportDisabled && <SourcePanel key={"sources:" + reportKey} data={data} />}
     <DepreciationPanel key={reportKey} data={data} />
   </FleetSection>;
+}
+
+// Surface the vehicles whose spending contributes to the numerator only.
+// Keep the server's fleet totals and rate intact, including for parked vehicles.
+function DistanceReview({ data }: { data: FleetCostSummary }) {
+  const { t } = useTranslation("fleet");
+  const fmt = useFleetFormat();
+  const rows = data.vehicles.filter(row => row.totalCost > 0 && row.distanceKm === 0);
+  if (!rows.length) return null;
+  const total = rows.reduce((sum, row) => sum + row.totalCost, 0);
+  return (
+    <details className="mt-4 rounded-lg border border-[var(--color-border)] p-3 text-sm">
+      <summary className="cursor-pointer break-words py-2 font-semibold">
+        {t("costs.reviewDistance")} ({fmt.number(rows.length)}) · <bdi>{fmt.money(total, data.currency)}</bdi>
+      </summary>
+      <p className="my-2 text-[var(--color-muted-foreground)]">{t("costs.distanceExplanation")}</p>
+      <ul className="divide-y divide-[var(--color-border)]" aria-label={t("costs.reviewDistance")}>
+        {rows.map(row => (
+          <li className="flex flex-wrap items-center justify-between gap-2 py-3" key={row.vehicleId}>
+            <div className="min-w-0">
+              <p className="break-words font-medium"><bdi>{row.code}</bdi> · <bdi>{row.registration}</bdi></p>
+              <p className="text-[var(--color-muted-foreground)]">
+                {row.completedTrips ? t("costs.reviewReadings") : t("costs.noCompletedTrips")}
+              </p>
+            </div>
+            <bdi className="tabular-nums">{fmt.money(row.totalCost, data.currency)}</bdi>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
 }
 
 // ISO dates identify workspace calendar days. UTC arithmetic avoids losing or
