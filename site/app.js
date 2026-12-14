@@ -45,18 +45,63 @@
     location.replace(alternate.href);
     return;
   }
-  const prefersLight = window.matchMedia("(prefers-color-scheme: light)");
-  let explicitTheme = readPreference("ghayl-fleet-site-theme");
-  let theme = explicitTheme === "light" || explicitTheme === "dark"
-    ? explicitTheme : (prefersLight.matches ? "light" : "dark");
-  prefersLight.addEventListener?.("change", () => {
-    if (explicitTheme) return;
-    theme = prefersLight.matches ? "light" : "dark";
-    applyTheme();
+  // The website and handbook share a preference with the rest of GhaylStack.
+  // Keep a previously chosen product preference until the first shared change.
+  const themeButton = document.querySelector('[data-theme-toggle]');
+  const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
+  const legacyThemeKey = 'ghayl-fleet-site-theme';
+  function savedTheme() {
+    try {
+      for (const key of ['theme', legacyThemeKey]) {
+        const value = localStorage.getItem(key);
+        if (value === 'dark' || value === 'light') return value;
+      }
+    } catch { /* Storage is optional, including on local file previews. */ }
+    return null;
+  }
+  let selectedTheme = savedTheme();
+  function syncTheme() {
+    const root = document.documentElement;
+    const dark = selectedTheme ? selectedTheme === 'dark' : systemTheme.matches;
+    const name = dark ? 'dark' : 'light';
+    const ar = root.lang === 'ar';
+    root.dataset.theme = name;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#071827' : '#f5f9fb');
+    if (themeButton) {
+      const action = dark
+        ? (ar ? 'التبديل إلى السمة الفاتحة' : 'Switch to light theme')
+        : (ar ? 'التبديل إلى السمة الداكنة' : 'Switch to dark theme');
+      themeButton.setAttribute('aria-label', action);
+      themeButton.title = action;
+      themeButton.hidden = false;
+    }
+    // Keep open dialogs and non-script image links in sync with the chosen view.
+    for (const image of document.querySelectorAll('img[src*="assets/tour/"]')) {
+      const path = image.getAttribute('src');
+      const next = path.replace(/-(dark|light)\.png$/, '-' + name + '.png');
+      if (path !== next) image.setAttribute('src', next);
+      const link = image.closest('a');
+      if (link?.getAttribute('href')?.endsWith('.png')) link.setAttribute('href', next);
+    }
+  }
+  themeButton?.addEventListener('click', () => {
+    selectedTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('theme', selectedTheme); } catch { /* Remains usable in memory. */ }
+    syncTheme();
   });
+  systemTheme.addEventListener?.('change', () => { if (!selectedTheme) syncTheme(); });
+  window.addEventListener?.('storage', event => {
+    if (event.key === 'theme' || event.key === legacyThemeKey || event.key === null) {
+      selectedTheme = savedTheme();
+      syncTheme();
+    }
+  });
+  window.addEventListener?.('pageshow', event => {
+    if (event.persisted) { selectedTheme = savedTheme() || selectedTheme; syncTheme(); }
+  });
+  syncTheme();
   let audience = "owner";
   let toastTimeout;
-  const themeButton = document.querySelector("[data-theme-toggle]");
   const menuButton = document.querySelector("[data-menu-toggle]");
   const navigation = document.querySelector(".main-nav");
   const copyFor = (key) => (language === "ar" ? arabic : english)[key] || key;
@@ -193,13 +238,6 @@
     }
   }
 
-  function applyTheme() {
-    document.documentElement.dataset.theme = theme;
-    themeButton?.setAttribute("aria-label", copyFor(theme === "dark" ? "themeLight" : "themeDark"));
-    themeButton?.setAttribute("aria-pressed", String(theme === "light"));
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#071827" : "#f5f9fb");
-  }
-
   function updateAudience() {
     const selected = audiences[language][audience];
     document.querySelectorAll("[data-audience]").forEach((button) => {
@@ -226,12 +264,6 @@
     menuButton.setAttribute("aria-label", copyFor(open ? "menuClose" : "menuOpen"));
   }
 
-  themeButton?.addEventListener("click", () => {
-    theme = theme === "dark" ? "light" : "dark";
-    explicitTheme = theme;
-    savePreference("ghayl-fleet-site-theme", theme);
-    applyTheme();
-  });
   menuButton?.addEventListener("click", () => setMenu(navigation?.dataset.open !== "true"));
   navigation?.querySelectorAll("a").forEach((link) => link.addEventListener("click", () => setMenu(false)));
   document.addEventListener("keydown", (event) => {
@@ -435,6 +467,5 @@
     search.hidden = false;
     findTopics();
   }
-  applyTheme();
   updateAudience();
 })();

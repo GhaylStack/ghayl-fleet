@@ -231,6 +231,18 @@ TOUR = {
     "route-ar.png": (ROOT / "assets/tour/route-ar.png", "7d038e3dcf75dff3c4f3df2565c5d5c0610cfbf74164af7d42945a4af428a5bf"),
     "vehicle.png": (ROOT.parent / "docs/marketing/previews/real-vehicle-ar-desktop.png", "9523180da790a0b7dcefb2937759f74e1adef8d954a4da34d61081b665229066"),
     "overview.png": (ROOT.parent / "docs/marketing/previews/real-overview-ar-mobile.png", "543879da7457563eaf20665aa5cb625291551c527c7bc806258f345ce59ef171"),
+    "overview-ar-light.png": (ROOT / "assets/tour/overview-ar-light.png", "2ba62dd388003f6baaf9f803b54c27106f92ba0594024109c3db9cc28ec99383"),
+    "overview-ar-dark.png": (ROOT / "assets/tour/overview-ar-dark.png", "4808bfd97df0094585c5f631fa6835688fc41962e9002007b9b821abb949ae46"),
+    "overview-en-light.png": (ROOT / "assets/tour/overview-en-light.png", "29065070d2d9d6a2ef0d8234c1ec5fb309b18bef14918029ee8dfa79599f9f78"),
+    "overview-en-dark.png": (ROOT / "assets/tour/overview-en-dark.png", "3aa70e075d89347f2733d2213c4c25df2bda9d73a5ab2d0c1a5b9aa4a67dd780"),
+    "vehicle-ar-light.png": (ROOT / "assets/tour/vehicle-ar-light.png", "307f1fa214e217ba14f9dcb28d3e7f8d605a95679c0a489f30f75bd75edc16ed"),
+    "vehicle-ar-dark.png": (ROOT / "assets/tour/vehicle-ar-dark.png", "4489fdb72788b70f03239c6e7e4aeed987d950aa4c1d926cf36335b6402eaec3"),
+    "vehicle-en-light.png": (ROOT / "assets/tour/vehicle-en-light.png", "ec2d5566d99680aeb02e8e935158f3399f9c74d171e2dc241883f9f74c64e46e"),
+    "vehicle-en-dark.png": (ROOT / "assets/tour/vehicle-en-dark.png", "6b757a6c689c0c46abbea7ed916e4f6f3d472e60baa2bca0d6d158c0d8a37386"),
+    "route-ar-light.png": (ROOT / "assets/tour/route-ar-light.png", "099ad895a32233d0e62dff30d1871defdc11371efc80efbeb13d1bf2ff3cdd8f"),
+    "route-ar-dark.png": (ROOT / "assets/tour/route-ar-dark.png", "d48b9fe5e71ec6f9f3d6329f4806fec73903310dc31ad8fed03d461cc808c422"),
+    "route-en-light.png": (ROOT / "assets/tour/route-en-light.png", "239e5317a1b3ada07a9102b29481774948e846466037e55c58c1ef6a3a78392c"),
+    "route-en-dark.png": (ROOT / "assets/tour/route-en-dark.png", "dd10e8e2a6114601b6d59d7bd525302e88c8c72db85ff28a7c223b428d884a27"),
 }
 
 
@@ -254,18 +266,16 @@ def product_tour(lang):
                 f'</a><figcaption>{title}</figcaption></figure>')
 
     heading = t("Inside the web app", "جولة داخل التطبيق")
-    description = t("Web screens with sample data. The vehicle and mobile overview are from an earlier installation. Routing uses the optional Mutrah map.",
-                    "لقطات ويب ببيانات تجريبية. سجل المركبة ولوحة الهاتف من تثبيت سابق. يستخدم تقدير المسار خريطة مطرح الاختيارية.")
+    description = t("Explore the web dashboard with sample records. The driving estimate uses an illustrative result, not a live route.",
+                    "استكشف لوحة الويب بسجلات تجريبية. تعرض شاشة تقدير القيادة نتيجة توضيحية لمسار افتراضي.")
     routes = t("Driving estimate", "تقدير القيادة")
-    vehicle = t("Arabic workspace", "المركبة والنظرة العامة")
-    driving = (figure("route-ar.png", 390, 960, "تقدير المسار بالعربية على متصفح الهاتف") if lang == "ar" else
-               figure("route-en.png", 1366, 960, "Driving time and distance in Mutrah · English interface"))
-    history = figure("vehicle.png", 1440, 1100,
-                     t("Vehicle record after a 25 km trip · Arabic interface, earlier build",
-                       "سجل المركبة بعد رحلة مسافتها ٢٥ كم · نسخة سابقة"))
-    overview = figure("overview.png", 360, 800,
-                      t("Overview on mobile web · Arabic interface, earlier build",
-                        "نظرة الأسطول على متصفح الهاتف · نسخة سابقة"))
+    vehicle = t("Vehicle and overview", "المركبة والنظرة العامة")
+    driving = figure(f"route-{lang}-light.png", 390 if lang == "ar" else 1366, 960,
+                     t("Driving time and distance · Sample trip", "مدة القيادة والمسافة · رحلة تجريبية"))
+    history = figure(f"vehicle-{lang}-light.png", 1440, 1100,
+                     t("Vehicle record · Details and odometer", "سجل المركبة · التفاصيل وقراءة العدّاد"))
+    overview = figure(f"overview-{lang}-light.png", 360, 800,
+                      t("Fleet overview on mobile web", "نظرة عامة على الأسطول في متصفح الهاتف"))
     phone_class = " tour-phone" if lang == "ar" else ""
     panels = [
         ("tour-driving", routes, f'<div class="tour-pair tour-single{phone_class}" id="tour-driving">{driving}</div>'),
@@ -320,7 +330,7 @@ def source_page(text, name, lang, base, data):
     repo = ("View on GitHub", "المستودع على GitHub")[i]
     verify = ("Verify ZIP", "تحقّق من الحزمة")[i]
     return (text.replace("<!--product-tour-->", product_tour(lang))
-            .replace("<!--tour-link-->", f'<a href="#start">{("Start","التشغيل")[i]}</a><a href="#tour">{tour}</a>')
+            .replace("<!--tour-link-->", f'<a href="#tour">{tour}</a>')
             .replace('<!--verify-zip-->', f'<a class="verify-zip" href="docs/{lang}/releases/">{verify}</a>')
             .replace("<!--source-actions-->", f'<a href="{PROJECT}">{repo}</a><a dir="ltr" href="{NOTES}">{VERSION}</a>'))
 

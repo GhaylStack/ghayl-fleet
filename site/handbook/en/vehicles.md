@@ -10,9 +10,9 @@ Give each vehicle a unique code and registration. Enter its make, model, year, f
 
 Open a vehicle to review technical condition, activity and readings. A ready vehicle can still be reserved. A vehicle QR code opens the same protected record after authentication. Check the user's workspace and permissions before sharing a link.
 
-[![An Arabic test record reloaded after a 25 km trip](../../../assets/tour/vehicle.png)](../../../assets/tour/vehicle.png)
+[![A sample vehicle record showing its odometer and service actions](../../../assets/tour/vehicle-en-light.png)](../../../assets/tour/vehicle-en-light.png)
 
-This earlier web capture uses synthetic data. The odometer was saved after a completed journey.
+This example uses sample data. Check the odometer on the vehicle record after completing a trip.
 
 ## Choose your next task
 

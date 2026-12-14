@@ -25,7 +25,7 @@ Enter 2–20 stops in order, then choose **Estimate in this order**. To try the 
 
 The expected distance for this sequence is 5,892.5 metres. Choose **Close and clear** when finished.
 
-[![Optional route estimate for a synthetic trip](../../../assets/tour/route-en.png)](../../../assets/tour/route-en.png)
+[![Optional route estimate for a synthetic trip](../../../assets/tour/route-en-light.png)](../../../assets/tour/route-en-light.png)
 
 ## Interpret the result
 
