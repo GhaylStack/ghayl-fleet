@@ -84,6 +84,10 @@ class BuildTests(unittest.TestCase):
                 self.assertIn('href="#tour"', text)
                 self.assertEqual(text.count('class="wadi"'), 1)
                 self.assertLess(text.index('/quickstart/'), text.index(public.DOWNLOAD))
+                locale = "ar" if name == "index.html" else "en"
+                self.assertIn(f'class="button button-primary" href="{public.DEMO[locale]}"', text)
+                self.assertIn(f'class="button button-quiet" href="docs/{locale}/quickstart/"', text)
+                self.assertEqual(text.count(public.DOWNLOAD), 1)
                 for size in (480, 800, 1200):
                     asset = "assets/identity/wadi-%d.webp" % size
                     self.assertEqual((root / asset).read_bytes(), (public.ROOT / asset).read_bytes())

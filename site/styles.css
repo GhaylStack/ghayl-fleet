@@ -329,6 +329,32 @@ body[data-page=home] .main-nav a {color:var(--text);font-weight:400}
 .trip-label {padding:17px 24px;font-size:.92rem;font-weight:500}
 .trip-label bdi {font-variant-numeric:tabular-nums;font-weight:700;color:var(--accent)}
 .trip-plot {position:relative;background:#102e3e;overflow:hidden}
+.trip-plot.drivable {touch-action:pan-y pinch-zoom;cursor:grab;user-select:none}
+.trip-plot.steering {cursor:grabbing}
+.trip-plot .route-hint {
+  position:absolute;right:4%;bottom:6%;padding:3px 9px;
+  border:1px solid #70b4c3;border-radius:8px;
+  color:#effdff;background:#071827df;font-size:clamp(.7rem,1vw,.88rem);font-weight:500;
+}
+.route-hint bdi {color:#ffd479;font:700 1.05em Arial}
+.steering .route-hint {opacity:0}
+.steering .van-halo {fill:#ffe28c;opacity:.45}
+.trip-map [data-trail] {opacity:0}
+@media(prefers-reduced-motion:no-preference) {
+  body:not(.still) .trip-map.trip-visible [data-trail] {opacity:.66;animation:road-glint 4s linear infinite}
+  body:not(.still) .trip-map.trip-visible .van-halo {animation:road-beacon 2.4s ease-out infinite}
+  body:not(.still) .yard-board.trip-visible .yard-row svg {animation:road-arrive .56s cubic-bezier(.16,.8,.32,1) backwards}
+  body:not(.still) .trip-visible .yard-row:nth-of-type(2) svg {animation-delay:.09s}
+  body:not(.still) .trip-visible .yard-row:nth-of-type(3) svg {animation-delay:.18s}
+  body:not(.still) .trip-visible .yard-dial {animation:road-meter .74s cubic-bezier(.16,.8,.32,1) backwards}
+  body:not(.still) .workflow-steps li.trip-visible,
+  body:not(.still) .preview-panel.trip-visible {animation:road-log .42s ease-out}
+  @keyframes road-glint {to {stroke-dashoffset:-137}}
+  @keyframes road-beacon {from {r:17px;opacity:.45} to {r:36px;opacity:0}}
+  @keyframes road-arrive {from {opacity:.35;transform:translateX(-14%)}}
+  @keyframes road-meter {from {opacity:.6;transform:scale(.89) rotate(-9deg)}}
+  @keyframes road-log {from {opacity:.48;transform:translateY(12px)}}
+}
 .trip-plot .trip-map {display:block;width:100%;height:auto;fill:initial;stroke:none}
 .trip-start,.trip-end {
   position:absolute;

@@ -66,15 +66,25 @@
   const trip = document.querySelector("[data-trip]");
   if (trip) {
     const reading = trip.querySelector("#trip-reading");
-    const length = trip.querySelector("#route").getTotalLength();
+    const road = trip.querySelector("#route");
+    const map = trip.querySelector(".trip-map");
+    const length = road.getTotalLength();
+    const start = Number(reading.min);
+    const range = Number(reading.max) - start;
+    // Keep positions tied to distance rather than treating a curved road as a straight line.
+    const points = Array.from({length: range + 1}, (_, i) => road.getPointAtLength(length * i / range));
     const ar = language === "ar";
     const numbers = new Intl.NumberFormat(language, { numberingSystem: "latn" });
     const updateTrip = () => {
-      const distance = reading.valueAsNumber - Number(reading.min);
-      const progress = length * distance / (Number(reading.max) - Number(reading.min));
-      const point = trip.querySelector("#route").getPointAtLength(progress);
+      const distance = reading.valueAsNumber - start;
+      const progress = length * distance / range;
+      const point = points[distance];
+      const before = points[Math.max(0, distance - 1)];
+      const after = points[Math.min(range, distance + 1)];
+      const bearing = Math.atan2(after.y - before.y, after.x - before.x) * 180 / Math.PI;
       const position = trip.querySelector("[data-marker]");
       position.setAttribute("transform", "translate(" + point.x + " " + point.y + ")");
+      position.querySelector("[data-heading]").setAttribute("transform", "rotate(" + bearing + ")");
       position.removeAttribute("visibility");
       trip.querySelector("[data-progress]").setAttribute("stroke-dasharray", progress + " " + length);
       trip.querySelector("[data-distance]").textContent = numbers.format(distance);
@@ -133,6 +143,54 @@
     updateTrip();
     reading.addEventListener("input", updateTrip);
     trip.querySelector(".trip-adjust").hidden = false;
+    // The native range is the single input for the map, the keyboard and the fleet report.
+    if (window.PointerEvent) {
+      const plot = trip.querySelector(".trip-plot");
+      let drag = null;
+      function setFromPointer(event) {
+        const transform = map.getScreenCTM();
+        if (!transform) return;
+        const x = new DOMPoint(event.clientX, event.clientY).matrixTransform(transform.inverse()).x;
+        // This illustrative road always travels left to right. Snap to its nearest kilometre.
+        const km = points.reduce((closest, p, i) =>
+          Math.abs(p.x - x) < Math.abs(points[closest].x - x) ? i : closest, 0);
+        if (reading.valueAsNumber === start + km) return;
+        reading.valueAsNumber = start + km;
+        reading.dispatchEvent(new Event("input", {bubbles: true}));
+      }
+      plot.addEventListener("pointerdown", event => {
+        if (!event.isPrimary || event.button !== 0 || drag) return;
+        plot.setPointerCapture(event.pointerId);
+        drag = {id: event.pointerId, x: event.clientX};
+        plot.classList.add("steering");
+      });
+      plot.addEventListener("pointermove", event => {
+        if (event.pointerId !== drag?.id) return;
+        if (event.pointerType === "touch" && Math.abs(event.clientX - drag.x) < 7) return;
+        setFromPointer(event);
+      });
+      plot.addEventListener("pointerup", event => {
+        if (event.pointerId === drag?.id) setFromPointer(event);
+      });
+      plot.addEventListener("lostpointercapture", event => {
+        if (event.pointerId !== drag?.id) return;
+        drag = null;
+        plot.classList.remove("steering");
+      });
+      plot.classList.add("drivable");
+      plot.querySelector(".route-hint").hidden = false;
+    }
+    if ("IntersectionObserver" in window) {
+      const arrival = new IntersectionObserver(entries => {
+        for (const {target, isIntersecting} of entries) {
+          target.classList.toggle("trip-visible", isIntersecting);
+          if (isIntersecting && target !== map) arrival.unobserve(target);
+        }
+      }, {threshold: 0.08});
+      map.querySelector("[data-trail]").removeAttribute("visibility");
+      arrival.observe(map);
+      document.querySelectorAll(".yard-board, .workflow-steps li, .preview-panel").forEach(node => arrival.observe(node));
+    }
   }
 
   function applyTheme() {

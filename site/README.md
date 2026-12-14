@@ -4,7 +4,11 @@ The release site combines a bilingual product tour, a searchable handbook and th
 
 The homepage includes a fictional trip. Use the return-reading slider or the keyboard to vary recorded distance while the sample cost stays fixed at OMR 6.250. The schematic is drawn locally and uses no positioning service. The slider leaves the report and odometer untouched. With scripts disabled, the worked example stays visible.
 
+Drag the van or tap the road to adjust the same reading. Each kilometre is sampled along the curved path. The rate for the selected vehicles below changes with the trip. **Pause motion** stops the light trace and dashboard transitions. Device motion preferences take precedence.
+
 تضم الصفحة الرئيسية رحلة افتراضية. غيّر قراءة عدّاد العودة بالسحب أو بلوحة المفاتيح لتغيير المسافة مع ثبات التكلفة عند 6.250 ريالات عُمانية. لا يتصل الرسم بخدمة تحديد المواقع ولا يحفظ المثال أي قراءة. يبقى المثال ظاهرًا عند تعطيل جافاسكربت.
+
+اسحب المركبة أو اضغط على المسار لتغيير القراءة نفسها. يمثّل كل كيلومتر جزءًا من طول الطريق المتعرّج. تتغيّر تكلفة الكيلومتر للمركبات المحدّدة أسفل الصفحة مع المسافة. استخدم **إيقاف الحركات** لتثبيت الإضاءة والانتقالات، وتُراعى إعدادات تقليل الحركة في الجهاز.
 
 ## Edit the handbook
 

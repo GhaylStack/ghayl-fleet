@@ -70,6 +70,38 @@ for (const lang of ["ar","en"]) {
     await expect(distance).toHaveText("99");
     await expect(slider).toHaveAttribute("aria-valuetext", /1,099/);
   });
+  test(lang + " follows a drag on the road and updates the fleet rate", async ({page}) => {
+    await page.setViewportSize({width:lang === "ar" ? 360 : 1280, height:900});
+    await page.goto(home);
+    await expect(page.locator(".hero .button-primary")).toHaveAttribute("href", "https://ghaylstack.github.io/fleet-demo/?lang=" + lang);
+    await expect(page.locator(".hero .button-quiet")).toHaveAttribute("href", "docs/" + lang + "/quickstart/");
+    const road = page.locator(".trip-map");
+    await road.scrollIntoViewIfNeeded();
+    const box = await road.boundingBox();
+    const y = box.y + box.height / 2;
+    const van = page.locator("[data-heading]");
+    const first = await van.getAttribute("transform");
+    await page.mouse.move(box.x + 5, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width - 1, y, {steps:12});
+    await expect(page.getByRole("slider")).toHaveValue("1100");
+    await expect(van).not.toHaveAttribute("transform", first);
+    await expect(page.locator("[data-yard-rate]")).toHaveText("OMR 0.083");
+    await page.mouse.move(box.x + 2, y, {steps:8});
+    await page.mouse.up();
+    await expect(page.locator(".steering")).toHaveCount(0);
+    await expect(page.locator("[data-yard-rate]")).toHaveText("OMR 0.250");
+    await expect(page.locator("[data-rate]")).toHaveText("—");
+    await page.locator("[data-yard-reset]").click();
+    await expect(van).toHaveAttribute("transform", first);
+    await expect(page.locator("[data-yard-rate]")).toHaveText("OMR 0.167");
+    await expect(page.locator("[data-trail]")).toHaveCSS("animation-name", "none");
+    await page.emulateMedia({reducedMotion: "no-preference"});
+    await road.scrollIntoViewIfNeeded();
+    await expect(page.locator("[data-trail]")).toHaveCSS("animation-name", "road-glint");
+    await page.locator("[data-motion]").click();
+    await expect(page.locator("[data-trail]")).toHaveCSS("animation-name", "none");
+  });
   for (const width of [320, 360, 390, 768, 990, 1440]) {
     test(lang + " layout at " + width, async ({page}, info) => {
       const errors = [];

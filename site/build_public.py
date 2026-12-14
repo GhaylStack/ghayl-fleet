@@ -204,6 +204,7 @@ def public_intro(text, lang):
 VERSION = "v1.1.0"
 PROJECT = "https://github.com/GhaylStack/ghayl-fleet"
 PAGES_BASE = "https://ghaylstack.github.io/ghayl-fleet/"
+DEMO = {lang: "https://ghaylstack.github.io/fleet-demo/?lang=" + lang for lang in ("ar", "en")}
 ZIP_NAME = f"ghayl-fleet-{VERSION}.zip"
 DOWNLOAD = f"{PROJECT}/releases/download/{VERSION}/{ZIP_NAME}"
 NOTES = f"{PROJECT}/releases/tag/{VERSION}"
@@ -347,7 +348,16 @@ def render(meta, folder, *, source_digest=None):
                 suffix = ".en" if lang == "en" else ""
                 target = f'class="button button-quiet" href="docs{suffix}.html#release"'
                 require(text.count(target) == 1, "Expected one package action")
-                text = text.replace(target, f'class="button button-quiet" href="{DOWNLOAD}"')
+                # The full interactive demo and ZIP are available for the public source release.
+                # Keep the local setup guide reachable without scripts, even in offline exports.
+                demo = "جرّب فليت" if lang == "ar" else "Try the demo"
+                source = "تنزيل المصدر" if lang == "ar" else "Source ZIP"
+                text = text.replace('class="button button-primary" href="docs' + suffix + '.html#quickstart"',
+                                    f'class="button button-primary" href="{DEMO[lang]}">{demo}</a>\n'
+                                    f'<a class="button button-quiet" href="docs{suffix}.html#quickstart"')
+                text = re.sub(f'<a {re.escape(target)}>.*?</a>', '', text, count=1)
+                text = text.replace('<div class="fleet-links">', '<div class="fleet-links">'
+                                    f'<a href="{DOWNLOAD}">{source} · <bdi>{VERSION}</bdi></a>')
             for target in PAGES:
                 relative = f'href="{target}" hreflang='
                 text = text.replace(relative, f'href="{base}{target}" hreflang=')
@@ -366,7 +376,7 @@ def render(meta, folder, *, source_digest=None):
     if meta["installer"]:
         external.add(meta["installer"]["url"])
     if source_digest:
-        external.update((PROJECT, NOTES, DOWNLOAD, CHECKSUMS, *SOURCE_LINKS, *references))
+        external.update((PROJECT, NOTES, DOWNLOAD, CHECKSUMS, *SOURCE_LINKS, *references, *DEMO.values()))
         for path, payload in data.items():
             if path.startswith("docs/") and path.endswith(".html"):
                 pages[path] = Page(payload.decode(), private=False)

@@ -97,17 +97,28 @@
     <use href="#route" stroke="#071827" stroke-width="13"/>
     <use href="#route" stroke="#8ba9ba" stroke-width="3" stroke-dasharray="4 7"/>
     <use href="#route" data-progress stroke="#4ef3dd" stroke-width="5" stroke-dasharray="0 999"/>
+    <use href="#route" data-trail stroke="#e2fffb" stroke-width="2" stroke-dasharray="9 128" visibility="hidden"/>
   </g>
   <g fill="#0a2430" stroke-width="3">
     <circle cx="48" cy="163" r="7" stroke="#4ef3dd"/>
     <rect x="462" y="33" width="14" height="14" rx="2" stroke="#fff"/>
   </g>
   <g data-marker visibility="hidden">
-    <circle r="20" fill="#ffbd4c" opacity=".22"/>
-    <circle r="10" fill="#ffc76e" stroke="#182e42" stroke-width="3"/>
-    <circle r="3" fill="#122735"/>
+    <circle class="van-halo" r="26" fill="#ffbc47" opacity=".24"/>
+    <circle r="24" fill="none" stroke="#ffdf91" opacity=".62"/>
+    <g data-heading>
+      <ellipse cx="-1" cy="4" rx="20" ry="11" fill="#091722" opacity=".68"/>
+      <path d="M13 -7L44 -15V15L13 7Z" fill="#ffe197" opacity=".24"/>
+      <rect x="-18" y="-10" width="36" height="20" rx="5" fill="#f7b049" stroke="#041e30" stroke-width="2"/>
+      <path d="M-14 -7H0V7H-14ZM3 -7L10 -6V6L3 7Z" fill="#ffe4a0"/>
+      <path d="M4 -7L10 -6L11 -3V3L10 6L4 7L6 0Z" fill="#143446"/>
+      <path d="M16 -7V-4M16 4V7" stroke="#fff3b3" stroke-width="3"/>
+      <path d="M-16 -7V-4M-16 4V7" stroke="#d35836" stroke-width="2"/>
+      <path d="M-12 0H-3M-8 -4V4" stroke="#a06819" stroke-width="2"/>
+    </g>
   </g>
 </svg>
+<span class="route-hint" hidden><bdi aria-hidden="true">↔</bdi> Drag the van</span>
 <span class="trip-start">Departure · <bdi>1,000</bdi></span>
 <span class="trip-end">Example route</span>
 </div>
