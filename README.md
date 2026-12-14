@@ -1,10 +1,4 @@
 <p align="center">
-  <a href="https://ghaylstack.github.io/fleet-demo/?lang=en"><strong>Try booking a trip →</strong></a> &nbsp;·&nbsp;
-  <a href="https://github.com/GhaylStack/ghayl-fleet/releases/download/v1.1.0/ghayl-fleet-v1.1.0.zip"><strong>Download source ZIP · v1.1.0</strong></a> &nbsp;·&nbsp;
-  <a href="#run-locally"><strong>Run locally</strong></a>
-</p>
-
-<p align="center">
   <a href="https://ghaylstack.github.io/ghayl-fleet/index.en.html"><img src="branding/showcase/cover.svg" width="100%" alt="Ghayl Fleet · Vehicles, trips and maintenance"></a>
 </p>
 
@@ -12,7 +6,14 @@
 Ghayl Fleet is an open-source .NET 11 application for managing vehicles, driver schedules and operating costs on your own server. Work in English or Arabic, with support for right-to-left layouts.</p>
 
 <p align="center">
+  <a href="https://ghaylstack.github.io/fleet-demo/?lang=en"><strong>Try booking a trip →</strong></a> ·
+  <a href="https://github.com/GhaylStack/ghayl-fleet/releases/download/v1.1.0/ghayl-fleet-v1.1.0.zip"><strong>Download source ZIP · v1.1.0</strong></a> ·
+  <a href="#run-locally"><strong>Run locally →</strong></a>
+</p>
+
+<p align="center">
   <a href="https://ghaylstack.github.io/easy/?app=fleet&amp;lang=en#install">Setup options</a> ·
+  <a href="https://ghaylstack.github.io/ghayl-fleet/index.en.html#tour">Product tour</a> ·
   <a href="https://ghaylstack.github.io/ghayl-fleet/docs/en/">Fleet handbook</a> ·
   <a href="START-HERE.md#source-zip">Verify the ZIP</a>
 </p>
@@ -33,9 +34,13 @@ Ghayl Fleet is an open-source .NET 11 application for managing vehicles, driver 
 
 See which vehicles are available, which trips are underway and which work orders need attention. This is the dashboard running with simulated sample data.
 
-<p align="center"><a href="site/assets/tour/route-en.png">Trip estimate</a> · <a href="docs/marketing/previews/real-vehicle-ar-desktop.png">Vehicle record in Arabic</a> · <a href="docs/marketing/previews/real-overview-ar-mobile.png">Mobile overview in Arabic</a></p>
+<p align="center"><a href="branding/showcase/fleet-overview-en.png">Light theme</a> · <a href="branding/showcase/fleet-overview-en-dark.png">Dark theme</a> · <a href="site/assets/tour/route-en.png">Trip estimate</a> · <a href="docs/marketing/previews/real-vehicle-ar-desktop.png">Vehicle record in Arabic</a> · <a href="docs/marketing/previews/real-overview-ar-mobile.png">Mobile overview in Arabic</a></p>
 
 The vehicle and mobile views show an earlier web build. The [optional route estimate](https://ghaylstack.github.io/ghayl-fleet/docs/en/routing/) uses local map data for part of Mutrah, Oman.
+
+### Try it in your browser
+
+[Book a sample vehicle](https://ghaylstack.github.io/fleet-demo/?lang=en), change the return reading and compare the actual distance with the estimate. In the [fleet cost example](https://ghaylstack.github.io/ghayl-fleet/index.en.html#fleet-example), deselect the parked pickup. The rate drops from OMR 0.167 to OMR 0.117 per kilometre because the service bill drops out and the distance stays the same.
 
 ## What you can manage
 
