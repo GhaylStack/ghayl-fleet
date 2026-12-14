@@ -407,6 +407,6 @@ body[data-page=home] .main-nav a {color:var(--text);font-weight:400}
 .yard-dial>div {background:#102c42;border-radius:50%;width:88%;height:88%;display:grid;place-content:center;gap:4px;line-height:1.4}
 .yard-dial strong {font-size:clamp(1.3rem,2.45vw,2rem);font-variant-numeric:tabular-nums}
 .yard-dial small,.yard-dial>div>bdi {color:#c0dbe8;font-size:.92rem}
-.yard-readout p {max-width:36ch;line-height:1.6;margin:0;min-height:3.2em}
+.yard-readout p {color:#e4f3fa;max-width:36ch;line-height:1.6;margin:0;min-height:3.2em}
 @media(max-width:880px){.yard-board{grid-template-columns:1fr}.yard-row{gap:10px}}
 @media(max-width:560px){.yard-row{grid-template-columns:20px 70px 1fr;gap:4px 10px}.yard-row>bdi{grid-column:3;color:var(--muted-strong);font-size:.9rem}.yard-row strong,.yard-row small{font-size:.9rem}.yard-dial{max-width:240px}}

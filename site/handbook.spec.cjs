@@ -22,7 +22,7 @@ for (const lang of ["ar","en"]) {
   const docs = fixture + "docs/" + lang + "/";
   const other = lang === "ar" ? "en" : "ar";
   test(lang + " fleet selection follows trip distance and resets both examples", async ({page}, info) => {
-    await page.setViewportSize({width:lang === "ar" ? 320 : 1280, height:900});
+    await page.setViewportSize({width:lang === "ar" ? 320 : 1280, height:1500});
     await page.goto(home);
     const yard = page.locator("#fleet-example");
     const vehicles = yard.getByRole("checkbox");
@@ -32,6 +32,7 @@ for (const lang of ["ar","en"]) {
     await expect(rate).toHaveText("OMR 0.167");
     await expect(note).toContainText("30%");
     await expect(yard.locator("[data-yard-math]")).toHaveText(/12.500.*75/);
+    await expect(note).toHaveCSS("color", "rgb(228, 243, 250)");
     await yard.screenshot({path:info.outputPath("yard.png")});
     await vehicles.nth(2).press("Space");
     await expect(rate).toHaveText("OMR 0.117");
