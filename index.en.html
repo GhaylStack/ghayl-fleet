@@ -11,9 +11,9 @@
 <title>Ghayl Fleet · Self-hosted fleet and maintenance management</title>
 <link href="assets/favicon.svg" rel="icon" type="image/svg+xml"/>
 <link as="font" crossorigin="" href="assets/fonts/tajawal-arabic-700.woff2" rel="preload" type="font/woff2"/>
-<script>try{document.documentElement.dataset.theme=localStorage.getItem('ghayl-fleet-site-theme')||(matchMedia('(prefers-color-scheme:light)').matches?'light':'dark')}catch{}</script>
-<link href="styles.css?v=stack-home-1" rel="stylesheet"/>
-<script defer="" src="app.js?v=fleet-yard-2"></script>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||localStorage.getItem('ghayl-fleet-site-theme')||(matchMedia('(prefers-color-scheme:light)').matches?'light':'dark')}catch{}</script>
+<link href="styles.css?v=gallery-3" rel="stylesheet"/>
+<script defer="" src="app.js?v=gallery-3"></script>
 <link href="https://ghaylstack.github.io/ghayl-fleet/index.html" hreflang="ar" rel="alternate"/><link href="https://ghaylstack.github.io/ghayl-fleet/index.en.html" hreflang="en" rel="alternate"/><noscript><style>[data-theme-toggle],[data-menu-toggle],[data-copy],.preview-tabs,.audience-switch{display:none!important}.preview-panel[hidden]{display:block!important;margin-top:2rem}@media(max-width:760px){
   .site-header{position:static;height:auto}
   .header-inner{flex-wrap:wrap;padding-block:.75rem}
@@ -28,16 +28,16 @@
 <span class="brand-wordmark" dir="ltr">Ghayl <strong>Fleet</strong></span>
 </a>
 <nav aria-label="Main navigation" class="main-nav" id="main-nav">
-<a href="#start">Start</a><a href="#tour">Tour</a><a href="#product">Features</a>
+<a href="#tour">Tour</a><a href="#product">Features</a>
 <a href="#workflow">Workflow</a>
 <a href="#architecture">Architecture</a>
-<a href="#technology">Tech</a>
+<a href="#technology">Tech</a><a href="#start">Setup</a>
 <a href="docs/en/">Docs</a>
 </nav>
 <div class="header-actions">
 <a aria-label="التبديل إلى العربية" class="language-button" data-language-toggle="" href="index.html" lang="ar">العربية</a>
-<a href="docs/en/?search" class="icon-button handbook-search" aria-keyshortcuts="Control+k Meta+k" aria-label="Search documentation" title="Search documentation (Ctrl K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><kbd dir="ltr">Ctrl K</kbd></a>
-<button aria-label="Switch to light theme" class="icon-button" data-theme-toggle="" type="button"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path class="moon" d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g></svg></button>
+<a href="docs/en/?search" class="icon-button handbook-search" aria-keyshortcuts="Control+k Meta+k" aria-label="Search documentation" title="Search documentation (Ctrl K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><kbd dir="ltr">Ctrl K</kbd></a>
+<button id="theme" class="icon-button" data-theme-toggle="" type="button" aria-label="Switch to dark theme"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="moon" d="M20.8 13.2A9 9 0 0 1 10.8 3.2a9 9 0 1 0 10 10Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"/></g></svg></button>
 <button aria-controls="main-nav" aria-expanded="false" aria-label="Open navigation" class="icon-button menu-toggle" data-menu-toggle="" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button>
 <a class="repo-link" href="https://github.com/GhaylStack/ghayl-fleet"><img src="assets/identity/github.png" alt="GitHub" width="24" height="24"></a>
 </div>
@@ -218,27 +218,12 @@
     </div>
   </div>
 </section>
-<section class="container local-start" id="start" aria-labelledby="start-heading">
-<div><span class="eyebrow" dir="ltr">01 / GHAYL FLEET</span><h2 id="start-heading">Run Ghayl Fleet locally</h2>
-<p>Start Docker with Compose, verify the download and extract it. Open a terminal in the project folder and choose your operating system.</p><div class="feature-links"><a href="docs/en/releases/">Verify the ZIP</a><a href="docs/en/quickstart/#part-4">Check readiness and set up your workspace</a></div></div>
-<div class="start-shell">
-<div role="group" aria-label="Operating system" hidden data-system>
-<button type="button" dir="ltr" aria-controls="start-win" aria-pressed="true">Windows</button>
-<button type="button" dir="ltr" aria-controls="start-linux" aria-pressed="false">Linux / WSL2</button>
-</div><div id="start-win" class="start-command">
-<div class="start-bar"><span dir="ltr">PowerShell</span><button type="button" data-copy="cmd-win"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 5V3H3v14h2"/></svg>Copy</button></div>
-<pre tabindex="0" dir="ltr"><code id="cmd-win">.\run-local.cmd</code></pre></div><div id="start-linux" class="start-command">
-<div class="start-bar"><span dir="ltr">Linux / WSL2</span><button type="button" data-copy="cmd-linux"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 5V3H3v14h2"/></svg>Copy</button></div>
-<pre tabindex="0" dir="ltr"><code id="cmd-linux">cd deploy/docker
-sh setup.sh --non-interactive
-docker compose up -d --build
-docker compose ps -a</code></pre></div></div></section>
 <section id="tour" class="section container tour" aria-labelledby="tour-title">
-<div class="section-heading"><div><span class="eyebrow">Ghayl Fleet</span><h2 id="tour-title">Inside the web app</h2></div><p>Web screens with sample data. The vehicle and mobile overview are from an earlier installation. Routing uses the optional Mutrah map.</p></div>
+<div class="section-heading"><div><span class="eyebrow">Ghayl Fleet</span><h2 id="tour-title">Inside the web app</h2></div><p>Explore the web dashboard with sample records. The driving estimate uses an illustrative result, not a live route.</p></div>
 <div class="audience-switch" data-tour-controls hidden>
-<button type="button" aria-pressed="true" aria-controls="tour-driving">Driving estimate</button><button type="button" aria-pressed="false" aria-controls="tour-vehicles">Arabic workspace</button>
+<button type="button" aria-pressed="true" aria-controls="tour-driving">Driving estimate</button><button type="button" aria-pressed="false" aria-controls="tour-vehicles">Vehicle and overview</button>
 </div>
-<div class="tour-pair tour-single" id="tour-driving"><figure><a href="assets/tour/route-en.png" data-enlarge aria-label="Enlarge · Driving time and distance in Mutrah · English interface"><img loading="lazy" decoding="async" width="1366" height="960" src="assets/tour/route-en.png" alt="Driving time and distance in Mutrah · English interface"/></a><figcaption>Driving time and distance in Mutrah · English interface</figcaption></figure></div><div class="tour-pair" id="tour-vehicles"><figure><a href="assets/tour/vehicle.png" data-enlarge aria-label="Enlarge · Vehicle record after a 25 km trip · Arabic interface, earlier build"><img loading="lazy" decoding="async" width="1440" height="1100" src="assets/tour/vehicle.png" alt="Vehicle record after a 25 km trip · Arabic interface, earlier build"/></a><figcaption>Vehicle record after a 25 km trip · Arabic interface, earlier build</figcaption></figure><figure><a href="assets/tour/overview.png" data-enlarge aria-label="Enlarge · Overview on mobile web · Arabic interface, earlier build"><img loading="lazy" decoding="async" width="360" height="800" src="assets/tour/overview.png" alt="Overview on mobile web · Arabic interface, earlier build"/></a><figcaption>Overview on mobile web · Arabic interface, earlier build</figcaption></figure></div>
+<div class="tour-pair tour-single" id="tour-driving"><figure><a href="assets/tour/route-en-light.png" data-enlarge aria-label="Enlarge · Driving time and distance · Sample trip"><img loading="lazy" decoding="async" width="1366" height="960" src="assets/tour/route-en-light.png" alt="Driving time and distance · Sample trip"/></a><figcaption>Driving time and distance · Sample trip</figcaption></figure></div><div class="tour-pair" id="tour-vehicles"><figure><a href="assets/tour/vehicle-en-light.png" data-enlarge aria-label="Enlarge · Vehicle record · Details and odometer"><img loading="lazy" decoding="async" width="1440" height="1100" src="assets/tour/vehicle-en-light.png" alt="Vehicle record · Details and odometer"/></a><figcaption>Vehicle record · Details and odometer</figcaption></figure><figure><a href="assets/tour/overview-en-light.png" data-enlarge aria-label="Enlarge · Fleet overview on mobile web"><img loading="lazy" decoding="async" width="360" height="800" src="assets/tour/overview-en-light.png" alt="Fleet overview on mobile web"/></a><figcaption>Fleet overview on mobile web</figcaption></figure></div>
 <dialog id="zoom" aria-labelledby="zoom-label"><form method="dialog"><button class="button button-quiet" type="submit" autofocus>Close image ×</button></form><div id="zoom-label"></div></dialog>
 </section>
 <section aria-labelledby="audience-title" class="audiences container">
@@ -378,6 +363,21 @@ docker compose ps -a</code></pre></div></div></section>
     </article>
   </div>
 </section>
+<section class="container local-start" id="start" aria-labelledby="start-heading">
+<div><span class="eyebrow" dir="ltr">01 / GHAYL FLEET</span><h2 id="start-heading">Run Ghayl Fleet locally</h2>
+<p>Start Docker with Compose, verify the download and extract it. Open a terminal in the project folder and choose your operating system.</p><div class="feature-links"><a href="docs/en/releases/">Verify the ZIP</a><a href="docs/en/quickstart/#part-4">Check readiness and set up your workspace</a></div></div>
+<div class="start-shell">
+<div role="group" aria-label="Operating system" hidden data-system>
+<button type="button" dir="ltr" aria-controls="start-win" aria-pressed="true">Windows</button>
+<button type="button" dir="ltr" aria-controls="start-linux" aria-pressed="false">Linux / WSL2</button>
+</div><div id="start-win" class="start-command">
+<div class="start-bar"><span dir="ltr">PowerShell</span><button type="button" data-copy="cmd-win"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 5V3H3v14h2"/></svg>Copy</button></div>
+<pre tabindex="0" dir="ltr"><code id="cmd-win">.\run-local.cmd</code></pre></div><div id="start-linux" class="start-command">
+<div class="start-bar"><span dir="ltr">Linux / WSL2</span><button type="button" data-copy="cmd-linux"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 5V3H3v14h2"/></svg>Copy</button></div>
+<pre tabindex="0" dir="ltr"><code id="cmd-linux">cd deploy/docker
+sh setup.sh --non-interactive
+docker compose up -d --build
+docker compose ps -a</code></pre></div></div></section>
 <section class="section container" id="docs">
 <div class="section-heading"><div><span class="eyebrow">Documentation</span><h2>Find a Fleet guide</h2></div>
 <form class="guide-search" action="docs/en/" role="search"><input name="q" type="search" aria-label="Search Fleet guides" placeholder="Try fuel cards or work orders"><button class="button button-primary" type="submit">Search</button></form></div>

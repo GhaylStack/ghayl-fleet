@@ -11,9 +11,9 @@
 <title>Ghayl Fleet · غيل فليت · إدارة الأسطول والصيانة باستضافة ذاتية</title>
 <link href="assets/favicon.svg" rel="icon" type="image/svg+xml"/>
 <link as="font" crossorigin="" href="assets/fonts/tajawal-arabic-700.woff2" rel="preload" type="font/woff2"/>
-<script>try{document.documentElement.dataset.theme=localStorage.getItem('ghayl-fleet-site-theme')||(matchMedia('(prefers-color-scheme:light)').matches?'light':'dark')}catch{}</script>
-<link href="styles.css?v=stack-home-1" rel="stylesheet"/>
-<script defer="" src="app.js?v=fleet-yard-2"></script>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||localStorage.getItem('ghayl-fleet-site-theme')||(matchMedia('(prefers-color-scheme:light)').matches?'light':'dark')}catch{}</script>
+<link href="styles.css?v=gallery-3" rel="stylesheet"/>
+<script defer="" src="app.js?v=gallery-3"></script>
 <link href="https://ghaylstack.github.io/ghayl-fleet/index.html" hreflang="ar" rel="alternate"/><link href="https://ghaylstack.github.io/ghayl-fleet/index.en.html" hreflang="en" rel="alternate"/><noscript><style>[data-theme-toggle],[data-menu-toggle],[data-copy],.preview-tabs,.audience-switch{display:none!important}.preview-panel[hidden]{display:block!important;margin-top:2rem}@media(max-width:760px){
   .site-header{position:static;height:auto}
   .header-inner{flex-wrap:wrap;padding-block:.75rem}
@@ -28,16 +28,16 @@
 <span class="brand-wordmark" dir="ltr">Ghayl <strong>Fleet</strong></span>
 </a>
 <nav aria-label="التنقل الرئيسي" class="main-nav" id="main-nav">
-<a href="#start">التشغيل</a><a href="#tour">جولة</a><a href="#product">المزايا</a>
+<a href="#tour">جولة</a><a href="#product">المزايا</a>
 <a href="#workflow">سير العمل</a>
 <a href="#architecture">البنية</a>
-<a href="#technology">التقنيات</a>
+<a href="#technology">التقنيات</a><a href="#start">التشغيل</a>
 <a href="docs/ar/">التوثيق</a>
 </nav>
 <div class="header-actions">
 <a aria-label="Switch to English" class="language-button" data-language-toggle="" href="index.en.html" lang="en">English</a>
-<a href="docs/ar/?search" class="icon-button handbook-search" aria-keyshortcuts="Control+k Meta+k" aria-label="البحث في التوثيق" title="البحث في التوثيق (Ctrl K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><kbd dir="ltr">Ctrl K</kbd></a>
-<button aria-label="التبديل إلى السمة الفاتحة" class="icon-button" data-theme-toggle="" type="button"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path class="moon" d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g></svg></button>
+<a href="docs/ar/?search" class="icon-button handbook-search" aria-keyshortcuts="Control+k Meta+k" aria-label="البحث في التوثيق" title="البحث في التوثيق (Ctrl K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><kbd dir="ltr">Ctrl K</kbd></a>
+<button id="theme" class="icon-button" data-theme-toggle="" type="button" aria-label="التبديل إلى السمة الداكنة"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="moon" d="M20.8 13.2A9 9 0 0 1 10.8 3.2a9 9 0 1 0 10 10Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"/></g></svg></button>
 <button aria-controls="main-nav" aria-expanded="false" aria-label="فتح القائمة" class="icon-button menu-toggle" data-menu-toggle="" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button>
 <a class="repo-link" href="https://github.com/GhaylStack/ghayl-fleet"><img src="assets/identity/github.png" alt="GitHub" width="24" height="24"></a>
 </div>
@@ -218,27 +218,12 @@
     </div>
   </div>
 </section>
-<section class="container local-start" id="start" aria-labelledby="start-heading">
-<div><span class="eyebrow" dir="ltr">01 / GHAYL FLEET</span><h2 id="start-heading">شغّل غيل فليت على جهازك</h2>
-<p>جهّز Docker مع Compose، وتحقّق من الحزمة وفكّ ضغطها. افتح الطرفية في مجلد المشروع واختر نظام التشغيل.</p><div class="feature-links"><a href="docs/ar/releases/">تحقّق من الحزمة</a><a href="docs/ar/quickstart/#part-4">افحص الجاهزية وأنشئ مساحة العمل</a></div></div>
-<div class="start-shell">
-<div role="group" aria-label="نظام التشغيل" hidden data-system>
-<button type="button" dir="ltr" aria-controls="start-win" aria-pressed="true">Windows</button>
-<button type="button" dir="ltr" aria-controls="start-linux" aria-pressed="false">Linux / WSL2</button>
-</div><div id="start-win" class="start-command">
-<div class="start-bar"><span dir="ltr">PowerShell</span><button type="button" data-copy="cmd-win"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 5V3H3v14h2"/></svg>نسخ</button></div>
-<pre tabindex="0" dir="ltr"><code id="cmd-win">.\run-local.cmd</code></pre></div><div id="start-linux" class="start-command">
-<div class="start-bar"><span dir="ltr">Linux / WSL2</span><button type="button" data-copy="cmd-linux"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 5V3H3v14h2"/></svg>نسخ</button></div>
-<pre tabindex="0" dir="ltr"><code id="cmd-linux">cd deploy/docker
-sh setup.sh --non-interactive
-docker compose up -d --build
-docker compose ps -a</code></pre></div></div></section>
 <section id="tour" class="section container tour" aria-labelledby="tour-title">
-<div class="section-heading"><div><span class="eyebrow">Ghayl Fleet</span><h2 id="tour-title">جولة داخل التطبيق</h2></div><p>لقطات ويب ببيانات تجريبية. سجل المركبة ولوحة الهاتف من تثبيت سابق. يستخدم تقدير المسار خريطة مطرح الاختيارية.</p></div>
+<div class="section-heading"><div><span class="eyebrow">Ghayl Fleet</span><h2 id="tour-title">جولة داخل التطبيق</h2></div><p>استكشف لوحة الويب بسجلات تجريبية. تعرض شاشة تقدير القيادة نتيجة توضيحية لمسار افتراضي.</p></div>
 <div class="audience-switch" data-tour-controls hidden>
 <button type="button" aria-pressed="true" aria-controls="tour-vehicles">المركبة والنظرة العامة</button><button type="button" aria-pressed="false" aria-controls="tour-driving">تقدير القيادة</button>
 </div>
-<div class="tour-pair" id="tour-vehicles"><figure><a href="assets/tour/vehicle.png" data-enlarge aria-label="تكبير · سجل المركبة بعد رحلة مسافتها ٢٥ كم · نسخة سابقة"><img loading="lazy" decoding="async" width="1440" height="1100" src="assets/tour/vehicle.png" alt="سجل المركبة بعد رحلة مسافتها ٢٥ كم · نسخة سابقة"/></a><figcaption>سجل المركبة بعد رحلة مسافتها ٢٥ كم · نسخة سابقة</figcaption></figure><figure><a href="assets/tour/overview.png" data-enlarge aria-label="تكبير · نظرة الأسطول على متصفح الهاتف · نسخة سابقة"><img loading="lazy" decoding="async" width="360" height="800" src="assets/tour/overview.png" alt="نظرة الأسطول على متصفح الهاتف · نسخة سابقة"/></a><figcaption>نظرة الأسطول على متصفح الهاتف · نسخة سابقة</figcaption></figure></div><div class="tour-pair tour-single tour-phone" id="tour-driving"><figure><a href="assets/tour/route-ar.png" data-enlarge aria-label="تكبير · تقدير المسار بالعربية على متصفح الهاتف"><img loading="lazy" decoding="async" width="390" height="960" src="assets/tour/route-ar.png" alt="تقدير المسار بالعربية على متصفح الهاتف"/></a><figcaption>تقدير المسار بالعربية على متصفح الهاتف</figcaption></figure></div>
+<div class="tour-pair" id="tour-vehicles"><figure><a href="assets/tour/vehicle-ar-light.png" data-enlarge aria-label="تكبير · سجل المركبة · التفاصيل وقراءة العدّاد"><img loading="lazy" decoding="async" width="1440" height="1100" src="assets/tour/vehicle-ar-light.png" alt="سجل المركبة · التفاصيل وقراءة العدّاد"/></a><figcaption>سجل المركبة · التفاصيل وقراءة العدّاد</figcaption></figure><figure><a href="assets/tour/overview-ar-light.png" data-enlarge aria-label="تكبير · نظرة عامة على الأسطول في متصفح الهاتف"><img loading="lazy" decoding="async" width="360" height="800" src="assets/tour/overview-ar-light.png" alt="نظرة عامة على الأسطول في متصفح الهاتف"/></a><figcaption>نظرة عامة على الأسطول في متصفح الهاتف</figcaption></figure></div><div class="tour-pair tour-single tour-phone" id="tour-driving"><figure><a href="assets/tour/route-ar-light.png" data-enlarge aria-label="تكبير · مدة القيادة والمسافة · رحلة تجريبية"><img loading="lazy" decoding="async" width="390" height="960" src="assets/tour/route-ar-light.png" alt="مدة القيادة والمسافة · رحلة تجريبية"/></a><figcaption>مدة القيادة والمسافة · رحلة تجريبية</figcaption></figure></div>
 <dialog id="zoom" aria-labelledby="zoom-label"><form method="dialog"><button class="button button-quiet" type="submit" autofocus>إغلاق الصورة ×</button></form><div id="zoom-label"></div></dialog>
 </section>
 <section aria-labelledby="audience-title" class="audiences container">
@@ -378,6 +363,21 @@ docker compose ps -a</code></pre></div></div></section>
     </article>
   </div>
 </section>
+<section class="container local-start" id="start" aria-labelledby="start-heading">
+<div><span class="eyebrow" dir="ltr">01 / GHAYL FLEET</span><h2 id="start-heading">شغّل غيل فليت على جهازك</h2>
+<p>جهّز Docker مع Compose، وتحقّق من الحزمة وفكّ ضغطها. افتح الطرفية في مجلد المشروع واختر نظام التشغيل.</p><div class="feature-links"><a href="docs/ar/releases/">تحقّق من الحزمة</a><a href="docs/ar/quickstart/#part-4">افحص الجاهزية وأنشئ مساحة العمل</a></div></div>
+<div class="start-shell">
+<div role="group" aria-label="نظام التشغيل" hidden data-system>
+<button type="button" dir="ltr" aria-controls="start-win" aria-pressed="true">Windows</button>
+<button type="button" dir="ltr" aria-controls="start-linux" aria-pressed="false">Linux / WSL2</button>
+</div><div id="start-win" class="start-command">
+<div class="start-bar"><span dir="ltr">PowerShell</span><button type="button" data-copy="cmd-win"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 5V3H3v14h2"/></svg>نسخ</button></div>
+<pre tabindex="0" dir="ltr"><code id="cmd-win">.\run-local.cmd</code></pre></div><div id="start-linux" class="start-command">
+<div class="start-bar"><span dir="ltr">Linux / WSL2</span><button type="button" data-copy="cmd-linux"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 5V3H3v14h2"/></svg>نسخ</button></div>
+<pre tabindex="0" dir="ltr"><code id="cmd-linux">cd deploy/docker
+sh setup.sh --non-interactive
+docker compose up -d --build
+docker compose ps -a</code></pre></div></div></section>
 <section class="section container" id="docs">
 <div class="section-heading"><div><span class="eyebrow">التوثيق</span><h2>اختر دليلًا من فليت</h2></div>
 <form class="guide-search" action="docs/ar/" role="search"><input name="q" type="search" aria-label="ابحث في أدلة فليت" placeholder="مثل بطاقات الوقود أو أوامر العمل"><button class="button button-primary" type="submit">بحث</button></form></div>
