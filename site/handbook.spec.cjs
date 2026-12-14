@@ -21,6 +21,28 @@ for (const lang of ["ar","en"]) {
   const home = fixture + (lang === "ar" ? "index.html" : "index.en.html");
   const docs = fixture + "docs/" + lang + "/";
   const other = lang === "ar" ? "en" : "ar";
+  test(lang + " sample cost follows the odometer and handles zero distance", async ({page}) => {
+    await page.setViewportSize({width:lang === "ar" ? 320 : 1350, height:900});
+    await page.goto(home);
+    const slider = page.getByRole("slider");
+    const rate = page.locator("[data-rate]");
+    const distance = page.locator("[data-distance]");
+    const marker = page.locator("[data-marker]");
+    await expect(rate).toHaveText("OMR 0.250");
+    await expect(distance).toHaveText("25");
+    const initial = await marker.getAttribute("transform");
+    await slider.press("Home");
+    await expect(distance).toHaveText("0");
+    await expect(rate).toHaveText("—");
+    await expect(marker).not.toHaveAttribute("transform", initial);
+    await expect(page.locator("[data-trip-note]")).toContainText(lang === "ar" ? "دون مسافة" : "unavailable");
+    await slider.press("End");
+    await expect(distance).toHaveText("100");
+    await expect(rate).toHaveText("OMR 0.063");
+    await slider.press("ArrowLeft");
+    await expect(distance).toHaveText("99");
+    await expect(slider).toHaveAttribute("aria-valuetext", /1,099/);
+  });
   for (const width of [320, 360, 390, 768, 990, 1440]) {
     test(lang + " layout at " + width, async ({page}, info) => {
       const errors = [];
@@ -107,6 +129,12 @@ for (const lang of ["ar","en"]) {
   });
   test.describe("static " + lang, () => {
   test.use({javaScriptEnabled:false});
+  test(lang + " trip example is readable without JavaScript", async ({page}) => {
+    await page.goto(home);
+    await expect(page.locator(".trip-adjust")).toBeHidden();
+    await expect(page.locator("[data-trip-note]")).toContainText("1,025");
+    await expect(page.locator("[data-rate]")).toHaveText("OMR 0.250");
+  });
   test(lang + " guide works without JavaScript", async ({page}) => {
     await page.setViewportSize({width:390,height:820});
     await page.goto(docs+"quickstart/");

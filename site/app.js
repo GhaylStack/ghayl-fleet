@@ -61,6 +61,37 @@
   const navigation = document.querySelector(".main-nav");
   const copyFor = (key) => (language === "ar" ? arabic : english)[key] || key;
 
+  // One fictional trip. Keep the same recorded cost while varying the
+  // completed distance. Calculate in baisa so half-units round up exactly.
+  const trip = document.querySelector("[data-trip]");
+  if (trip) {
+    const reading = trip.querySelector("#trip-reading");
+    const length = trip.querySelector("#route").getTotalLength();
+    const ar = language === "ar";
+    const numbers = new Intl.NumberFormat(language, { numberingSystem: "latn" });
+    const updateTrip = () => {
+      const distance = reading.valueAsNumber - Number(reading.min);
+      const progress = length * distance / (Number(reading.max) - Number(reading.min));
+      const point = trip.querySelector("#route").getPointAtLength(progress);
+      const position = trip.querySelector("[data-marker]");
+      position.setAttribute("transform", "translate(" + point.x + " " + point.y + ")");
+      position.removeAttribute("visibility");
+      trip.querySelector("[data-progress]").setAttribute("stroke-dasharray", progress + " " + length);
+      trip.querySelector("[data-distance]").textContent = numbers.format(distance);
+      trip.querySelector("[data-rate]").textContent = distance
+        ? "OMR " + (Math.round(6250 / distance) / 1000).toFixed(3) : "—";
+      const value = numbers.format(reading.valueAsNumber);
+      trip.querySelector("[data-reading]").textContent = value;
+      reading.setAttribute("aria-valuetext", value + (ar ? " كم" : " km"));
+      trip.querySelector("[data-trip-note]").textContent = distance
+        ? (ar ? "التكلفة المسجّلة مقسومة على مسافة الرحلة المكتملة." : "Recorded cost divided by the completed trip distance.")
+        : (ar ? "لا تظهر تكلفة الكيلومتر دون مسافة مسجّلة." : "Cost per km is unavailable without recorded distance.");
+    };
+    updateTrip();
+    reading.addEventListener("input", updateTrip);
+    trip.querySelector(".trip-adjust").hidden = false;
+  }
+
   function applyTheme() {
     document.documentElement.dataset.theme = theme;
     themeButton?.setAttribute("aria-label", copyFor(theme === "dark" ? "themeLight" : "themeDark"));

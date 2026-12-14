@@ -305,3 +305,77 @@ body[data-page=home] .main-nav a {color:var(--text);font-weight:400}
   .hero-description {margin-block:0 20px;font-size:17px}
   .hero .eyebrow {margin-top:3px}
 }
+
+/* A single-trip example. The schematic stays geographic in both directions. */
+.hero .trip-cost {
+  position:relative;
+  isolation:isolate;
+  min-width:0;
+  margin-block:24px;
+  text-align:start;
+  border-radius:24px 7px;
+  border:1px solid var(--line);
+  overflow:hidden;
+  background:var(--surface);
+  box-shadow:0 24px 60px -25px #07182777;
+}
+.trip-label,.trip-adjust>div,.trip-metrics {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.trip-label {padding:17px 24px;font-size:.92rem;font-weight:500}
+.trip-label bdi {font-variant-numeric:tabular-nums;font-weight:700;color:var(--accent)}
+.trip-plot {position:relative;background:#102e3e;overflow:hidden}
+.trip-plot .trip-map {display:block;width:100%;height:auto;fill:initial;stroke:none}
+.trip-start,.trip-end {
+  position:absolute;
+  color:#f5fbff;
+  font-size:.78rem;
+  line-height:1.5;
+  border-radius:4px;
+  background:#071827dc;
+  padding:3px 8px;
+}
+.trip-start {left:14%;bottom:6%}
+.trip-end {right:12%;top:4%}
+.trip-body {padding:20px 26px}
+.trip-metrics {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:start}
+.trip-metrics>div+div {padding-inline-start:24px;border-inline-start:1px solid var(--line)}
+.trip-metrics span {display:block;color:var(--muted-strong);font-size:.94rem}
+.trip-metrics strong {
+  display:block;
+  color:var(--text);
+  font-size:clamp(1.5rem,2.55vw,2.35rem);
+  font-variant-numeric:tabular-nums;
+  line-height:1.4;
+}
+.trip-metrics [data-rate] {color:var(--accent)}
+.trip-adjust {border-top:1px solid var(--line);padding-block-start:13px;margin-block-start:14px}
+.trip-adjust>div {font-size:.95rem;font-weight:500}
+.trip-adjust label {cursor:pointer}
+.trip-adjust input {display:block;width:100%;height:40px;cursor:pointer;accent-color:var(--accent);margin:0}
+.trip-adjust input:focus-visible {outline:2px solid var(--accent);outline-offset:1px}
+.trip-adjust bdi {font-size:1.14rem;font-weight:700;font-variant-numeric:tabular-nums}
+.trip-body p {font-size:.9rem;line-height:1.6;color:var(--muted-strong);margin:3px 0 0}
+.launch-section .landscape,:root[data-theme=light] .launch-section .landscape {
+  flex:0 0 118px;
+  width:118px;
+  max-width:118px;
+  border-radius:16px 4px;
+  overflow:hidden;
+}
+@media(max-width:850px) {
+  .hero .trip-cost {width:min(100%,520px);margin:0 auto}
+}
+@media(max-width:500px) {
+  .trip-label,.trip-body {padding:14px 16px}
+  .trip-label,.trip-adjust>div,.trip-metrics span,.trip-body p {font-size:.83rem}
+  .trip-metrics>div+div {padding-inline-start:12px}
+  .trip-metrics strong {font-size:clamp(1.12rem,5.6vw,1.5rem)}
+  .trip-start,.trip-end {font-size:.69rem;padding:1px 5px}
+  .trip-end {top:1%}
+  .trip-start {bottom:3%}
+}

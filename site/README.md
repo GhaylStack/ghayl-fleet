@@ -2,6 +2,10 @@
 
 The release site combines a bilingual product tour, a searchable handbook and the original single-page guides. Arabic is the default. The articles and navigation work without JavaScript. Scripts add search, code copying, theme selection and language switching at the current section. Only the theme preference uses browser storage.
 
+The homepage includes a fictional trip. Use the return-reading slider or the keyboard to vary recorded distance while the sample cost stays fixed at OMR 6.250. The schematic is drawn locally and uses no positioning service. The slider leaves the report and odometer untouched. With scripts disabled, the worked example stays visible.
+
+تضم الصفحة الرئيسية رحلة افتراضية. غيّر قراءة عدّاد العودة بالسحب أو بلوحة المفاتيح لتغيير المسافة مع ثبات التكلفة عند 6.250 ريالات عُمانية. لا يتصل الرسم بخدمة تحديد المواقع ولا يحفظ المثال أي قراءة. يبقى المثال ظاهرًا عند تعطيل جافاسكربت.
+
 ## Edit the handbook
 
 Update both `handbook/ar/<slug>.md` and `handbook/en/<slug>.md` together. Begin each file with a single `#` title, a one-paragraph summary and a `##` section, separated by blank lines. Keep headings in the same order so the generated `#part-2` style links lead to the same section when switching languages. Link to another topic with a relative Markdown filename such as `[Trips](trips.md)`. Use fenced code blocks for commands. The renderer escapes raw HTML.
