@@ -61,6 +61,138 @@
   const navigation = document.querySelector(".main-nav");
   const copyFor = (key) => (language === "ar" ? arabic : english)[key] || key;
 
+  // One fictional trip. Keep the same recorded cost while varying the
+  // completed distance. Calculate in baisa so half-units round up exactly.
+  const trip = document.querySelector("[data-trip]");
+  if (trip) {
+    const reading = trip.querySelector("#trip-reading");
+    const road = trip.querySelector("#route");
+    const map = trip.querySelector(".trip-map");
+    const length = road.getTotalLength();
+    const start = Number(reading.min);
+    const range = Number(reading.max) - start;
+    // Keep positions tied to distance rather than treating a curved road as a straight line.
+    const points = Array.from({length: range + 1}, (_, i) => road.getPointAtLength(length * i / range));
+    const ar = language === "ar";
+    const numbers = new Intl.NumberFormat(language, { numberingSystem: "latn" });
+    const updateTrip = () => {
+      const distance = reading.valueAsNumber - start;
+      const progress = length * distance / range;
+      const point = points[distance];
+      const before = points[Math.max(0, distance - 1)];
+      const after = points[Math.min(range, distance + 1)];
+      const bearing = Math.atan2(after.y - before.y, after.x - before.x) * 180 / Math.PI;
+      const position = trip.querySelector("[data-marker]");
+      position.setAttribute("transform", "translate(" + point.x + " " + point.y + ")");
+      position.querySelector("[data-heading]").setAttribute("transform", "rotate(" + bearing + ")");
+      position.removeAttribute("visibility");
+      trip.querySelector("[data-progress]").setAttribute("stroke-dasharray", progress + " " + length);
+      trip.querySelector("[data-distance]").textContent = numbers.format(distance);
+      trip.querySelector("[data-rate]").textContent = distance
+        ? "OMR " + (Math.round(6250 / distance) / 1000).toFixed(3) : "—";
+      const value = numbers.format(reading.valueAsNumber);
+      trip.querySelector("[data-reading]").textContent = value;
+      reading.setAttribute("aria-valuetext", value + (ar ? " كم" : " km"));
+      trip.querySelector("[data-trip-note]").textContent = distance
+        ? (ar ? "التكلفة المسجّلة مقسومة على مسافة الرحلة المكتملة." : "Recorded cost divided by the completed trip distance.")
+        : (ar ? "لا تظهر تكلفة الكيلومتر دون مسافة مسجّلة." : "Cost per km is unavailable without recorded distance.");
+    };
+    const yard = document.querySelector("#fleet-example");
+    if (yard) {
+      const boxes = [...yard.querySelectorAll("input")];
+      const costs = [6250, 2500, 3750];
+      const paints = ["var(--van)", "var(--car)", "var(--pickup)"];
+      const refresh = () => {
+        const km = [reading.valueAsNumber - Number(reading.min), 50, 0];
+        yard.querySelector("[data-yard-km]").textContent = numbers.format(km[0]);
+        const selected = boxes.map((box, i) => box.checked ? costs[i] : 0);
+        const total = selected.reduce((a, b) => a + b, 0);
+        const distance = km.reduce((sum, value, i) => sum + (boxes[i].checked ? value : 0), 0);
+        const money = n => "OMR " + (n / 1000).toFixed(3);
+        let end = 0;
+        const segments = selected.map((amount, i) => {
+          const start = end;
+          end += amount * 100 / (total || 1);
+          return paints[i] + " " + start + "% " + end + "%";
+        });
+        yard.querySelector(".yard-dial").style.background = total ? "conic-gradient(" + segments.join(",") + ")" : "#446076";
+        yard.querySelector("[data-yard-rate]").textContent = distance ? money(Math.round(total / distance)) : "—";
+        yard.querySelector("[data-yard-math]").textContent = money(total) + " ÷ " + numbers.format(distance) + (ar ? " كم" : " km");
+        const share = total ? Math.round(selected[2] * 100 / total) : 0;
+        yard.querySelector("[data-yard-note]").textContent = !total ?
+          (ar ? "اختر مركبة لمراجعة التكلفة." : "Select a vehicle to review its costs.") : !distance ?
+          (ar ? "لا تتوفر تكلفة الكيلومتر دون مسافة مسجّلة." : "No recorded distance. Cost per kilometre is unavailable.") : !share ?
+          (ar ? "استبعدت فاتورة الصيانة من المثال." : "The service bill is excluded from this example.") :
+          (ar ? "تمثّل المركبة المتوقفة " + share + "% من التكاليف ولا تضيف مسافة." :
+            "The parked pickup accounts for " + share + "% of costs and adds no distance.");
+      };
+      boxes.forEach(box => {
+        box.hidden = false;
+        box.addEventListener("change", refresh);
+      });
+      yard.querySelector(".yard-tools").hidden = false;
+      yard.querySelector("[data-yard-reset]").addEventListener("click", () => {
+        boxes.forEach(box => { box.checked = true; });
+        reading.value = reading.defaultValue;
+        updateTrip();
+        refresh();
+      });
+      reading.addEventListener("input", refresh);
+      refresh();
+    }
+    updateTrip();
+    reading.addEventListener("input", updateTrip);
+    trip.querySelector(".trip-adjust").hidden = false;
+    // The native range is the single input for the map, the keyboard and the fleet report.
+    if (window.PointerEvent) {
+      const plot = trip.querySelector(".trip-plot");
+      let drag = null;
+      function setFromPointer(event) {
+        const transform = map.getScreenCTM();
+        if (!transform) return;
+        const x = new DOMPoint(event.clientX, event.clientY).matrixTransform(transform.inverse()).x;
+        // This illustrative road always travels left to right. Snap to its nearest kilometre.
+        const km = points.reduce((closest, p, i) =>
+          Math.abs(p.x - x) < Math.abs(points[closest].x - x) ? i : closest, 0);
+        if (reading.valueAsNumber === start + km) return;
+        reading.valueAsNumber = start + km;
+        reading.dispatchEvent(new Event("input", {bubbles: true}));
+      }
+      plot.addEventListener("pointerdown", event => {
+        if (!event.isPrimary || event.button !== 0 || drag) return;
+        plot.setPointerCapture(event.pointerId);
+        drag = {id: event.pointerId, x: event.clientX};
+        plot.classList.add("steering");
+      });
+      plot.addEventListener("pointermove", event => {
+        if (event.pointerId !== drag?.id) return;
+        if (event.pointerType === "touch" && Math.abs(event.clientX - drag.x) < 7) return;
+        setFromPointer(event);
+      });
+      plot.addEventListener("pointerup", event => {
+        if (event.pointerId === drag?.id) setFromPointer(event);
+      });
+      plot.addEventListener("lostpointercapture", event => {
+        if (event.pointerId !== drag?.id) return;
+        drag = null;
+        plot.classList.remove("steering");
+      });
+      plot.classList.add("drivable");
+      plot.querySelector(".route-hint").hidden = false;
+    }
+    if ("IntersectionObserver" in window) {
+      const arrival = new IntersectionObserver(entries => {
+        for (const {target, isIntersecting} of entries) {
+          target.classList.toggle("trip-visible", isIntersecting);
+          if (isIntersecting && target !== map) arrival.unobserve(target);
+        }
+      }, {threshold: 0.08});
+      map.querySelector("[data-trail]").removeAttribute("visibility");
+      arrival.observe(map);
+      document.querySelectorAll(".yard-board, .workflow-steps li, .preview-panel").forEach(node => arrival.observe(node));
+    }
+  }
+
   function applyTheme() {
     document.documentElement.dataset.theme = theme;
     themeButton?.setAttribute("aria-label", copyFor(theme === "dark" ? "themeLight" : "themeDark"));
