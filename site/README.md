@@ -114,3 +114,9 @@ python -B site/build_public.py ../review.json ../private-qa.zip ../local-review
 ```
 
 Inspect the generated file hashes and private receipt. Only `public/` contains candidate hosting files. An interrupted build must be discarded and repeated into a fresh directory. Verify both language journeys, downloads, captions, canonical URLs, sitemap, error status and subpath recovery. For a project path, coordinate robots policy at the origin root. Record the reviewed site journey separately. Hosting, DNS, final release approval and publication remain independent steps.
+
+## Fleet example · مثال الأسطول
+
+On each home page, deselect the parked pickup. The rate should fall from OMR 0.167 to 0.117 per km. Keep only the van, then move the trip slider to its minimum. The rate becomes unavailable. Reset the example to restore both displays. This is a local illustration with fictional costs. Without scripts the initial amounts and arithmetic remain readable.
+
+في كلتا الصفحتين الرئيسيتين، أزل علامة الاختيار عن المركبة المتوقفة. تنخفض تكلفة الكيلومتر من 0.167 إلى 0.117 ريال عُماني. أبقِ الشاحنة الصغيرة ذات تكلفة الوقود وحدها وحرّك مؤشّر الرحلة إلى أدنى قراءة. تصبح تكلفة الكيلومتر غير متاحة. أعد ضبط المثال لاستعادة القيم في العرضين. يعمل المثال محليًا ببيانات افتراضية وتظل المبالغ والحسابات الأولية مقروءة عند تعطيل جافاسكربت.

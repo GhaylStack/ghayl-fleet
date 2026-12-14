@@ -54,3 +54,13 @@ These are design judgments informed by the documented practices; they are not at
 Fleet records, configurable workflows, work orders, inventory and CSV exchange can be developed as application software. They do not require a paid map service or vehicle tracker just to exist. Automatic location, vehicle diagnostics, routing traffic data, fuel-card ingestion and image-based AI checks depend on additional providers, devices or models. Their purchase cost, subscriptions, installation, compatibility and data terms must be evaluated independently.
 
 The landing page therefore has no live map, fake moving vehicles, connected-device badge, savings estimate, invented customer count or “AI-ready” promise. Its interactive product view is a labelled illustration. All release assertions must be reconciled with the tested commit before public publication.
+
+## 2026-12-14 · Vehicle cost review · مراجعة تكاليف المركبات
+
+[Odoo Fleet cost analysis](https://www.odoo.com/documentation/18.0/applications/hr/fleet/cost_analysis.html) documents per-vehicle grouping and comparisons with earlier periods. [Fleetio dashboard](https://help.fleetio.com/en_US/dashboard-overview) presents cost per meter trends and limits dashboard information by permissions.
+
+We kept the dashboard comparison inside the current authorized reports. Opening a row shows which costs offset each other even when the total stays flat. Our site example divides the selected costs by completed-trip distance. A parked vehicle contributes costs and no distance. The example makes no inference about efficiency from a higher rate.
+
+يشرح دليل Odoo تجميع التكاليف حسب المركبة والمقارنة بفترات سابقة. وتعرض لوحة Fleetio تغيّر تكلفة وحدة المسافة وتراعي الصلاحيات في عرض المعلومات.
+
+تقتصر المقارنة في لوحة غيل على التقارير المتاحة للمستخدم. يبيّن فتح الصف كيف تتعادل فروق التكاليف حتى مع ثبات الإجمالي. يقسم مثال الموقع التكاليف المختارة على مسافة الرحلات المكتملة. تضيف المركبة المتوقفة تكلفة دون مسافة، ولذلك لا نستنتج من ارتفاع تكلفة الكيلومتر وحده انخفاض الكفاءة.

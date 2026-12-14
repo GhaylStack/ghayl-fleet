@@ -15,6 +15,14 @@ With one completed trip from 1,000 to 1,025 km and OMR 6.250 of costs, the rate 
 
 The subtotal already contributes to total costs. Do not add it again. This display uses the applied report data and never changes exported amounts, records or odometer readings.
 
+## Explain a change between periods
+
+On the current branch, apply dates and compare with the previous period. Under **What changed by vehicle?**, filter by increases, decreases or unchanged totals. Open a vehicle to compare fuel, charging, maintenance and other expenses. The largest absolute changes come first. Show more to continue through the list.
+
+If fuel rises from OMR 5.000 to 7.000 while service falls from 4.000 to 2.000, the total stays at 9.000. Check unchanged totals to find offsetting changes. A missing charging amount remains unavailable. A recorded zero is shown as zero.
+
+Different row order is safe. A change in vehicle membership or owning unit prevents comparison. Reapply the dates and check your workspace and access if this happens. This view uses the two reports already loaded and leaves exports unchanged.
+
 <a id="ar"></a>
 
 ## مراجعة تكاليف التشغيل بلا مسافة مسجّلة
@@ -31,3 +39,11 @@ The subtotal already contributes to total costs. Do not add it again. This displ
 في رحلة مكتملة ارتفعت فيها قراءة العدّاد من 1,000 إلى 1,025 كم وبلغت التكاليف 6.250 ريالات عُمانية، تصبح التكلفة 0.250 ريال لكل كم. إذا أضافت مركبة متوقفة 3.750 ريالات، أصبحت تكلفة الأسطول 10.000 ريالات مقسومة على 25 كم، أي 0.400 ريال لكل كم. لا تظهر تكلفة الكيلومتر للمركبة المتوقفة. إذا كانت مسافة الأسطول بأكمله صفرًا فلا تظهر له تكلفة لكل كيلومتر أيضًا.
 
 يدخل المجموع الفرعي في الإجمالي مسبقًا، فلا تضفه مجددًا. تستخدم اللوحة بيانات التقرير المطبّق دون تغيير المبالغ المصدَّرة أو السجلات أو قراءات العدّاد.
+
+### تتبّع التغيّر بين فترتين
+
+في نسخة الفرع الحالي، طبّق التواريخ واختر المقارنة بالفترة السابقة. ضمن **ما الذي تغيّر لكل مركبة؟** اعرض المركبات التي ارتفعت تكاليفها أو انخفضت أو بقيت ثابتة. افتح صفّ المركبة لمقارنة الوقود والشحن والصيانة والمصروفات الأخرى. تظهر الفروق الأكبر أولًا بصرف النظر عن اتجاهها، ويمكنك عرض المزيد.
+
+إذا ارتفعت تكلفة الوقود من 5.000 إلى 7.000 ريالات عُمانية وانخفضت الصيانة من 4.000 إلى 2.000، بقي الإجمالي 9.000 ريالات. راجع الإجماليات الثابتة لاكتشاف هذه الفروق المتعاكسة. تظهر تكلفة الشحن المفقودة كقيمة غير متاحة، أما الصفر المسجّل فيظهر صفرًا.
+
+يمكن مقارنة التقريرين حتى لو اختلف ترتيب الصفوف. تتوقف المقارنة إذا تغيّرت مجموعة المركبات أو الوحدة المالكة لإحداها. عندها أعد تطبيق التواريخ وتحقّق من مساحة العمل والصلاحيات. تستخدم اللوحة بيانات التقريرين المحمّلين دون تعديل ملفات التصدير.

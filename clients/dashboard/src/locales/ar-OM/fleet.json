@@ -507,5 +507,17 @@
   "expenseCategory.other": "أخرى",
   "expenseCategory.fuel": "الوقود",
   "expenseCategory.charging": "الشحن",
-  "expenseCategory.maintenance": "الصيانة"
+  "expenseCategory.maintenance": "الصيانة",
+  "costs.vehicleChange": "ما الذي تغيّر لكل مركبة؟",
+  "costs.vehicleHelp": "تظهر أكبر فروق التكلفة أولًا. افتح المركبة لمقارنة مصادر تكلفتها.",
+  "costs.movement": "عرض المركبات",
+  "costs.increases": "ارتفعت التكلفة",
+  "costs.decreases": "انخفضت التكلفة",
+  "costs.stable": "لم يتغير الإجمالي",
+  "costs.allVehicles": "كل المركبات",
+  "costs.noMatch": "لا توجد مركبات تطابق هذا المرشح.",
+  "costs.earlier": "السابق",
+  "costs.applied": "المحدّد",
+  "costs.difference": "الفرق",
+  "costs.moreVehicles": "عرض خمس مركبات أخرى"
 }

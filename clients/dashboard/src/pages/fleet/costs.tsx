@@ -10,6 +10,8 @@ import { useFleet } from "./context";
 import { useFleetFormat } from "./hooks";
 import { FleetError, FleetLoading, FleetSection, FleetTable, Metric } from "./ui";
 import { fleetKey } from "./model";
+import { matchVehicles } from "./cost-pairs";
+import { VehicleChanges } from "./vehicle-changes";
 import { FleetReportExport } from "./report-export";
 
 export function FleetCosts({ from, to, vehicleId, exportDisabled }: { from: string; to: string; vehicleId?: string; exportDisabled: boolean }) {
@@ -146,9 +148,8 @@ function CostComparison({ current, vehicleId, disabled }: {
   if (!period || !current.vehicles.length) return null;
 
   const previous = comparison.data;
-  const sameScope = previous && previous.currency === current.currency && previous.from === period.from &&
-    previous.to === period.to && previous.vehicles.length === current.vehicles.length &&
-    previous.vehicles.every((row, index) => row.vehicleId === current.vehicles[index].vehicleId);
+  const pairs = previous && previous.currency === current.currency && previous.from === period.from &&
+    previous.to === period.to ? matchVehicles(previous.vehicles, current.vehicles) : null;
   const money = (value: number) => fmt.money(value, current.currency);
   const unit = t(fleetKey(`unit.${settings.distanceUnit}`));
   const rate = (value: number) => money(value * (settings.distanceUnit === "mi" ? 1.609344 : 1));
@@ -181,7 +182,7 @@ function CostComparison({ current, vehicleId, disabled }: {
     {visible && (comparison.isError
       ? <FleetError error={comparison.error} retry={() => void comparison.refetch()} />
       : comparison.isFetching || !previous ? <FleetLoading />
-      : !sameScope ? <p role="status">{local(
+      : !pairs ? <p role="status">{local(
         "The visible vehicles, dates or currency changed. Refresh both periods before comparing.",
         "تغيّرت المركبات المتاحة أو التواريخ أو العملة. حدّث الفترتين قبل المقارنة.")}</p>
       : <>
@@ -191,6 +192,7 @@ function CostComparison({ current, vehicleId, disabled }: {
           {fmt.number(current.vehicles.length)}. {local(
           "This indicates recorded use, not available operating hours. Exports cover the selected period.",
           "يقيس المؤشر الاستخدام المسجّل دون تقدير ساعات التشغيل المتاحة. يقتصر التصدير على الفترة المختارة.")}</p>
+        <VehicleChanges pairs={pairs} currency={current.currency} />
         <div className="fleet-table-wrap" role="region" aria-label={title}>
           <table className="fleet-table">
             <caption className="sr-only">{title}</caption>

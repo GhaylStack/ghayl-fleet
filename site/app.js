@@ -87,6 +87,49 @@
         ? (ar ? "التكلفة المسجّلة مقسومة على مسافة الرحلة المكتملة." : "Recorded cost divided by the completed trip distance.")
         : (ar ? "لا تظهر تكلفة الكيلومتر دون مسافة مسجّلة." : "Cost per km is unavailable without recorded distance.");
     };
+    const yard = document.querySelector("#fleet-example");
+    if (yard) {
+      const boxes = [...yard.querySelectorAll("input")];
+      const costs = [6250, 2500, 3750];
+      const paints = ["var(--van)", "var(--car)", "var(--pickup)"];
+      const refresh = () => {
+        const km = [reading.valueAsNumber - Number(reading.min), 50, 0];
+        yard.querySelector("[data-yard-km]").textContent = numbers.format(km[0]);
+        const selected = boxes.map((box, i) => box.checked ? costs[i] : 0);
+        const total = selected.reduce((a, b) => a + b, 0);
+        const distance = km.reduce((sum, value, i) => sum + (boxes[i].checked ? value : 0), 0);
+        const money = n => "OMR " + (n / 1000).toFixed(3);
+        let end = 0;
+        const segments = selected.map((amount, i) => {
+          const start = end;
+          end += amount * 100 / (total || 1);
+          return paints[i] + " " + start + "% " + end + "%";
+        });
+        yard.querySelector(".yard-dial").style.background = total ? "conic-gradient(" + segments.join(",") + ")" : "#446076";
+        yard.querySelector("[data-yard-rate]").textContent = distance ? money(Math.round(total / distance)) : "—";
+        yard.querySelector("[data-yard-math]").textContent = money(total) + " ÷ " + numbers.format(distance) + (ar ? " كم" : " km");
+        const share = total ? Math.round(selected[2] * 100 / total) : 0;
+        yard.querySelector("[data-yard-note]").textContent = !total ?
+          (ar ? "اختر مركبة لمراجعة التكلفة." : "Select a vehicle to review its costs.") : !distance ?
+          (ar ? "لا تتوفر تكلفة الكيلومتر دون مسافة مسجّلة." : "No recorded distance. Cost per kilometre is unavailable.") : !share ?
+          (ar ? "استبعدت فاتورة الصيانة من المثال." : "The service bill is excluded from this example.") :
+          (ar ? "تمثّل المركبة المتوقفة " + share + "% من التكاليف ولا تضيف مسافة." :
+            "The parked pickup accounts for " + share + "% of costs and adds no distance.");
+      };
+      boxes.forEach(box => {
+        box.hidden = false;
+        box.addEventListener("change", refresh);
+      });
+      yard.querySelector(".yard-tools").hidden = false;
+      yard.querySelector("[data-yard-reset]").addEventListener("click", () => {
+        boxes.forEach(box => { box.checked = true; });
+        reading.value = reading.defaultValue;
+        updateTrip();
+        refresh();
+      });
+      reading.addEventListener("input", refresh);
+      refresh();
+    }
     updateTrip();
     reading.addEventListener("input", updateTrip);
     trip.querySelector(".trip-adjust").hidden = false;

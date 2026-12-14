@@ -21,6 +21,32 @@ for (const lang of ["ar","en"]) {
   const home = fixture + (lang === "ar" ? "index.html" : "index.en.html");
   const docs = fixture + "docs/" + lang + "/";
   const other = lang === "ar" ? "en" : "ar";
+  test(lang + " fleet selection follows trip distance and resets both examples", async ({page}, info) => {
+    await page.setViewportSize({width:lang === "ar" ? 320 : 1280, height:900});
+    await page.goto(home);
+    const yard = page.locator("#fleet-example");
+    const vehicles = yard.getByRole("checkbox");
+    const rate = yard.locator("[data-yard-rate]");
+    const note = yard.locator("[data-yard-note]");
+    await expect(vehicles).toHaveCount(3);
+    await expect(rate).toHaveText("OMR 0.167");
+    await expect(note).toContainText("30%");
+    await expect(yard.locator("[data-yard-math]")).toHaveText(/12.500.*75/);
+    await yard.screenshot({path:info.outputPath("yard.png")});
+    await vehicles.nth(2).press("Space");
+    await expect(rate).toHaveText("OMR 0.117");
+    await vehicles.nth(1).uncheck();
+    await expect(rate).toHaveText("OMR 0.250");
+    await page.getByRole("slider").press("Home");
+    await expect(rate).toHaveText("—");
+    await expect(note).toContainText(lang === "ar" ? "دون مسافة" : "unavailable");
+    await vehicles.first().uncheck();
+    await expect(note).toContainText(lang === "ar" ? "اختر مركبة" : "Select a vehicle");
+    await yard.locator("[data-yard-reset]").click();
+    await expect(rate).toHaveText("OMR 0.167");
+    await expect(page.locator("[data-distance]")).toHaveText("25");
+    await expect(yard.locator("input:checked")).toHaveCount(3);
+  });
   test(lang + " sample cost follows the odometer and handles zero distance", async ({page}) => {
     await page.setViewportSize({width:lang === "ar" ? 320 : 1350, height:900});
     await page.goto(home);
@@ -132,6 +158,8 @@ for (const lang of ["ar","en"]) {
   test(lang + " trip example is readable without JavaScript", async ({page}) => {
     await page.goto(home);
     await expect(page.locator(".trip-adjust")).toBeHidden();
+    await expect(page.locator("[data-yard-rate]")).toHaveText("OMR 0.167");
+    await expect(page.locator("[data-yard-reset]")).toBeHidden();
     await expect(page.locator("[data-trip-note]")).toContainText("1,025");
     await expect(page.locator("[data-rate]")).toHaveText("OMR 0.250");
   });

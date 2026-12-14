@@ -12,8 +12,8 @@
 <link href="assets/favicon.svg" rel="icon" type="image/svg+xml"/>
 <link as="font" crossorigin="" href="assets/fonts/tajawal-arabic-700.woff2" rel="preload" type="font/woff2"/>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('ghayl-fleet-site-theme')||(matchMedia('(prefers-color-scheme:light)').matches?'light':'dark')}catch{}</script>
-<link href="styles.css?v=fleet-trip-1" rel="stylesheet"/>
-<script defer="" src="app.js?v=fleet-trip-1"></script>
+<link href="styles.css?v=fleet-yard-2" rel="stylesheet"/>
+<script defer="" src="app.js?v=fleet-yard-2"></script>
 <link href="index.html" hreflang="ar" rel="alternate"/><link href="index.en.html" hreflang="en" rel="alternate"/><noscript><style>[data-theme-toggle],[data-menu-toggle],[data-copy],.preview-tabs,.audience-switch{display:none!important}.preview-panel[hidden]{display:block!important;margin-top:2rem}@media(max-width:760px){
   .site-header{position:static;height:auto}
   .header-inner{flex-wrap:wrap;padding-block:.75rem}
@@ -55,6 +55,7 @@
 <a class="button button-quiet" href="docs.html#release">تنزيل الحزمة<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14m-7-7 7 7 7-7"/></svg></a>
 </div>
 <div class="fleet-links">
+<a href="#fleet-example">قارن تكاليف الأسطول</a>
 <a href="#workspace">مثال رحلة</a>
 <a href="docs.html">التوثيق</a>
 <button type="button" data-motion hidden></button>
@@ -135,6 +136,75 @@
 </div>
 
 
+<section class="container yard" id="fleet-example" aria-labelledby="yard-heading">
+  <div class="yard-intro">
+    <span class="eyebrow">ثلاث مركبات · سجلات افتراضية</span>
+    <h2 id="yard-heading">كم تبلغ تكلفة الكيلومتر لمركبة متوقفة؟</h2>
+    <p>لا تظهر تكلفة لكل كيلومتر للمركبة المتوقفة، لكن فاتورة صيانتها تغيّر متوسط تكلفة الأسطول.</p>
+  </div>
+  <div class="yard-board">
+    <div class="yard-choices">
+      <div class="yard-tools" hidden><strong>أدرج في المثال</strong>
+        <button type="button" data-yard-reset>إعادة ضبط المثال</button>
+      </div>
+      <label class="yard-row">
+    <input type="checkbox" checked hidden/>
+    <svg viewBox="0 0 166 80" aria-hidden="true" dir="ltr">
+      <ellipse cx="83" cy="71" rx="79" ry="4" fill="#06192f" opacity=".24"/>
+      <g fill="currentColor"><path d="M8 53V18Q8 11 16 11H96Q107 11 115 21L129 38L151 43Q157 45 157 51V60H8Z"/>
+<path fill="#173b50" d="M91 17H101Q105 17 109 22L121 37H91Z"/>
+<path d="M16 18H79V42H16Z M85 14V56M126 38V56" stroke="#16394c" stroke-width="1" opacity=".5"/>
+<path d="M28 32H66M38 25H54" stroke="white" stroke-width="4"/><rect x="92" y="41" width="8" height="2" fill="#0e2436"/></g>
+      <path fill="#132f44" d="M4 54H160V61H4Z"/><path fill="#fff" d="M145 45H156V49H148Z"/>
+      <path fill="#c73930" d="M7 42H13V51H7Z"/>
+      <g fill="#122537" stroke="#7193aa" stroke-width="2"><circle cx="34" cy="59" r="13"/><circle cx="128" cy="59" r="13"/></g>
+      <g fill="#c6deeb"><circle cx="34" cy="59" r="6"/><circle cx="128" cy="59" r="6"/></g>
+    </svg>
+    <span><strong><bdi dir="ltr">F–08</bdi> · شاحنة توصيل</strong><small>وقود · <bdi dir="ltr">OMR 6.250</bdi></small></span>
+    <bdi dir="ltr"><span data-yard-km>25</span> كم</bdi>
+  </label><label class="yard-row">
+    <input type="checkbox" checked hidden/>
+    <svg viewBox="0 0 166 80" aria-hidden="true" dir="ltr">
+      <ellipse cx="83" cy="71" rx="79" ry="4" fill="#06192f" opacity=".24"/>
+      <g fill="currentColor"><path d="M7 48L11 33L30 30L47 19Q51 16 61 16H89Q99 16 109 24L126 35L151 41Q158 42 158 51V60H7Z"/>
+<path fill="#15384c" d="M33 33L52 21H70V34ZM75 21H91Q98 21 105 26L117 35L75 34Z"/>
+<path d="M38 40L133 41M76 37V54" stroke="#173b50" stroke-width="1.5" opacity=".6"/>
+<path fill="white" d="M94 38L85 48H92L89 55L100 44H94Z"/></g>
+      <path fill="#132f44" d="M4 54H160V61H4Z"/><path fill="#fff" d="M145 45H156V49H148Z"/>
+      <path fill="#c73930" d="M7 42H13V51H7Z"/>
+      <g fill="#122537" stroke="#7193aa" stroke-width="2"><circle cx="34" cy="59" r="13"/><circle cx="128" cy="59" r="13"/></g>
+      <g fill="#c6deeb"><circle cx="34" cy="59" r="6"/><circle cx="128" cy="59" r="6"/></g>
+    </svg>
+    <span><strong><bdi dir="ltr">E–12</bdi> · سيارة كهربائية</strong><small>شحن · <bdi dir="ltr">OMR 2.500</bdi></small></span>
+    <bdi dir="ltr"><span data-yard-km>50</span> كم</bdi>
+  </label><label class="yard-row">
+    <input type="checkbox" checked hidden/>
+    <svg viewBox="0 0 166 80" aria-hidden="true" dir="ltr">
+      <ellipse cx="83" cy="71" rx="79" ry="4" fill="#06192f" opacity=".24"/>
+      <g fill="currentColor"><path d="M7 36H66V16Q66 11 73 11H99Q105 11 111 20L125 36L150 40Q157 41 157 48V60H7Z"/>
+<path fill="#173b50" d="M72 16H99L114 35H72Z"/><path stroke="#173b50" stroke-width="2" d="M68 24V52M122 38V57M9 36H63"/>
+<path fill="#63889e" d="M15 20H46V34H15Z M48 26H61V34H48Z"/><path fill="white" d="M28 20H33V34H28Z M75 40H84V43H75Z"/></g>
+      <path fill="#132f44" d="M4 54H160V61H4Z"/><path fill="#fff" d="M145 45H156V49H148Z"/>
+      <path fill="#c73930" d="M7 42H13V51H7Z"/>
+      <g fill="#122537" stroke="#7193aa" stroke-width="2"><circle cx="34" cy="59" r="13"/><circle cx="128" cy="59" r="13"/></g>
+      <g fill="#c6deeb"><circle cx="34" cy="59" r="6"/><circle cx="128" cy="59" r="6"/></g>
+    </svg>
+    <span><strong><bdi dir="ltr">S–03</bdi> · مركبة متوقفة</strong><small>صيانة · <bdi dir="ltr">OMR 3.750</bdi></small></span>
+    <bdi dir="ltr"><span data-yard-km>0</span> كم</bdi>
+  </label>
+      <a href="#trip-cost">عدّل قراءة عدّاد شاحنة التوصيل عند العودة</a>
+    </div>
+    <div class="yard-readout" aria-live="polite" aria-atomic="true">
+      <div class="yard-dial">
+        <div><small>تكلفة الكيلومتر للأسطول</small>
+          <strong><bdi dir="ltr" data-yard-rate>OMR 0.167</bdi></strong>
+          <bdi dir="ltr" data-yard-math>OMR 12.500 ÷ 75 كم</bdi>
+        </div>
+      </div>
+      <p data-yard-note>تمثّل المركبة المتوقفة 30% من التكاليف ولا تضيف مسافة.</p>
+    </div>
+  </div>
+</section>
 <!--product-tour-->
 <section aria-labelledby="audience-title" class="audiences container">
 <div class="section-heading compact"><span class="eyebrow">ينمو مع طريقة عملك</span><h2 id="audience-title">اختر نمط التشغيل المناسب</h2></div>

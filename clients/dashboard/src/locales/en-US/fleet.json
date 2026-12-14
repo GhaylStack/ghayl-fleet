@@ -507,5 +507,17 @@
   "expenseCategory.other": "Other",
   "expenseCategory.fuel": "Fuel",
   "expenseCategory.charging": "Charging",
-  "expenseCategory.maintenance": "Maintenance"
+  "expenseCategory.maintenance": "Maintenance",
+  "costs.vehicleChange": "What changed by vehicle?",
+  "costs.vehicleHelp": "Largest cost differences first. Expand a vehicle to compare individual cost sources.",
+  "costs.movement": "Show vehicles",
+  "costs.increases": "Cost increased",
+  "costs.decreases": "Cost decreased",
+  "costs.stable": "Total unchanged",
+  "costs.allVehicles": "All vehicles",
+  "costs.noMatch": "No vehicles match this filter.",
+  "costs.earlier": "Previous",
+  "costs.applied": "Selected",
+  "costs.difference": "Difference",
+  "costs.moreVehicles": "Show five more vehicles"
 }

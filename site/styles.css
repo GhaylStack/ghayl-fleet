@@ -379,3 +379,34 @@ body[data-page=home] .main-nav a {color:var(--text);font-weight:400}
   .trip-end {top:1%}
   .trip-start {bottom:3%}
 }
+
+/* Selected expenses are proportional arcs. Vehicle rows remain in reading order. */
+.yard {padding-block:clamp(38px,6vw,84px); --van:#28cbb7;--car:#6eacf8;--pickup:#f7b653}
+.yard-intro {max-width:800px;margin-block-end:28px}
+.yard h2 {margin:8px 0;font-size:clamp(1.8rem,3.3vw,3.25rem);line-height:1.2;text-wrap:balance}
+.yard-intro p {margin:0;color:var(--muted-strong);max-width:62ch}
+.yard-board {display:grid;grid-template-columns:1.45fr 1fr;border:1px solid var(--line);border-radius:26px 8px;overflow:hidden;background:var(--surface)}
+.yard-choices {padding:clamp(16px,3vw,42px);min-width:0;align-self:center}
+.yard-tools:not([hidden]) {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
+.yard-tools button,.yard-choices a {color:var(--accent);background:none;padding:0;border:none;font-size:1rem;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.yard-tools button {min-height:44px}
+.yard-choices a {display:inline-block;margin-block-start:16px}
+.yard-row {display:grid;align-items:center;gap:16px;grid-template-columns:24px minmax(64px,128px) 1fr auto;padding-block:13px;border-block-end:1px solid var(--line);--paint:var(--van)}
+.yard-row:nth-of-type(2) {--paint:var(--car)}
+.yard-row:nth-of-type(3) {--paint:var(--pickup)}
+.yard-row:has(input:not([hidden])) {cursor:pointer}
+.yard-row:has(input:focus-visible) {outline:3px solid var(--accent);outline-offset:2px}
+.yard-row:has(input:not(:checked)) svg {opacity:.35;filter:grayscale(1)}
+.yard-row input {width:20px;height:20px;margin:0;accent-color:var(--accent)}
+.yard-row svg {width:100%;height:auto;stroke:none;grid-column:2;color:var(--paint)}
+.yard-row strong,.yard-row small {display:block;line-height:1.6}
+.yard-row small {font-size:.96rem;color:var(--muted-strong)}
+.yard-row>bdi {font-variant-numeric:tabular-nums;font-weight:700}
+.yard-readout {display:grid;align-content:center;justify-items:center;text-align:center;padding:26px 18px;gap:20px;background:radial-gradient(ellipse at top,#124360,transparent 76%),repeating-linear-gradient(120deg,#7eb3ca0c 0 1px,transparent 1px 20px),#091e31;color:#f5fcff}
+.yard-dial {position:relative;display:grid;place-items:center;width:min(100%,284px);aspect-ratio:1;border-radius:50%;background:conic-gradient(var(--van) 50%,var(--car) 50% 70%,var(--pickup) 70%);box-shadow:0 12px 28px #0004}
+.yard-dial>div {background:#102c42;border-radius:50%;width:88%;height:88%;display:grid;place-content:center;gap:4px;line-height:1.4}
+.yard-dial strong {font-size:clamp(1.3rem,2.45vw,2rem);font-variant-numeric:tabular-nums}
+.yard-dial small,.yard-dial>div>bdi {color:#c0dbe8;font-size:.92rem}
+.yard-readout p {max-width:36ch;line-height:1.6;margin:0;min-height:3.2em}
+@media(max-width:880px){.yard-board{grid-template-columns:1fr}.yard-row{gap:10px}}
+@media(max-width:560px){.yard-row{grid-template-columns:20px 70px 1fr;gap:4px 10px}.yard-row>bdi{grid-column:3;color:var(--muted-strong);font-size:.9rem}.yard-row strong,.yard-row small{font-size:.9rem}.yard-dial{max-width:240px}}
