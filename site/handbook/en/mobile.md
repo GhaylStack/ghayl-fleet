@@ -1,16 +1,16 @@
 # Mobile web and native source
 
-Use Dashboard in a phone browser and review what the native client can do in development.
+Explore the dashboard in your phone browser and see which features the native client source code includes.
 
 ## Web access
 
 Open the operator-provided Dashboard address with your workspace account. The default localhost URLs belong to the Docker host. For access from another device, use a [configured network deployment](deployment.md).
 
-[![Arabic mobile web overview with synthetic activity](../../../assets/tour/overview.png)](../../../assets/tour/overview.png)
+[![Mobile web overview with sample activity](../../../assets/tour/overview-en-light.png)](../../../assets/tour/overview-en-light.png)
 
-This earlier capture shows the web interface with test records. The stable distribution covers web and server.
+This capture shows the web interface with test records. The stable distribution covers web and server.
 
-## Native development
+## Native client source
 
 The Expo client source supports trip search by title, reference or place. Times follow the device zone. View allows inspection of trip records, Approve enables decisions and Dispatch enables scheduling and trip readings. Create new trip requests on the web. Trip actions on mobile require a connection. A driver record alone does not grant sign-in.
 

@@ -39,7 +39,7 @@ T = {
 }
 ICONS = {
  'search': '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
- 'theme': '<path class="moon" d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g>',
+ 'theme': '<path class="moon" d="M20.8 13.2A9 9 0 0 1 10.8 3.2a9 9 0 1 0 10 10Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"/></g>',
  'menu': '<path d="M4 6h16M4 12h16M4 18h16"/>',
  'book': '<path d="M12 5C9 3 5 3 3 4v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-2-1-6-1-9 1Zm0 0v15"/>',
  'code': '<path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 3l-4 18"/>',
@@ -50,7 +50,7 @@ ICONS = {
 }
 
 def icon(name):
-    return f'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{ICONS.get(name, ICONS["book"])}</svg>'
+    return f'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{ICONS.get(name, ICONS["book"])}</svg>'
 
 def e(value):
     return html.escape(str(value), quote=True)
@@ -197,15 +197,15 @@ def document(items, lang, slug, base, project, version):
 <link rel="alternate" hreflang="{lang}" href="{url}"><link rel="alternate" hreflang="{other}" href="{base}docs/{other}/{tail}">
 <meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}">
 <meta property="og:type" content="article"><meta property="og:url" content="{url}">
-<script>try{{document.documentElement.dataset.theme=localStorage.getItem('ghayl-fleet-site-theme')||(matchMedia('(prefers-color-scheme:light)').matches?'light':'dark')}}catch{{}}</script>
-<link rel="stylesheet" href="{root}docs/assets/docs.css"><script defer src="{root}docs/assets/docs.js"></script>
-<noscript><style>.search-trigger,#theme-toggle,.mobile-bar,.code-toolbar button{{display:none!important}}@media(max-width:760px){{.docs-sidebar{{display:block;position:static;width:100%;height:auto;box-shadow:none}}.docs-layout{{display:flex!important;flex-direction:column}}.docs-sidebar{{order:2}}}}</style></noscript></head>
+<script>try{{document.documentElement.dataset.theme=localStorage.getItem('theme')||localStorage.getItem('ghayl-fleet-site-theme')||(matchMedia('(prefers-color-scheme:light)').matches?'light':'dark')}}catch{{}}</script>
+<link rel="stylesheet" href="{root}docs/assets/docs.css?v=gallery-3"><script defer src="{root}docs/assets/docs.js?v=gallery-3"></script>
+<noscript><style>.search-trigger,#theme,.mobile-bar,.code-toolbar button{{display:none!important}}@media(max-width:760px){{.docs-sidebar{{display:block;position:static;width:100%;height:auto;box-shadow:none}}.docs-layout{{display:flex!important;flex-direction:column}}.docs-sidebar{{order:2}}}}</style></noscript></head>
 <body id="top" data-page="{slug}"><a class="skip-link" href="#article">{labels['skip']}</a>
 <header class="docs-header"><a class="brand" href="{home}"><img src="{root}assets/ghayl-mark.svg" alt="" width="32" height="32"><span>Ghayl <strong>Fleet</strong></span></a>
 <a class="docs-label" href="{docs}">{labels['docs']}</a><a class="version" href="{docs}releases/"><bdi>{version}</bdi></a>
 <div class="header-spacer"></div><button class="search-trigger header-search" type="button" aria-label="{labels['search']}" aria-keyshortcuts="Control+k Meta+k">{icon('search')}<span>{labels['search']}</span> <kbd dir="ltr">⌘ K</kbd></button>
 <a class="language-switch" href="{peer}" lang="{other}" hreflang="{other}">{labels['language']}</a>
-<button id="theme-toggle" class="icon-button" type="button" aria-label="{labels['theme']}">{icon('theme')}</button>
+<button id="theme" data-theme-toggle class="icon-button" type="button" aria-label="{labels['theme']}">{icon('theme')}</button>
 <a class="website-link" href="{home}">{labels['home']}</a></header>
 <div class="mobile-bar"><button id="docs-menu-toggle" type="button" aria-expanded="false" aria-controls="docs-sidebar">{icon('menu')}{labels['menu']}</button>
 <span>{page['section'] if page else labels['docs']}</span></div><div class="sidebar-scrim" hidden></div>
@@ -295,8 +295,8 @@ def connect(text, name, lang, project):
     for fragment, slug in LEGACY.items():
         text = text.replace(f'href="{old}#{fragment}"', f'href="{root}{slug}/"')
     text = text.replace(f'href="{old}">', f'href="{root}">')
-    # The start link is the first entry in the homepage navigation.
-    text = text.replace('<section id="tour"', startup(lang, root) + '\n<section id="tour"')
+    # Keep setup after the product tour and technology guide in both reading orders.
+    setup = "التشغيل" if lang == "ar" else "Setup"
     label = "البحث في التوثيق" if lang == "ar" else "Search documentation"
     search = (f'<a href="{root}?search" class="icon-button handbook-search" aria-keyshortcuts="Control+k Meta+k" '
               f'aria-label="{label}" title="{label} (Ctrl K)">{icon("search")}<kbd dir="ltr">Ctrl K</kbd></a>')
@@ -304,8 +304,10 @@ def connect(text, name, lang, project):
     text = text.replace("<!--github-link-->", f'<a class="repo-link" href="{project}"><img src="assets/identity/github.png" alt="GitHub" width="24" height="24"></a>')
     fragment = (ROOT / f"home-{lang}.html").read_text(encoding="utf-8")
     tech = "التقنيات" if lang == "ar" else "Tech"
-    text = text.replace("<!--tech-link-->", f'<a href="#technology">{tech}</a>')
+    text = text.replace("<!--tech-link-->", f'<a href="#technology">{tech}</a><a href="#start">{setup}</a>')
     sections, *topics = re.split(r"<!--topic-(\d+)-->", fragment)
     for number, links in zip(topics[::2], topics[1::2]):
         text = text.replace(f"<!--topic-{number}-->", links.strip())
-    return text.replace("<!--handbook-->", sections)
+    docs_marker = 'id="docs"'
+    insert = sections.rfind("<section", 0, sections.index(docs_marker))
+    return text.replace("<!--handbook-->", sections[:insert] + startup(lang, root) + "\n" + sections[insert:])

@@ -132,11 +132,13 @@ class BuildTests(unittest.TestCase):
                 for size in (480, 800, 1200):
                     asset = "assets/identity/wadi-%d.webp" % size
                     self.assertEqual((root / asset).read_bytes(), (public.ROOT / asset).read_bytes())
-                expected = ("vehicle.png", "overview.png", "route-ar.png") if name == "index.html" else ("route-en.png", "vehicle.png", "overview.png")
-                for asset in expected:
-                    self.assertIn("assets/tour/" + asset, text)
-                other_route = "route-en.png" if name == "index.html" else "route-ar.png"
-                self.assertNotIn("assets/tour/" + other_route, text)
+                self.assertIn('id="theme"', text)
+                for screen in ("vehicle", "overview", "route"):
+                    self.assertIn(f'assets/tour/{screen}-{locale}-light.png', text)
+                    for theme in ("light", "dark"):
+                        self.assertIn(f"{screen}-{locale}-{theme}.png", public.TOUR)
+                other = "en" if locale == "ar" else "ar"
+                self.assertNotIn(f"assets/tour/route-{other}-", text)
                 first_panel = "tour-vehicles" if name == "index.html" else "tour-driving"
                 self.assertIn('aria-pressed="true" aria-controls="' + first_panel + '"', text)
                 social_image = "vehicle.png" if name == "index.html" else "route-en.png"

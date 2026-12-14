@@ -16,14 +16,61 @@
   syncLanguageLink();
   addEventListener('hashchange', syncLanguageLink);
 
-  const theme = $('#theme-toggle');
-  theme.addEventListener('click', () => {
-    const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
-    document.documentElement.dataset.theme = next;
-    theme.setAttribute('aria-pressed', String(next === 'light'));
-    try { localStorage.setItem('ghayl-fleet-site-theme', next); } catch {}
+  // The website and handbook share a preference with the rest of GhaylStack.
+  // Keep a previously chosen product preference until the first shared change.
+  const themeButton = document.querySelector('[data-theme-toggle]');
+  const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
+  const legacyThemeKey = 'ghayl-fleet-site-theme';
+  function savedTheme() {
+    try {
+      for (const key of ['theme', legacyThemeKey]) {
+        const value = localStorage.getItem(key);
+        if (value === 'dark' || value === 'light') return value;
+      }
+    } catch { /* Storage is optional, including on local file previews. */ }
+    return null;
+  }
+  let selectedTheme = savedTheme();
+  function syncTheme() {
+    const root = document.documentElement;
+    const dark = selectedTheme ? selectedTheme === 'dark' : systemTheme.matches;
+    const name = dark ? 'dark' : 'light';
+    const ar = root.lang === 'ar';
+    root.dataset.theme = name;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#071827' : '#f5f9fb');
+    if (themeButton) {
+      const action = dark
+        ? (ar ? 'التبديل إلى السمة الفاتحة' : 'Switch to light theme')
+        : (ar ? 'التبديل إلى السمة الداكنة' : 'Switch to dark theme');
+      themeButton.setAttribute('aria-label', action);
+      themeButton.title = action;
+      themeButton.hidden = false;
+    }
+    // Keep open dialogs and non-script image links in sync with the chosen view.
+    for (const image of document.querySelectorAll('img[src*="assets/tour/"]')) {
+      const path = image.getAttribute('src');
+      const next = path.replace(/-(dark|light)\.png$/, '-' + name + '.png');
+      if (path !== next) image.setAttribute('src', next);
+      const link = image.closest('a');
+      if (link?.getAttribute('href')?.endsWith('.png')) link.setAttribute('href', next);
+    }
+  }
+  themeButton?.addEventListener('click', () => {
+    selectedTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('theme', selectedTheme); } catch { /* Remains usable in memory. */ }
+    syncTheme();
   });
-  theme.setAttribute('aria-pressed', String(document.documentElement.dataset.theme === 'light'));
+  systemTheme.addEventListener?.('change', () => { if (!selectedTheme) syncTheme(); });
+  window.addEventListener?.('storage', event => {
+    if (event.key === 'theme' || event.key === legacyThemeKey || event.key === null) {
+      selectedTheme = savedTheme();
+      syncTheme();
+    }
+  });
+  window.addEventListener?.('pageshow', event => {
+    if (event.persisted) { selectedTheme = savedTheme() || selectedTheme; syncTheme(); }
+  });
+  syncTheme();
 
   const menu = $('#docs-menu-toggle'), sidebar = $('#docs-sidebar'), scrim = $('.sidebar-scrim');
   function closeMenu(restore = false) {

@@ -25,7 +25,7 @@ docker compose -f docker-compose.yml -f compose.routing.yml ps -a
 
 المسافة المتوقّعة بهذا الترتيب 5892.5 مترًا. اضغط **إغلاق ومسح** عند الانتهاء.
 
-[![تقدير رحلة تجريبية في متصفح الهاتف](../../../assets/tour/route-ar.png)](../../../assets/tour/route-ar.png)
+[![تقدير رحلة تجريبية في متصفح الهاتف](../../../assets/tour/route-ar-light.png)](../../../assets/tour/route-ar-light.png)
 
 ## فهم النتيجة
 

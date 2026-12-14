@@ -4,7 +4,7 @@ Follow a request from the web interface to a committed Fleet record.
 
 ## Clients and service
 
-Admin manages workspaces and identity. Dashboard provides vehicle operations. Both use the ASP.NET Core API. In development Aspire coordinates services. For the packaged local installation use Docker Compose.
+Admin manages workspaces and identity. Dashboard provides vehicle operations. Both use the ASP.NET Core API. Aspire coordinates services when you run the code locally. For the packaged local installation use Docker Compose.
 
 ## Request path
 
