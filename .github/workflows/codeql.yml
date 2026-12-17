@@ -6,11 +6,9 @@ on:
     paths:
       - 'src/**'
       - '.github/workflows/codeql.yml'
+  # Code scanning compares every main configuration, including on dependency PRs.
   pull_request:
     branches: [main]
-    paths:
-      - 'src/**'
-      - '.github/workflows/codeql.yml'
   schedule:
     - cron: '40 4 * * 2'
   workflow_dispatch:
