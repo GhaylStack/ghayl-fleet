@@ -34,6 +34,7 @@ jobs:
             backend:
               - 'src/**'
               - 'global.json'
+              - 'NuGet.Config'
               - 'scripts/**'
               - '.github/scripts/**'
               - '.github/workflows/ci.yml'
@@ -78,8 +79,25 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
-      - name: Restore pinned dependencies
-        run: dotnet restore src/GhaylFleet.slnx
+      # NuGet can create a missing lock even in locked mode.
+      - name: Require tracked NuGet locks
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from subprocess import check_output
+
+          files = set(check_output(["git", "ls-files", "-z", "--", "src"], text=True).split("\0"))
+          locks = {Path(f).with_name("packages.lock.json") for f in files if f.endswith(".csproj")}
+          if not locks:
+              raise SystemExit("No tracked .NET projects under src")
+          for lock in sorted(locks):
+              if lock.as_posix() not in files or not lock.is_file() or not lock.stat().st_size:
+                  raise SystemExit(f"Missing tracked NuGet lock {lock}")
+          PY
+      - name: Restore and audit locked dependencies
+        run: >-
+          dotnet restore src/GhaylFleet.slnx --locked-mode --configfile NuGet.Config
+          -p:NuGetAudit=true -p:NuGetAuditLevel=low -p:NuGetAuditMode=all -warnaserror
       - name: Build all projects
         run: dotnet build src/GhaylFleet.slnx -c Release --no-restore -warnaserror
       - name: Install matching sandboxed Chromium
