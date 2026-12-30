@@ -80,19 +80,36 @@ jobs:
         with:
           global-json-file: global.json
       # NuGet can create a missing lock even in locked mode.
-      - name: Require tracked NuGet locks
+      - name: Verify NuGet locks against the checked-out commit
         run: |
-          python3 - <<'PY'
+          python3 -I -B - <<'PY'
           from pathlib import Path
           from subprocess import check_output
 
-          files = set(check_output(["git", "ls-files", "-z", "--", "src"], text=True).split("\0"))
+          def git(*args):
+              return check_output(["git", "--no-replace-objects", *args])
+
+          if git("status", "--porcelain=v1", "-z", "--untracked-files=all", "--", "src", "global.json", "NuGet.Config"):
+              raise SystemExit("Restore inputs differ from HEAD in the index or working tree")
+
+          files = {}
+          for entry in git("ls-tree", "-rz", "HEAD", "--", "src").split(b"\0"):
+              if entry:
+                  metadata, path = entry.split(b"\t", 1)
+                  files[path.decode()] = metadata.split()
           locks = {Path(f).with_name("packages.lock.json") for f in files if f.endswith(".csproj")}
           if not locks:
               raise SystemExit("No tracked .NET projects under src")
           for lock in sorted(locks):
-              if lock.as_posix() not in files or not lock.is_file() or not lock.stat().st_size:
+              entry = files.get(lock.as_posix())
+              if not entry or entry[0] != b"100644" or not lock.is_file():
                   raise SystemExit(f"Missing tracked NuGet lock {lock}")
+              if lock.is_symlink() or lock.resolve(strict=True) != Path.cwd() / lock:
+                  raise SystemExit(f"Linked NuGet lock {lock}")
+              # Git status can hide line endings and assume-unchanged paths.
+              expected = git("cat-file", "blob", entry[2].decode())
+              if not expected.strip() or lock.read_bytes() != expected:
+                  raise SystemExit(f"NuGet lock bytes differ from HEAD or are empty {lock}")
           PY
       - name: Restore and audit locked dependencies
         run: >-
