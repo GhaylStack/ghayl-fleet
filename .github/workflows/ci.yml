@@ -34,6 +34,7 @@ jobs:
             backend:
               - 'src/**'
               - 'global.json'
+              - 'NuGet.Config'
               - 'scripts/**'
               - '.github/scripts/**'
               - '.github/workflows/ci.yml'
@@ -78,8 +79,42 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
-      - name: Restore pinned dependencies
-        run: dotnet restore src/GhaylFleet.slnx
+      # NuGet can create a missing lock even in locked mode.
+      - name: Verify NuGet locks against the checked-out commit
+        run: |
+          python3 -I -B - <<'PY'
+          from pathlib import Path
+          from subprocess import check_output
+
+          def git(*args):
+              return check_output(["git", "--no-replace-objects", *args])
+
+          if git("status", "--porcelain=v1", "-z", "--untracked-files=all", "--", "src", "global.json", "NuGet.Config"):
+              raise SystemExit("Restore inputs differ from HEAD in the index or working tree")
+
+          files = {}
+          for entry in git("ls-tree", "-rz", "HEAD", "--", "src").split(b"\0"):
+              if entry:
+                  metadata, path = entry.split(b"\t", 1)
+                  files[path.decode()] = metadata.split()
+          locks = {Path(f).with_name("packages.lock.json") for f in files if f.endswith(".csproj")}
+          if not locks:
+              raise SystemExit("No tracked .NET projects under src")
+          for lock in sorted(locks):
+              entry = files.get(lock.as_posix())
+              if not entry or entry[0] != b"100644" or not lock.is_file():
+                  raise SystemExit(f"Missing tracked NuGet lock {lock}")
+              if lock.is_symlink() or lock.resolve(strict=True) != Path.cwd() / lock:
+                  raise SystemExit(f"Linked NuGet lock {lock}")
+              # Git status can hide line endings and assume-unchanged paths.
+              expected = git("cat-file", "blob", entry[2].decode())
+              if not expected.strip() or lock.read_bytes() != expected:
+                  raise SystemExit(f"NuGet lock bytes differ from HEAD or are empty {lock}")
+          PY
+      - name: Restore and audit locked dependencies
+        run: >-
+          dotnet restore src/GhaylFleet.slnx --locked-mode --configfile NuGet.Config
+          -p:NuGetAudit=true -p:NuGetAuditLevel=low -p:NuGetAuditMode=all -warnaserror
       - name: Build all projects
         run: dotnet build src/GhaylFleet.slnx -c Release --no-restore -warnaserror
       - name: Install matching sandboxed Chromium
