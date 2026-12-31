@@ -1,51 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <root>
-  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
-    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
-    <xsd:element name="root" msdata:IsDataSet="true">
-      <xsd:complexType>
-        <xsd:choice maxOccurs="unbounded">
-          <xsd:element name="metadata">
-            <xsd:complexType>
-              <xsd:sequence>
-                <xsd:element name="value" type="xsd:string" minOccurs="0" />
-              </xsd:sequence>
-              <xsd:attribute name="name" use="required" type="xsd:string" />
-              <xsd:attribute name="type" type="xsd:string" />
-              <xsd:attribute name="mimetype" type="xsd:string" />
-              <xsd:attribute ref="xml:space" />
-            </xsd:complexType>
-          </xsd:element>
-          <xsd:element name="assembly">
-            <xsd:complexType>
-              <xsd:attribute name="alias" type="xsd:string" />
-              <xsd:attribute name="name" type="xsd:string" />
-            </xsd:complexType>
-          </xsd:element>
-          <xsd:element name="data">
-            <xsd:complexType>
-              <xsd:sequence>
-                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
-                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
-              </xsd:sequence>
-              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
-              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
-              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
-              <xsd:attribute ref="xml:space" />
-            </xsd:complexType>
-          </xsd:element>
-          <xsd:element name="resheader">
-            <xsd:complexType>
-              <xsd:sequence>
-                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
-              </xsd:sequence>
-              <xsd:attribute name="name" type="xsd:string" use="required" />
-            </xsd:complexType>
-          </xsd:element>
-        </xsd:choice>
-      </xsd:complexType>
-    </xsd:element>
-  </xsd:schema>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
   </resheader>
@@ -58,55 +12,55 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="Catalog.ProductNotFound" xml:space="preserve">
-    <value>Produto {0} não encontrado.</value>
-  </data>
-  <data name="Catalog.BrandNotFound" xml:space="preserve">
-    <value>Marca {0} não encontrada.</value>
-  </data>
-  <data name="Catalog.CategoryNotFound" xml:space="preserve">
-    <value>Categoria {0} não encontrada.</value>
-  </data>
-  <data name="Catalog.ParentCategoryNotFound" xml:space="preserve">
-    <value>Categoria pai {0} não encontrada.</value>
-  </data>
-  <data name="Catalog.ProductImageNotFound" xml:space="preserve">
-    <value>Imagem {0} não encontrada no produto {1}.</value>
-  </data>
-  <data name="Catalog.ProductSkuAlreadyExists" xml:space="preserve">
-    <value>Já existe um produto com o SKU '{0}'.</value>
-  </data>
-  <data name="Catalog.ProductNameAlreadyExists" xml:space="preserve">
-    <value>Já existe um produto com o nome '{0}'.</value>
-  </data>
-  <data name="Catalog.AnotherProductNameAlreadyExists" xml:space="preserve">
-    <value>Já existe outro produto com o nome '{0}'.</value>
-  </data>
-  <data name="Catalog.BrandNameAlreadyExists" xml:space="preserve">
-    <value>Já existe uma marca com o nome '{0}'.</value>
-  </data>
   <data name="Catalog.AnotherBrandNameAlreadyExists" xml:space="preserve">
-    <value>Já existe outra marca com o nome '{0}'.</value>
-  </data>
-  <data name="Catalog.CategoryNameAlreadyExists" xml:space="preserve">
-    <value>Já existe uma categoria com o nome '{0}'.</value>
+    <value>Outra marca já usa o nome “{0}”.</value>
   </data>
   <data name="Catalog.AnotherCategoryNameAlreadyExists" xml:space="preserve">
-    <value>Já existe outra categoria com o nome '{0}'.</value>
+    <value>Outra categoria já usa o nome “{0}”.</value>
+  </data>
+  <data name="Catalog.AnotherProductNameAlreadyExists" xml:space="preserve">
+    <value>Outro produto já usa o nome “{0}”.</value>
+  </data>
+  <data name="Catalog.BrandNameAlreadyExists" xml:space="preserve">
+    <value>Já existe uma marca com o nome “{0}”.</value>
+  </data>
+  <data name="Catalog.BrandNotFound" xml:space="preserve">
+    <value>Nenhuma marca corresponde ao ID {0}.</value>
   </data>
   <data name="Catalog.CategoryCannotBeOwnParent" xml:space="preserve">
     <value>Uma categoria não pode ser pai de si mesma.</value>
   </data>
-  <data name="Catalog.CategoryParentCycle" xml:space="preserve">
-    <value>Definir este pai criaria um ciclo.</value>
-  </data>
   <data name="Catalog.CategoryHasChildren" xml:space="preserve">
-    <value>Não é possível excluir uma categoria que possui categorias filhas. Mova ou remova as filhas primeiro.</value>
+    <value>Mova ou exclua as subcategorias antes de excluir esta categoria.</value>
   </data>
-  <data name="Validation.DeltaNonZero" xml:space="preserve">
-    <value>O delta deve ser diferente de zero.</value>
+  <data name="Catalog.CategoryNameAlreadyExists" xml:space="preserve">
+    <value>Já existe uma categoria com o nome “{0}”.</value>
+  </data>
+  <data name="Catalog.CategoryNotFound" xml:space="preserve">
+    <value>Nenhuma categoria corresponde ao ID {0}.</value>
+  </data>
+  <data name="Catalog.CategoryParentCycle" xml:space="preserve">
+    <value>Usar uma categoria descendente como categoria pai criaria um ciclo.</value>
+  </data>
+  <data name="Catalog.ParentCategoryNotFound" xml:space="preserve">
+    <value>Nenhuma categoria pai corresponde ao ID {0}.</value>
+  </data>
+  <data name="Catalog.ProductImageNotFound" xml:space="preserve">
+    <value>A imagem {0} não foi encontrada no produto {1}.</value>
+  </data>
+  <data name="Catalog.ProductNameAlreadyExists" xml:space="preserve">
+    <value>Já existe um produto com o nome “{0}”.</value>
+  </data>
+  <data name="Catalog.ProductNotFound" xml:space="preserve">
+    <value>Nenhum produto corresponde ao ID {0}.</value>
+  </data>
+  <data name="Catalog.ProductSkuAlreadyExists" xml:space="preserve">
+    <value>Um produto já usa o SKU “{0}”.</value>
   </data>
   <data name="Catalog.StockAdjustmentNegative" xml:space="preserve">
     <value>O ajuste de estoque de {0} resultaria em estoque negativo (atual: {1}).</value>
+  </data>
+  <data name="Validation.DeltaNonZero" xml:space="preserve">
+    <value>O valor de Delta deve ser diferente de zero.</value>
   </data>
 </root>

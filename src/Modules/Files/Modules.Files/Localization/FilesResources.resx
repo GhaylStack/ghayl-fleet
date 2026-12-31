@@ -1,51 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <root>
-  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
-    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
-    <xsd:element name="root" msdata:IsDataSet="true">
-      <xsd:complexType>
-        <xsd:choice maxOccurs="unbounded">
-          <xsd:element name="metadata">
-            <xsd:complexType>
-              <xsd:sequence>
-                <xsd:element name="value" type="xsd:string" minOccurs="0" />
-              </xsd:sequence>
-              <xsd:attribute name="name" use="required" type="xsd:string" />
-              <xsd:attribute name="type" type="xsd:string" />
-              <xsd:attribute name="mimetype" type="xsd:string" />
-              <xsd:attribute ref="xml:space" />
-            </xsd:complexType>
-          </xsd:element>
-          <xsd:element name="assembly">
-            <xsd:complexType>
-              <xsd:attribute name="alias" type="xsd:string" />
-              <xsd:attribute name="name" type="xsd:string" />
-            </xsd:complexType>
-          </xsd:element>
-          <xsd:element name="data">
-            <xsd:complexType>
-              <xsd:sequence>
-                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
-                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
-              </xsd:sequence>
-              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
-              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
-              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
-              <xsd:attribute ref="xml:space" />
-            </xsd:complexType>
-          </xsd:element>
-          <xsd:element name="resheader">
-            <xsd:complexType>
-              <xsd:sequence>
-                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
-              </xsd:sequence>
-              <xsd:attribute name="name" type="xsd:string" use="required" />
-            </xsd:complexType>
-          </xsd:element>
-        </xsd:choice>
-      </xsd:complexType>
-    </xsd:element>
-  </xsd:schema>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
   </resheader>
@@ -58,76 +12,76 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="Files.CannotFinalizeInStatus" xml:space="preserve">
-    <value>Cannot finalize file in status {0}.</value>
+  <data name="FileAssetStatus.Available" xml:space="preserve">
+    <value>Available</value>
+  </data>
+  <data name="FileAssetStatus.PendingUpload" xml:space="preserve">
+    <value>Awaiting upload</value>
+  </data>
+  <data name="FileAssetStatus.Quarantined" xml:space="preserve">
+    <value>In quarantine</value>
+  </data>
+  <data name="Files.AlreadyFinalized" xml:space="preserve">
+    <value>This upload is already complete.</value>
   </data>
   <data name="Files.CannotChangeVisibilityInStatus" xml:space="preserve">
-    <value>Cannot change visibility while file is in status {0}.</value>
+    <value>You can’t change visibility while the file status is “{0}”.</value>
   </data>
-  <data name="Files.UnknownVisibility" xml:space="preserve">
-    <value>Unknown visibility value '{0}'.</value>
+  <data name="Files.CannotFinalizeInStatus" xml:space="preserve">
+    <value>You can’t complete the upload while the file status is “{0}”.</value>
+  </data>
+  <data name="Files.ContentTypeMismatch" xml:space="preserve">
+    <value>The file’s media type differs from the type you specified.</value>
+  </data>
+  <data name="Files.ExtensionNotAllowed" xml:space="preserve">
+    <value>Files with the extension “{0}” aren’t allowed in the “{1}” category.</value>
+  </data>
+  <data name="Files.FileExceedsMaxSize" xml:space="preserve">
+    <value>The file exceeds the limit of {0} bytes for the “{1}” category.</value>
   </data>
   <data name="Files.FileNotFound" xml:space="preserve">
     <value>File not found.</value>
   </data>
   <data name="Files.NoAccessPolicy" xml:space="preserve">
-    <value>No file access policy is registered.</value>
-  </data>
-  <data name="Files.NotAllowedToChangeVisibility" xml:space="preserve">
-    <value>You are not allowed to change this file's visibility.</value>
-  </data>
-  <data name="Files.NotAllowedToDelete" xml:space="preserve">
-    <value>You are not allowed to delete this file.</value>
-  </data>
-  <data name="Files.NotYourPendingFile" xml:space="preserve">
-    <value>This pending file does not belong to you.</value>
-  </data>
-  <data name="Files.AlreadyFinalized" xml:space="preserve">
-    <value>File is already finalized.</value>
-  </data>
-  <data name="Files.UploadNotReceived" xml:space="preserve">
-    <value>Upload was not received.</value>
-  </data>
-  <data name="Files.UploadedSizeExceedsDeclared" xml:space="preserve">
-    <value>Uploaded size ({0}) exceeds the declared size ({1}).</value>
-  </data>
-  <data name="Files.ContentTypeMismatch" xml:space="preserve">
-    <value>Uploaded content type does not match.</value>
-  </data>
-  <data name="Files.UnknownCategory" xml:space="preserve">
-    <value>Unknown category '{0}'.</value>
-  </data>
-  <data name="Files.ExtensionNotAllowed" xml:space="preserve">
-    <value>Extension '{0}' is not allowed for category '{1}'.</value>
-  </data>
-  <data name="Files.FileExceedsMaxSize" xml:space="preserve">
-    <value>File exceeds the maximum size of {0} bytes for category '{1}'.</value>
+    <value>No file access policy is configured.</value>
   </data>
   <data name="Files.NoPolicyForOwnerType" xml:space="preserve">
-    <value>No file access policy is registered for owner type '{0}'.</value>
+    <value>No access policy is registered for owner type “{0}”.</value>
   </data>
   <data name="Files.NotAllowedToAttach" xml:space="preserve">
-    <value>You are not allowed to attach files to this owner.</value>
+    <value>You don’t have permission to attach a file to this owner.</value>
+  </data>
+  <data name="Files.NotAllowedToChangeVisibility" xml:space="preserve">
+    <value>You don’t have permission to change this file’s visibility.</value>
+  </data>
+  <data name="Files.NotAllowedToDelete" xml:space="preserve">
+    <value>You don’t have permission to delete this file.</value>
+  </data>
+  <data name="Files.NotYourPendingFile" xml:space="preserve">
+    <value>This pending upload belongs to another user.</value>
   </data>
   <data name="Files.StorageQuotaExceeded" xml:space="preserve">
-    <value>Storage quota exceeded ({0}/{1} bytes).</value>
+    <value>File storage limit reached. You’re using {0} bytes out of a maximum of {1} bytes.</value>
+  </data>
+  <data name="Files.UnknownCategory" xml:space="preserve">
+    <value>We don’t recognize the upload category “{0}”.</value>
+  </data>
+  <data name="Files.UnknownVisibility" xml:space="preserve">
+    <value>We don’t recognize the visibility setting “{0}”.</value>
+  </data>
+  <data name="Files.UploadNotReceived" xml:space="preserve">
+    <value>We haven’t received any file data yet.</value>
+  </data>
+  <data name="Files.UploadedSizeExceedsDeclared" xml:space="preserve">
+    <value>The uploaded file contains {0} bytes, more than the {1} bytes you declared.</value>
   </data>
   <data name="Files.VisibilityInvalid" xml:space="preserve">
-    <value>Visibility must be Public or Private.</value>
-  </data>
-  <data name="FileAssetStatus.PendingUpload" xml:space="preserve">
-    <value>Pending upload</value>
-  </data>
-  <data name="FileAssetStatus.Available" xml:space="preserve">
-    <value>Available</value>
-  </data>
-  <data name="FileAssetStatus.Quarantined" xml:space="preserve">
-    <value>Quarantined</value>
-  </data>
-  <data name="Visibility.Public" xml:space="preserve">
-    <value>Public</value>
+    <value>Set visibility to Public or Private.</value>
   </data>
   <data name="Visibility.Private" xml:space="preserve">
     <value>Private</value>
+  </data>
+  <data name="Visibility.Public" xml:space="preserve">
+    <value>Public</value>
   </data>
 </root>
