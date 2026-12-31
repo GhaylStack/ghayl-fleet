@@ -1,51 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <root>
-  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
-    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
-    <xsd:element name="root" msdata:IsDataSet="true">
-      <xsd:complexType>
-        <xsd:choice maxOccurs="unbounded">
-          <xsd:element name="metadata">
-            <xsd:complexType>
-              <xsd:sequence>
-                <xsd:element name="value" type="xsd:string" minOccurs="0" />
-              </xsd:sequence>
-              <xsd:attribute name="name" use="required" type="xsd:string" />
-              <xsd:attribute name="type" type="xsd:string" />
-              <xsd:attribute name="mimetype" type="xsd:string" />
-              <xsd:attribute ref="xml:space" />
-            </xsd:complexType>
-          </xsd:element>
-          <xsd:element name="assembly">
-            <xsd:complexType>
-              <xsd:attribute name="alias" type="xsd:string" />
-              <xsd:attribute name="name" type="xsd:string" />
-            </xsd:complexType>
-          </xsd:element>
-          <xsd:element name="data">
-            <xsd:complexType>
-              <xsd:sequence>
-                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
-                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
-              </xsd:sequence>
-              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
-              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
-              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
-              <xsd:attribute ref="xml:space" />
-            </xsd:complexType>
-          </xsd:element>
-          <xsd:element name="resheader">
-            <xsd:complexType>
-              <xsd:sequence>
-                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
-              </xsd:sequence>
-              <xsd:attribute name="name" type="xsd:string" use="required" />
-            </xsd:complexType>
-          </xsd:element>
-        </xsd:choice>
-      </xsd:complexType>
-    </xsd:element>
-  </xsd:schema>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
   </resheader>
@@ -58,22 +12,22 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Auditing.AuditRecordNotFound" xml:space="preserve">
+    <value>No audit record matches ID {0}.</value>
+  </data>
   <data name="Error.Auditing.CrossTenantAccessForbidden" xml:space="preserve">
-    <value>Cross-tenant audit access requires Permissions.AuditTrails.ViewCrossTenant.</value>
+    <value>You need the Permissions.AuditTrails.ViewCrossTenant permission to list audit records across tenants.</value>
   </data>
   <data name="Error.Auditing.CrossTenantSummaryForbidden" xml:space="preserve">
-    <value>Cross-tenant audit summary requires Permissions.AuditTrails.ViewCrossTenant.</value>
+    <value>You need the Permissions.AuditTrails.ViewCrossTenant permission to view an audit summary across tenants.</value>
   </data>
   <data name="Validation.DateRangeOrder" xml:space="preserve">
     <value>FromUtc must be less than or equal to ToUtc.</value>
   </data>
-  <data name="Validation.WindowExceeded" xml:space="preserve">
-    <value>Audit query window cannot exceed {0} days.</value>
-  </data>
   <data name="Validation.SummaryWindowExceeded" xml:space="preserve">
-    <value>Audit summary window cannot exceed {0} days.</value>
+    <value>Choose a period of up to {0} days for the audit summary.</value>
   </data>
-  <data name="Auditing.AuditRecordNotFound" xml:space="preserve">
-    <value>Audit record {0} not found.</value>
+  <data name="Validation.WindowExceeded" xml:space="preserve">
+    <value>Limit your audit search to a period of up to {0} days.</value>
   </data>
 </root>
