@@ -1,0 +1,92 @@
+name: Test fleet challenge localization on two reviewed commits
+on:
+  push:
+    branches: ['codex/qa-resource-challenge-fleet']
+    paths:
+      - .github/workflows/resource-challenge.yml
+      - .github/scripts/resource-challenge/driver.py
+      - .github/scripts/resource-challenge/approved.json
+      - .github/scripts/resource-challenge/fixture_packages.json
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    name: Two challenge responses per commit, fleet
+    if: >-
+      github.repository == 'GhaylStack/ghayl-fleet' &&
+      github.ref == 'refs/heads/codex/qa-resource-challenge-fleet' &&
+      github.event_name == 'push' &&
+      github.event.repository.visibility == 'public' &&
+      github.event.repository.private == false &&
+      github.event.repository.fork == false &&
+      github.event.deleted == false &&
+      github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    env:
+      FIXTURE_VISIBILITY: ${{ github.event.repository.visibility }}
+      REVIEW_BEFORE: 'cc6d3b8aaa23de088f6dad4732ae7561ffaa68af'
+      REVIEW_AFTER: '39b18b7fd6d6a2919902de474507010331aa38a5'
+    steps:
+      - name: Require the standard public Linux runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$RUNNER_OS" = Linux
+          test "$RUNNER_ARCH" = X64
+          test "$FIXTURE_VISIBILITY" = public
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_REF" = refs/heads/codex/qa-resource-challenge-fleet
+          test "$GITHUB_REPOSITORY" = 'GhaylStack/ghayl-fleet'
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$GITHUB_SHA" != "$REVIEW_BEFORE" && "$GITHUB_SHA" != "$REVIEW_AFTER" ]]
+      - name: Read the exact reviewed driver
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: reviewed
+          fetch-depth: 1
+          fetch-tags: false
+          persist-credentials: false
+          submodules: false
+          lfs: false
+          sparse-checkout: .github/scripts/resource-challenge
+      - name: Read both immutable product revisions
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: '39b18b7fd6d6a2919902de474507010331aa38a5'
+          path: product
+          fetch-depth: 2
+          fetch-tags: false
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Check the byte receipts and compare the two cases sequentially
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C reviewed rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -C product rev-parse HEAD)" = "$REVIEW_AFTER"
+          test "$(git -C product rev-parse 'HEAD^@')" = "$REVIEW_BEFORE"
+          dir=reviewed/.github/scripts/resource-challenge
+          (
+            cd "$dir"
+            test -f driver.py && test ! -L driver.py
+            test -f approved.json && test ! -L approved.json
+            test -f fixture_packages.json && test ! -L fixture_packages.json
+            sha256sum --check --strict --quiet <<'CHECKS'
+          8307fd94f20529c448dae156a01350b7e055f971c22322c32fc5afd3f3ef6f57  driver.py
+          aa4fbd3483eb33c06c3253f5d1b17bafaaad9ec9a98e5ea16d8eda32781a5677  approved.json
+          e39796036b828790c11894a9934299166c03211f80b9982d3487e765ad73b3bf  fixture_packages.json
+          CHECKS
+          )
+          env -i PATH=/usr/bin:/bin HOME=/nonexistent LANG=C.UTF-8 \
+            GITHUB_ACTIONS="$GITHUB_ACTIONS" GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" GITHUB_REF="$GITHUB_REF" \
+            GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" GITHUB_SHA="$GITHUB_SHA" \
+            RUNNER_ENVIRONMENT="$RUNNER_ENVIRONMENT" RUNNER_OS="$RUNNER_OS" RUNNER_ARCH="$RUNNER_ARCH" \
+            FIXTURE_VISIBILITY="$FIXTURE_VISIBILITY" REVIEW_BEFORE="$REVIEW_BEFORE" REVIEW_AFTER="$REVIEW_AFTER" \
+            /usr/bin/python3 -I -B "$dir/driver.py"

@@ -1,0 +1,121 @@
+{
+  "branch": "codex/qa-resource-challenge-fleet",
+  "directories": [
+    "src/BuildingBlocks/Caching",
+    "src/BuildingBlocks/Core",
+    "src/BuildingBlocks/Eventing",
+    "src/BuildingBlocks/Eventing.Abstractions",
+    "src/BuildingBlocks/Jobs",
+    "src/BuildingBlocks/Mailing",
+    "src/BuildingBlocks/Persistence",
+    "src/BuildingBlocks/Quota",
+    "src/BuildingBlocks/Shared",
+    "src/BuildingBlocks/Storage",
+    "src/BuildingBlocks/Web",
+    "src/Host/GhaylFleet.Api",
+    "src/Host/GhaylFleet.Migrations.PostgreSQL",
+    "src/Modules/Auditing/Modules.Auditing",
+    "src/Modules/Auditing/Modules.Auditing.Contracts",
+    "src/Modules/Billing/Modules.Billing",
+    "src/Modules/Billing/Modules.Billing.Contracts",
+    "src/Modules/Catalog/Modules.Catalog",
+    "src/Modules/Catalog/Modules.Catalog.Contracts",
+    "src/Modules/Chat/Modules.Chat",
+    "src/Modules/Chat/Modules.Chat.Contracts",
+    "src/Modules/Files/Modules.Files",
+    "src/Modules/Files/Modules.Files.Contracts",
+    "src/Modules/Fleet/Modules.Fleet",
+    "src/Modules/Fleet/Modules.Fleet.Contracts",
+    "src/Modules/Identity/Modules.Identity",
+    "src/Modules/Identity/Modules.Identity.Contracts",
+    "src/Modules/Multitenancy/Modules.Multitenancy",
+    "src/Modules/Multitenancy/Modules.Multitenancy.Contracts",
+    "src/Modules/Notifications/Modules.Notifications",
+    "src/Modules/Notifications/Modules.Notifications.Contracts",
+    "src/Modules/Organizations/Modules.Organizations",
+    "src/Modules/Organizations/Modules.Organizations.Contracts",
+    "src/Modules/Reporting/Modules.Reporting",
+    "src/Modules/Reporting/Modules.Reporting.Contracts",
+    "src/Modules/Tickets/Modules.Tickets",
+    "src/Modules/Tickets/Modules.Tickets.Contracts",
+    "src/Modules/Webhooks/Modules.Webhooks",
+    "src/Modules/Webhooks/Modules.Webhooks.Contracts",
+    "src/Modules/Workflows/Modules.Workflows",
+    "src/Modules/Workflows/Modules.Workflows.Contracts",
+    "src/Tests/Integration.Middleware.Tests"
+  ],
+  "fixture": {
+    "delta": "916c31b999b81ce811a546f7726302e46b8f9ce9203abc738d3420c84a098994",
+    "images": {
+      "postgres": "postgres:18.7-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71",
+      "rustfs": "rustfs/rustfs:1.0.7@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c",
+      "sdk": "mcr.microsoft.com/dotnet/sdk:11.0.101@sha256:6a14ece77c00a311b43289dd63ba7ae5aec70242374648fb9c32e629a1434f7d"
+    },
+    "inputs": {
+      "deploy/docker/maintenance/Dockerfile": "921af7d7236ab5852ae591c9ff7ccb990a56bd46b8d2aee7e0291ab4e65011f3",
+      "deploy/docker/postgres/Dockerfile": "510ab2da6778dd942a8306403d171bfeef285d800d0b0479cf9dc337d998f9b4",
+      "global.json": "496f2bca312dcf14ca953bc1cfc82e49faaabd3dbe0f7ab1d9dcf828bf16a5fd",
+      "src/Directory.Packages.props": "b1f2b1ae53b9a5aeae8e5aaf1e4df9f6feaeaf450c299cba6d1222f423f9d1ca",
+      "src/Host/GhaylFleet.Api/Dockerfile": "cf0e2a08d95d9ca24c4da96cacc4a020a7570e594b36923bf6d13c0725985718",
+      "src/Tests/Integration.Middleware.Tests/Infrastructure/MiddlewareCollectionDefinition.cs": "07a83d5b4670ace213de31750626cbfb27a82779f445c4a6060fc9aa638b8efb",
+      "src/Tests/Integration.Middleware.Tests/Infrastructure/MiddlewareWebApplicationFactory.cs": "0b4a4b6fd7ac91f568f1d1ca29c0f8d3fe31b060996b35a3b26b18281997dfa8",
+      "src/Tests/Integration.Middleware.Tests/Integration.Middleware.Tests.csproj": "102147cb4a9ff685c1c52db51bf82c428a9da146f36c9a0447d6db5a00511e31",
+      "src/Tests/Integration.Middleware.Tests/Tests/ChallengeLocalizationTests.cs": "81293f8b45d67b97cf6539f97b422f9149c5972d7cc54d05a6178b7247fc87a4"
+    },
+    "original": "0b4a4b6fd7ac91f568f1d1ca29c0f8d3fe31b060996b35a3b26b18281997dfa8",
+    "sdk": "11.0.101",
+    "temporary": "19ba9fb8dc077b98469b163b2462e5eb3e0cac804edf936b9657e60a7d08833b"
+  },
+  "graph_sha": "3f84865ccd3004b50da931045f91d9e815002e92a641492a76aa40d044cbfdfb",
+  "inventory": "3819959739e8c8fe8c7ae8aaf9f634db0031c6f0c37df705f7ea2229f9966d21",
+  "ledger": "e39796036b828790c11894a9934299166c03211f80b9982d3487e765ad73b3bf",
+  "methods": [
+    "Integration.Middleware.Tests.Tests.ChallengeLocalizationTests.Challenge_Should_ReturnEnglishProblemDetails_When_NoAcceptLanguageIsSent",
+    "Integration.Middleware.Tests.Tests.ChallengeLocalizationTests.Challenge_Should_ReturnPortugueseProblemDetails_When_AcceptLanguageIsPtBR"
+  ],
+  "namespace": "GhaylFleet",
+  "node": [
+    152966624,
+    "8d6c23efd53826dd23137d83c44b504c0909357067947bfc3245513ad42027c6"
+  ],
+  "package_bytes": 450401537,
+  "packages": 223,
+  "release": false,
+  "repository": "GhaylStack/ghayl-fleet",
+  "resources": [
+    "src/BuildingBlocks/Core/Localization/SharedResources.pt-BR.resx",
+    "src/BuildingBlocks/Core/Localization/SharedResources.resx",
+    "src/Modules/Auditing/Modules.Auditing/Localization/AuditingResources.pt-BR.resx",
+    "src/Modules/Auditing/Modules.Auditing/Localization/AuditingResources.resx",
+    "src/Modules/Catalog/Modules.Catalog/Localization/CatalogResources.pt-BR.resx",
+    "src/Modules/Catalog/Modules.Catalog/Localization/CatalogResources.resx",
+    "src/Modules/Chat/Modules.Chat/Localization/ChatResources.pt-BR.resx",
+    "src/Modules/Chat/Modules.Chat/Localization/ChatResources.resx",
+    "src/Modules/Files/Modules.Files/Localization/FilesResources.pt-BR.resx",
+    "src/Modules/Files/Modules.Files/Localization/FilesResources.resx",
+    "src/Modules/Multitenancy/Modules.Multitenancy/Localization/MultitenancyResources.pt-BR.resx",
+    "src/Modules/Multitenancy/Modules.Multitenancy/Localization/MultitenancyResources.resx",
+    "src/Modules/Notifications/Modules.Notifications/Localization/NotificationsResources.pt-BR.resx",
+    "src/Modules/Notifications/Modules.Notifications/Localization/NotificationsResources.resx",
+    "src/Modules/Webhooks/Modules.Webhooks/Localization/WebhooksResources.pt-BR.resx",
+    "src/Modules/Webhooks/Modules.Webhooks/Localization/WebhooksResources.resx",
+    "src/Tests/Framework.Tests/Localization/FallbackProbeResources.pt-BR.resx",
+    "src/Tests/Framework.Tests/Localization/FallbackProbeResources.resx"
+  ],
+  "selector": "5450af1e2acf5898054d4e962ff682a3231f87abb22c058e2e92d4e639d4e946",
+  "source": [
+    {
+      "count": 3597,
+      "records": "8dba915c08d7bc46b215390061124eca9fac05299172a0e81dc2224750d88a5d",
+      "sha": "cc6d3b8aaa23de088f6dad4732ae7561ffaa68af",
+      "tree": "1b5ae398e35cf33a257926a2a4454aefec82d862"
+    },
+    {
+      "count": 3597,
+      "records": "d31a053162930c87323cfe1a1e7e0d2d1ca8cc6cee2a7dd710ddabc8a1d8e4aa",
+      "sha": "39b18b7fd6d6a2919902de474507010331aa38a5",
+      "tree": "378866acf695806a2cb67a0a4056d42c0a5b848a"
+    }
+  ],
+  "tag": "fleet"
+}
